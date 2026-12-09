@@ -7,6 +7,8 @@
 3. What each page holds once served and its scripts have run (all text, closed FAQ answers and meta descriptions included;
    locally or on the live site) states the same numbers."""
 import copy
+import json
+import os
 import re
 
 import pytest
@@ -27,13 +29,13 @@ def test_guard_catches_drift():
     files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
     # a page edited by hand to another trial length or price fails
     bad = dict(files)
-    bad['questions/index.html'] = bad['questions/index.html'].replace('Free for %s days while' % V['trial_days'], 'Free for 21 days while', 1)
+    bad['questions/index.html'] = bad['questions/index.html'].replace('free for %s days.' % V['trial_days'], 'free for 21 days.', 1)
     bad['about/index.html'] = bad['about/index.html'].replace('No card needed.', 'No card needed. Then $5 a month.', 1)
     bad['delete-account/index.html'] = bad['delete-account/index.html'].replace('does not cancel a paid plan or stop charges', 'does not stop charges', 1)
     bad['portal/index.html'] = bad['portal/index.html'].replace('Cancelling stops all future charges.', 'Cancelling stops future charges.', 1)
-    bad['index.html'] = bad['index.html'].replace('Tell us you&#39;re hired and billing stops.', 'Tell us when you&#39;re hired.', 1)
+    bad['index.html'] = bad['index.html'].replace(pricing.render(CFG)['hired_stops'] + '.', 'Tell us when you are hired.', 1)
     found = '\n'.join(pricing.problems(CFG, applied, bad))
-    assert 'questions/index.html' in found and 'Free for 21 days' in found, found
+    assert 'questions/index.html' in found and 'free for 21 days' in found, found
     assert 'about/index.html' in found and '$5 a month' in found, found
     assert 'delete-account/index.html:' in found and 'portal/index.html:' in found and '(hired_stops) is there 2 time(s), 3 expected' in found, found
     # pricing.json changed but not applied: fails
@@ -161,3 +163,23 @@ def test_page_shows_prices_from_pricing_json(open_page, path):
     if path == '/portal/?demo=1&v=billing&region=nj':
         for t in ['$%s a month' % V['plan_monthly'], '$%s a month with code %s' % (V['founding_monthly'], V['founding_code']), '$%s one time' % V['addon_linkedin']]:
             assert t in text, 'the Plan & billing view does not show "%s"' % t
+
+
+def test_live_draft_merges_cleanly():
+    """the open-plans wording kept for the live Stripe release (_tools/pricing.live-draft.json) is one command away: every
+    draft key is a phrase in pricing.json, the merge keeps the file's layout, and applying it leaves only the by-hand legal items"""
+    with open(os.path.join(ROOT, '_tools/pricing.live-draft.json'), encoding='utf-8') as f:
+        draft = json.load(f)
+    with open(os.path.join(ROOT, '_tools/pricing.json'), encoding='utf-8') as f:
+        text = f.read()
+    merged = pricing.merge(text, draft)
+    assert len(merged.splitlines()) == len(text.splitlines())
+    cfg = json.loads(merged)
+    for k, v in draft['phrases'].items():
+        assert cfg['phrases'][k] == v and '\u2014' not in v and '\u2013' not in v, k
+    files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
+    changed, new = pricing.apply(cfg, applied, files, stamp='sp-test')
+    assert not any(f in CFG['by_hand_files'] and STAMPS.sub('', changed[f]) != STAMPS.sub('', files[f]) for f in changed)
+    left = pricing.problems(cfg, new, dict(files, **changed))
+    assert not left, left
+

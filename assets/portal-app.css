@@ -959,6 +959,8 @@ html[data-pv="apps"] .pband::before { display: none; }
   :where(#app .pmain.wide, #app .pmain.xl, #app .pmain.t45) > * { max-width: 1068px; }
   #app .pmain > .board, #app .pmain > :has(> .board) { max-width: none; }
   #app#app .ptitle { margin-left: 0; margin-right: 0; }
+  /* r1 (review V4.2): the header is wider than the 1100px the illustration is placed by, so the title and its line stop short of it */
+  #app#app .ptitle > h1, #app#app .ptitle > p { max-width: 728px; }
 }
 /* the three sibling views (Interviews, Applications, Practice) keep the sub-tab strip at one height: at 1024 the board's
    one-line description wrapped to two and pushed the strip down 22px */
@@ -1076,3 +1078,19 @@ html[data-pv="apps"] .pband::before { display: none; }
 .ru-nudge .psub { margin: 0; }
 .ru-quiet { margin: 0; color: var(--muted); font-size: 14.5px; }
 .ru-quiet .linkbtn { min-height: 44px; font-weight: 800; }
+/* r1 (Dec 9, 2026): a Yes waiting on the client's answers. Amber is "needs you", as on Ready. */
+.stg.st-need { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
+.jnext .need-w { font-weight: 700; }
+/* r1: the first-visit panel on Home ("What happens next"), in place of a path of zero counts */
+.h-welcome { display: grid; gap: 10px; }
+.h-welcome .sec-h { margin: 0; }
+.hw-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.hw-steps li { padding-left: 2px; }
+.hw-steps li b { color: var(--navy); }
+.hw-steps li span { color: var(--muted); }
+.hw-steps li.now::marker { color: var(--gold); font-weight: 800; }
+/* r1 round 2: the board gets a "Needs your answers" column (before Writing) while a Yes job waits on the client's answers */
+.jm.jm6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.jm-st.has.st-need .jm-dot { border-color: var(--attn); }
+.jm-m.st-need { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
+@media (max-width: 760px) { .jm.jm6 .jm-l { font-size: 11px; line-height: 1.15; } }
