@@ -75,7 +75,6 @@ body { overflow-x: hidden; }
 .errscr .lmsg { margin: 0; }
 .jc .live { margin: 8px 0 0; }
 .jc .live .pill { white-space: normal; text-align: left; }
-.jc.leave { opacity: .55; transform: scale(.98); }
 .ptitle h1:focus { outline: none; }
 .ptitle h1:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -286,8 +285,7 @@ body { overflow-x: hidden; }
 .jc.dragging { box-shadow: 0 16px 40px rgba(16,33,58,.2); z-index: 4; }
 .jc.spring { transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
 .jc.fly { transition: transform .2s ease-in, opacity .2s ease-in; }
-.jc.leave { transition: opacity .2s, transform .2s; }
-@media (prefers-reduced-motion: reduce) { .jc.spring, .jc.fly, .jc.leave { transition: none; } .jc .dtog svg, .passed > button svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .jc.spring, .jc.fly { transition: none; } .jc .dtog svg, .passed > button svg { transition: none; } }
 
 /* undo toast */
 .toast { bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 84px)); font-size: 15px; padding: 12px 20px; max-width: calc(100vw - 32px); }
@@ -638,7 +636,7 @@ body.deck-lock { overflow: hidden; }
   .jc .ans3 button svg { display: none; }
 }
 </style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261124word4">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p2">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
 /* the account menu can hang below a short header; keep the header content (and its menu) above main, which is z-index 1 */
@@ -684,10 +682,6 @@ body.deck-lock { overflow: hidden; }
 .pf-req li:first-child { border-top: 0; }
 .pf-req li span { color: var(--muted); font-size: 14px; font-weight: 700; }
 .pf-req .psub { margin: 0; }
-.pf-confirm { border: 2px solid var(--bad); border-radius: 14px; padding: 14px; margin-top: 14px; display: grid; gap: 8px; }
-.pf-confirm h3 { margin: 0; font-size: 17px; color: var(--ink); }
-.pf-confirm h3:focus { outline: none; } .pf-confirm h3:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.pf-confirm p { margin: 0; }
 .btn.danger { background: var(--bad-fill); border-color: var(--bad); color: #fff; }
 .pf-delbtn { color: var(--bad); }
 .ics-row { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -933,7 +927,7 @@ var SP_EMAIL = 'hello@steadypathcareers.com';
 var SP_TEXT_NUMBER = '';
 
 var S = { token: null, view: 'home', data: null, status: 'boot', err: '', jobErr: {}, noteQ: {}, sent: false, pending: {}, notes: {}, fb: {}, fbText: {}, open: {}, demo: false,
-  q: {}, conf: {}, deferred: {}, leaving: {}, docBusy: {}, logDraft: {}, deck: null, flow: null, qOpen: {} };
+  q: {}, conf: {}, deferred: {}, justNo: {}, docBusy: {}, logDraft: {}, deck: null, flow: null, qOpen: {} };
 var $ = function (s) { return document.querySelector(s); };
 var esc = SP.esc, fmtDate = SP.fmtDate, daysFrom = SP.daysFrom;
 var UNDO_MS = 5000;
@@ -958,6 +952,12 @@ var LINKKEY_MS = 30 * 60000;
 function linkKeySave(k) { try { sessionStorage.setItem('sp_linkkey', JSON.stringify({ k: k, at: Date.now() })); } catch (e) {} }
 function linkKeyRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_linkkey') || 'null'); if (o && o.k && Date.now() - o.at < LINKKEY_MS) return String(o.k); sessionStorage.removeItem('sp_linkkey'); } catch (e) {} return null; }
 function linkKeyDrop() { try { sessionStorage.removeItem('sp_linkkey'); } catch (e) {} }
+/* r1 (review B5.2): the "type the 6-digit code" step survives a reload or a discarded tab. Only the fact that a code was asked for,
+   for which email and when, is kept (this tab only, 30 minutes, like the email's link). Never the code. Cleared on sign-in. */
+var CODE_WAIT_MS = 30 * 60000;
+function codeWaitSave(email, at) { try { sessionStorage.setItem('sp_codewait', JSON.stringify({ email: email, at: at })); } catch (e) {} }
+function codeWaitDrop() { try { sessionStorage.removeItem('sp_codewait'); } catch (e) {} }
+function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_codewait') || 'null'); if (o && typeof o.email === 'string' && o.email && typeof o.at === 'number' && Date.now() - o.at < CODE_WAIT_MS) return o; } catch (e) {} codeWaitDrop(); return null; }
 /* ---- token handling ---- */
 (function () {
   var q = new URLSearchParams(location.search);
@@ -975,6 +975,7 @@ function linkKeyDrop() { try { sessionStorage.removeItem('sp_linkkey'); } catch 
   else S.token = lsGet('sp_token');
   if (k && !t) { S.linkKey = k; linkKeySave(k); } /* round 12: the emailed link carries a one-time key; traded once, on Continue */
   else if (!t) { var kept = linkKeyRead(); if (kept) S.linkKey = kept; } /* a reload on the Continue screen keeps the key (30 minutes) */
+  if (!t && !k) { var cw = codeWaitRead(); if (cw) { S.sent = cw.email; S.sentAt = cw.at; } } /* r1: back on the code step after a reload */
   if (q.get('expired')) { S.status = 'signin'; S.err = 'That link has expired. Enter your email and we\'ll send you a new one.'; lsDel('sp_token'); S.token = null; }
   if (q.get('answered')) S.flashJob = q.get('answered');
   if (q.get('ask')) S.askJob = q.get('ask'); /* round 12: the email's Question button opens that job with its question box */
@@ -1016,7 +1017,8 @@ function post(body, keepalive) { if (S.demo) return demoApi(body); if (!API) ret
 function ansOf(j) { var a = String((j && j.answer) || '').trim(); if (!a) return ''; if (/^yes\b/i.test(a)) return 'yes'; if (/^no\b/i.test(a)) return 'no'; return 'q'; }
 function errText(e, thing) {
   e = String(e || '');
-  if (e === 'expired') return 'Your sign-in has expired.';
+  /* r1 (review B5.6): say plainly what was lost and what to do */
+  if (e === 'expired') return thing === 'job' ? 'Your sign-in has expired, so your answer was not saved. Sign in again, then tap your answer once more.' : thing ? 'Your sign-in has expired, so this was not saved. Sign in again, then try once more.' : 'Your sign-in has expired.';
   if (e === 'closed') return 'This posting has just closed, so nothing was saved. Refresh this page to see the latest.';
   if (e === 'changed') return 'This document changed since you opened it, so it was not approved. Showing you the latest version now.';
   if (e === 'network') return 'That didn\'t save. Please check your connection and try again.';
@@ -1034,7 +1036,7 @@ function load() {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
     S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
-    S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); /* signed in: a kept one-time key is no longer needed */
+    S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
     if (S.askJob) { var aj = jobById(S.askJob); S.askJob = null; /* round 12: from the email's Question button */
@@ -1144,10 +1146,12 @@ function vLink() {
     '<button class="btn gold" id="linkGo" data-redeemlink style="width:100%;min-height:48px"' + (S.linkBusy ? ' aria-disabled="true"' : '') + '>' + (S.linkBusy ? 'Opening your portal…' : 'Continue to my portal') + '</button>' +
     '<p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p>' + legalLinks('fine legal') + '</div></div>';
 }
-function requestLink(email) {
+/* again: "Send a new link" on the code step (r1, review B5.3), which asks the backend for a new link and code for the same email */
+function requestLink(email, again) {
   S.lastEmail = email;
-  var b = $('#linkBtn'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
-  post({ action: 'requestLink', email: email }).then(function () { S.sent = email; S.err = ''; render(); }).catch(function () { S.err = 'We couldn\'t send the link. Please check your connection and try again.'; render(); });
+  var b = $(again ? '[data-newlink]' : '#linkBtn'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+  post({ action: 'requestLink', email: email }).then(function () { S.sent = email; S.sentAt = Date.now(); S.resent = !!again; S.err = ''; S.codeErr = ''; codeWaitSave(email, S.sentAt); render(); })
+    .catch(function () { if (again) S.codeErr = 'We couldn\'t send a new link. Please check your connection and try again.'; else S.err = 'We couldn\'t send the link. Please check your connection and try again.'; render(); });
 }
 
 /* ---- answers ----
@@ -1215,6 +1219,7 @@ function decide(id, a, note, src) {
   j.answer = ANS_WORD[a]; if (note !== undefined) j.note = note;
   delete S.jobErr[id];
   var D = S.deferred[id] = { a: a, note: note, prev: prev, src: src || 'list' };
+  if (a === 'no' && (src || 'list') === 'list') { S.justNo = {}; S.justNo[id] = true; } else S.justNo = {}; /* r1: the reason box shows now */
   D.timer = setTimeout(function () { commitDeferred(id); }, UNDO_MS);
   D.toastEl = undoToast(a === 'yes' ? 'Yes.' : a === 'no' ? 'Passed.' : 'Question.', function () { undoDeferred(id); }, UNDO_MS);
   render();
@@ -1222,7 +1227,7 @@ function decide(id, a, note, src) {
 }
 function undoDeferred(id) {
   var D = S.deferred[id]; if (!D) return;
-  clearTimeout(D.timer); delete S.deferred[id]; delete S.leaving[id];
+  clearTimeout(D.timer); delete S.deferred[id]; delete S.justNo[id];
   var j = jobById(id); if (j) { j.answer = D.prev.answer; j.note = D.prev.note; }
   if (S.deck && D.src === 'deck') { var k = S.deck.ids.indexOf(id); if (k >= 0) S.deck.i = k; S.deck.qFor = null; S.deck.more = false; S.focusTo = '.dk-acts .dk-yes'; }
   else S.focusTo = '[data-ans="yes"][data-j="' + cssq(id) + '"]';
@@ -1235,7 +1240,7 @@ function commitDeferred(id, keepalive) {
   if (D.toastEl && D.toastEl.parentNode) D.toastEl.remove();
   sendAnswer(id, D.a, D.note, { quiet: true, keepalive: keepalive });
 }
-function cancelDeferred(id) { var D = S.deferred[id]; if (!D) return; clearTimeout(D.timer); delete S.deferred[id]; delete S.leaving[id]; if (D.toastEl && D.toastEl.parentNode) D.toastEl.remove(); }
+function cancelDeferred(id) { var D = S.deferred[id]; if (!D) return; clearTimeout(D.timer); delete S.deferred[id]; delete S.justNo[id]; if (D.toastEl && D.toastEl.parentNode) D.toastEl.remove(); }
 function flushDeferred(keepalive) { Object.keys(S.deferred).forEach(function (id) { commitDeferred(id, keepalive); }); }
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'hidden') flushDeferred(true);
@@ -1347,12 +1352,12 @@ function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-
 function vSignin() {
   return '<div class="login"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '<h1>Your next job, one honest step at a time.</h1><p>Real openings. Posted pay. Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
     '<div class="box"><div><h2>Welcome back</h2><p class="tag">Sign in with your email.</p></div>' +
-    (S.sent ? '<div class="sent" role="status">Your link is on its way to ' + esc(S.sent) + '. It works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
+    (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'A new link and code are on the way to ' + esc(S.sent) + '. Use the newest email.' : 'Your link is on its way to ' + esc(S.sent) + '.') + ' It works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
       '<div class="codebox"><label for="code">Or type the 6-digit code from that email</label>' + (S.codeErr ? '<div class="warn" role="alert">' + esc(S.codeErr) + '</div>' : '') +
       '<form id="codeForm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn" id="codeBtn" type="submit" style="width:100%;margin-top:8px">Sign in with the code</button></form>' +
       '<p class="fine" style="margin:0">Opened Steady Path from your home screen? The code signs you in right here.</p></div>' +
       '<p class="fine">Nothing after a few minutes? Check spam, or email <a href="mailto:' + esc(SP_EMAIL) + '">' + esc(SP_EMAIL) + '</a>.</p>' +
-      '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button></p>' :
+      '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button> · <button type="button" class="linkbtn" data-changeemail>Wrong address? Change it</button></p>' :
       '<p class="psub">We\'ll email you a sign-in link and a code. Each works once. No password to remember.</p>' + (S.err ? '<div class="warn" role="alert">' + esc(S.err) + '</div>' : '') +
       '<form id="linkForm"><input type="email" id="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" value="' + esc(S.lastEmail || '') + '"><button class="btn gold" id="linkBtn" type="submit" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>') +
     '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine"><a href="/app/">Get the app</a> for your phone. No app store needed.</p>') + '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
@@ -2060,7 +2065,7 @@ function jobCard(j, hint) {
   var link = safeUrl(j.link), cm = commuteUrl(j), st = ans === 'yes' ? stageFor(j) : 0;
   var pills = [fitPill(j), j.setting ? '<span class="pill">' + esc(j.setting) + '</span>' : '', floorPill(j.floor), basePill(j)].filter(String).join('');
   var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes ' + (waitsOnAnswers(j) ? '<span class="stg st-need">Needs your answers</span>' : '<span class="stg st-' + st + '">' + STAGES_SHORT[st] + '</span>') + '</div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
-  var h = '<article class="jc' + (ans ? ' s-' + ans : '') + (j.closed ? ' is-closed' : '') + (S.leaving[j.id] ? ' leave' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
+  var h = '<article class="jc' + (ans ? ' s-' + ans : '') + (j.closed ? ' is-closed' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
     (ans !== 'no' && ans !== 'yes' && !j.closed ? '<span class="sl y" aria-hidden="true">YES</span><span class="sl p" aria-hidden="true">PASS</span>' : '') + '<div class="in">' +
     (hint ? '<p class="hint"><span>Tip: swipe right for Yes, left to pass</span><button type="button" data-hidehint aria-label="Hide tip">&times;</button></p>' : '') +
     status + '<h2 class="ttl">' + esc(j.title) + '</h2>' +
@@ -2075,7 +2080,8 @@ function jobCard(j, hint) {
     var na = qo ? 'q' : ans;
     var nv = S.notes[j.id] != null ? S.notes[j.id] : (qo ? '' : j.note || '');
     var conf = S.conf[j.id] || {}, sending = S.noteQ[j.id] != null || (S.pending[j.id] && S.q[j.id] && S.q[j.id].noteInFlight);
-    h += '<div class="note2"><label class="' + (qo ? '' : 'sr') + '" for="nt-' + id + '"' + (qo ? ' style="font-weight:800;color:var(--navy)"' : '') + '>' + (na === 'q' ? 'Your question' : 'Why not') + '</label><textarea id="nt-' + id + '" placeholder="' + (na === 'q' ? 'Your question' : 'Optional: why not? It helps your next matches.') + '" data-note="' + id + '" data-na="' + na + '">' + esc(nv) + '</textarea>' +
+    var jn = na === 'no' && !!S.justNo[j.id]; /* r1: just passed, so the reason box is open and labelled */
+    h += '<div class="note2"><label class="' + (qo || jn ? '' : 'sr') + '" for="nt-' + id + '"' + (qo || jn ? ' style="font-weight:800;color:var(--navy)"' : '') + '>' + (na === 'q' ? 'Your question' : jn ? 'Why not? Optional, and it helps your next matches.' : 'Why not') + '</label><textarea id="nt-' + id + '" placeholder="' + (na === 'q' ? 'Your question' : jn ? 'For example: too far, or the pay is too low' : 'Optional: why not? It helps your next matches.') + '" data-note="' + id + '" data-na="' + na + '">' + esc(nv) + '</textarea>' +
       '<div class="row"><button class="btn' + (na === 'q' ? ' gold' : '') + '" data-savenote="' + id + '" data-a="' + na + '"' + (na === 'q' && !String(nv).trim() && !sending ? ' aria-disabled="true" aria-describedby="qh-' + id + '"' : '') + '>' + (sending ? 'Sending…' : 'Send') + '</button>' +
       (na === 'q' ? '<span class="qhint" id="qh-' + id + '"' + (String(nv).trim() || sending ? ' hidden' : '') + '>Type your question first</span>' : '') +
       (qo ? '<button class="btn ghost" data-qcancel="' + id + '">Cancel</button>' : '') + (!qo && conf.note && nv === conf.note && !busy ? '<span class="saving" role="status">Sent</span>' : '') + '</div></div>';
@@ -2140,7 +2146,7 @@ function vJobs() {
   var d = S.data, c = counts(), cl = d.client, total = d.jobs.length, decided = total - c.wait;
   var pos = {}; (S.order || []).forEach(function (id, i) { pos[id] = i; });
   var sorted = d.jobs.slice().sort(function (a, b) { var pa = pos[a.id] != null ? pos[a.id] : -1, pb = pos[b.id] != null ? pos[b.id] : -1; return pa - pb; });
-  var main = sorted.filter(function (j) { return ansOf(j) !== 'no' || S.leaving[j.id]; }), passed = sorted.filter(function (j) { return ansOf(j) === 'no' && !S.leaving[j.id]; });
+  var main = sorted.filter(function (j) { return ansOf(j) !== 'no' || S.justNo[j.id]; }), passed = sorted.filter(function (j) { return ansOf(j) === 'no' && !S.justNo[j.id]; }); /* r1: a job just passed stays in place with its Why not box */
   var hintId = hintOn() ? (main.filter(function (j) { return !ansOf(j) && !j.closed; })[0] || {}).id : null;
   var jfx = jfJobs(d, main, passed, hintId); main = jfx.main; passed = jfx.passed; /* round 3: search, sort, filters (the list only) */
   var n = flowStep(d), longNote = String(cl.weeklyNote || '').length > 110, jl = jlOn();
@@ -2173,7 +2179,12 @@ function vDocs() {
   var d = S.data, jobsById = {}; d.jobs.concat(d.closed || []).forEach(function (j) { jobsById[j.id] = j; });
   var groups = [], gi = {};
   d.docs.forEach(function (x) { var k = x.jobId || ''; if (gi[k] == null) { gi[k] = groups.length; groups.push({ k: k, job: jobsById[k], docs: [] }); } groups[gi[k]].docs.push(x); });
-  groups.sort(function (a, b) { var ra = a.docs.some(isReady) ? 0 : 1, rb = b.docs.some(isReady) ? 0 : 1; var ca = a.job && a.job.closed ? 1 : 0, cb = b.job && b.job.closed ? 1 : 0; return ca - cb || (a.k ? 1 : 0) - (b.k ? 1 : 0) || ra - rb; });
+  /* r1 (review I3.7): what needs the client (ready for their OK, or changes they asked for) comes first, inside each group and
+     across groups; then documents to read (interview prep); closed postings last. Ties keep the API's order. */
+  var act = function (x) { return needsOk(x) || (!x.closedJob && /changes/i.test(x.status || '')); }, rank = function (x) { return act(x) ? 0 : isReady(x) ? 1 : 2; };
+  groups.forEach(function (g) { g.docs = g.docs.map(function (x, i) { return [x, i]; }).sort(function (p, q) { return rank(p[0]) - rank(q[0]) || p[1] - q[1]; }).map(function (p) { return p[0]; }); g.r = Math.min.apply(null, g.docs.map(rank)); });
+  groups.forEach(function (g, i) { g.i = i; });
+  groups.sort(function (a, b) { var ca = a.job && a.job.closed ? 1 : 0, cb = b.job && b.job.closed ? 1 : 0; return ca - cb || a.r - b.r || (a.k ? 1 : 0) - (b.k ? 1 : 0) || a.i - b.i; });
   var n = docsReady(), kits = groups.filter(function (g) { return g.job && g.docs.some(needsOk); }).length, anyPrep = d.docs.some(function (x) { return docKind(x.name) === 'prep'; });
   var dTitle = kits ? kits + (kits === 1 ? ' job has' : ' jobs have') + ' documents to review' : n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK' : 'Your documents';
   return shell('docs', dTitle, (kits && n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK.' : 'Open, approve or ask for changes.') + (anyPrep ? ' Interview prep is for reading; it needs no OK.' : '')) +
@@ -2380,7 +2391,7 @@ function jfJobs(d, main, passed, hintId) {
   if (show) { main = jfSorted(main); passed = jfSorted(passed); }
   if (on) {
     var key = JSON.stringify([f.q.trim().toLowerCase(), f.f]); if (S.jfKey !== key) { S.jfKey = key; S.jfShown = {}; }
-    var keep = S.jfShown || {}, list = main.concat(passed).filter(function (j) { return keep[j.id] || locked(j.id) || S.leaving[j.id] || jfMatch(j); });
+    var keep = S.jfShown || {}, list = main.concat(passed).filter(function (j) { return keep[j.id] || locked(j.id) || S.justNo[j.id] || jfMatch(j); });
     if (f.sort !== 'order') list = jfSorted(list);
     S.jfShown = {}; list.forEach(function (j) { S.jfShown[j.id] = true; }); n = list.length;
     if (typeof fitNoteFirst === 'function') fitNoteFirst(list); /* r36: the score-meaning line goes on the first card that shows a score */
@@ -2446,7 +2457,7 @@ function jlStatus(j) {
   var a = ansOf(j);
   if (S.pending[j.id]) return '<span class="pill">Saving…</span>';
   if (S.jobErr[j.id]) return '<span class="pill attn">Didn\'t save</span>';
-  if (a === 'no' || S.leaving[j.id]) return '<span class="pill">Passed</span>';
+  if (a === 'no') return '<span class="pill">Passed</span>';
   if (a === 'q') return replyOf(j) ? '<span class="pill ' + (replyNew(j) ? 'attn">New answer from Steady Path' : 'info">Steady Path answered') + '</span>' : '<span class="pill info">We\'re looking into it</span>';
   if (a !== 'yes') return '<span class="pill attn">Needs your answer</span>';
   var s = jobState(j), st = stageFor(j);
@@ -2456,7 +2467,7 @@ function jlStatus(j) {
 }
 function jlItem(j, sel, tab) {
   var a = ansOf(j), est = isEst(j);
-  return '<li><button type="button" class="jl-i s-' + (S.leaving[j.id] ? 'no' : a || 'wait') + (j.closed ? ' is-closed' : '') + '" data-jsel="' + esc(j.id) + '" aria-current="' + sel + '" aria-controls="jl-detail" aria-describedby="jl-keys" tabindex="' + (tab ? 0 : -1) + '">' +
+  return '<li><button type="button" class="jl-i s-' + (a || 'wait') + (j.closed ? ' is-closed' : '') + '" data-jsel="' + esc(j.id) + '" aria-current="' + sel + '" aria-controls="jl-detail" aria-describedby="jl-keys" tabindex="' + (tab ? 0 : -1) + '">' +
     '<span class="jl-t">' + esc(j.title) + '</span><span class="jl-c">' + esc(j.company) + (j.location ? ' · ' + esc(j.location) : '') + '</span>' +
     '<span class="jl-p' + (est ? ' est' : '') + '">' + esc(payText(j)) + (est ? ' <small>(estimate)</small>' : '') + '</span>' +
     '<span class="jl-m">' + fitPill(j) + jlStatus(j) + '</span></button></li>';
@@ -2614,7 +2625,7 @@ function go(view, help) {
   } catch (e) {}
   S.flowBase = null; S.fxSig = null; S.fxHn = 0;
   if (typeof daLeave === 'function') daLeave(view); /* C16: the answers sheet's settings state */
-  S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); refreshData(); /* r1: a screen that opens shows fresh data */ }
+  S.justNo = {}; S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); refreshData(); /* r1: a screen that opens shows fresh data */ }
 function signOut(msg) {
   if (typeof r44Wipe === 'function') { r44TimerStop(); r44Wipe(); } /* r44: stop the practice timer and remove what the tools kept on this device (again at the end) */
   S.tweekOpen = null;
@@ -2625,7 +2636,7 @@ function signOut(msg) {
   try { for (var k = localStorage.length - 1; k >= 0; k--) { var lk = localStorage.key(k); if (/sp_pvnotes_|sp_kit_|sp_replyseen/.test(lk || '')) localStorage.removeItem(lk); } } catch (e) {}
   if (typeof r18ClearDevice === 'function') r18ClearDevice(); /* round 18: every portal key, the cached portal page, an open celebration */
   S.pvMem = null; S.pv = null; S.dhOpen = null; S.jsel = null; if (S.view === 'prep') S.view = 'jobs';
-  dropToken(); S.token = S.demo ? 'demo' : null; S.data = null; S.flow = null; S.pf = { draft: {} }; S.urg = {}; S.fb = {}; S.fbText = {}; S.fbDone = false; S.logDraft = {}; S.upDraft = null; S.jf = null; S.af = null; S.chgOpen = {}; S.jfShown = {}; S.jfKey = null; S.qOpen = {}; S.notes = {}; S.seenMem = null; S.colOpen = null; S.lastEmail = ''; S.linkKey = null; linkKeyDrop(); S.status = 'signin'; S.sent = false; S.err = msg || ''; S.menu = false; S.deck = null; S.reauthMsg = false;
+  dropToken(); S.token = S.demo ? 'demo' : null; S.data = null; S.flow = null; S.pf = { draft: {} }; S.urg = {}; S.fb = {}; S.fbText = {}; S.fbDone = false; S.logDraft = {}; S.upDraft = null; S.jf = null; S.af = null; S.chgOpen = {}; S.jfShown = {}; S.jfKey = null; S.qOpen = {}; S.notes = {}; S.justNo = {}; S.seenMem = null; S.colOpen = null; S.lastEmail = ''; S.linkKey = null; linkKeyDrop(); S.status = 'signin'; S.sent = false; S.resent = false; codeWaitDrop(); S.err = msg || ''; S.menu = false; S.deck = null; S.reauthMsg = false;
   document.body.classList.remove('deck-lock'); render();
   histSignOut();
   if (typeof r44Wipe === 'function') r44Wipe();
@@ -2643,7 +2654,7 @@ function histSignOut() {
 function redeemCode(code) {
   var b = $('#codeBtn'); if (b) { b.disabled = true; b.textContent = 'Checking…'; }
   post({ action: 'redeem', email: S.sent, code: code }).then(function (d) {
-    if (d.ok && d.t) { S.token = d.t; setToken(d.t); S.sent = false; S.codeErr = ''; load(); }
+    if (d.ok && d.t) { S.token = d.t; setToken(d.t); S.sent = false; S.resent = false; codeWaitDrop(); S.codeErr = ''; load(); }
     else { S.codeErr = d.error === 'expired code' ? 'That code has expired. Tap Send a new link below.' : d.error === 'locked' ? 'Too many wrong tries, so sign-in codes are locked for 30 minutes. Open the link in the newest email instead. Need a new one? Tap Send a new link below.' : d.error === 'busy' ? 'We couldn\'t check the code just now. Please try again in a minute.' : 'That code didn\'t match. Check the newest email and try again.'; render(); }
   }).catch(function () { S.codeErr = 'We couldn\'t check the code. Please check your connection and try again.'; render(); });
 }
@@ -2662,20 +2673,16 @@ function markApplied(jobId) {
       openAppCol(jobApp(j)); /* round 12: the Applied column that got it opens, and the card is scrolled into view there */ /* on the apply screen the done card says it, so no toast on top of it */
       if (S.flow && S.flow.kind === 'apply' && S.flow.job === j.id) { S.flow.done = true; S.focusTo = '.ptitle h1'; if (typeof r52SamCheer === 'function') r52SamCheer(); } else toast('Nice work. It is on your Applied tab.');
       var ax0 = jobApp(j); if (ax0 && !ax0.submittedOn) { ax0.submittedOn = todayISO(); ax0.lastUpdate = todayISO(); } r18MsCheck(false); } /* round 18 */
-    else { if (r.error === 'expired') S.jobErr[j.id] = { msg: errText('expired'), re: true }; toast(errText(r.error, 'job')); }
+    else { if (r.error === 'expired') S.jobErr[j.id] = { msg: errText('expired', 'application'), re: true }; toast(errText(r.error, 'application')); }
     render();
   });
 }
 function scrollToFirst() { var el = document.querySelector('.jc:not(.s-yes):not(.s-q):not(.s-no):not(.is-closed):not(.s-closed)'); if (el) { el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); var b = el.querySelector('.ans3 .yes'); if (b) b.focus({ preventScroll: true }); } }
 function hideHint() { lsSet('sp_swipehint', '1'); }
-/* No tap: undo window, card grays out in place for a moment, then moves into Passed. */
-function tapNo(id) {
-  if (!decide(id, 'no', undefined, 'list')) return;
-  var nextCard = (function () { var cards = [].slice.call(document.querySelectorAll('.jlist:not(#passedList) .jc, .jl-main [data-jsel]')), k = cards.map(function (c) { return c.dataset.jc || c.dataset.jsel; }).indexOf(String(id)); var n = cards[k + 1] || cards[k - 1]; return n ? n.dataset.jc || n.dataset.jsel : null; })();
-  var after = function () { delete S.leaving[id]; S.focusTo = nextCard ? '[data-ans="yes"][data-j="' + cssq(nextCard) + '"]' : '[data-passed]'; render(); };
-  if (REDUCED) { after(); return; }
-  S.leaving[id] = true; render(); setTimeout(after, 240);
-}
+/* No tap: undo window (Undo on the toast). r1 (review C2.4): the card stays where it is, marked Passed, with its "Why not?" box
+   open, so a reason can be given at the moment of No; decide() marks it. It moves into Passed when the client leaves Jobs or
+   passes on another job. */
+function tapNo(id) { decide(id, 'no', undefined, 'list'); }
 
 /* ---- list swipe (touch and pen only; vertical scrolling stays with the browser via touch-action: pan-y) ---- */
 var SW = null, blockClickUntil = 0;
@@ -2938,7 +2945,8 @@ document.addEventListener('click', function (e) {
   if (d.first != null) { scrollToFirst(); return; }
   if (d.retry != null) { load(); return; }
   if (d.redeemlink != null) { redeemLink(); return; }
-  if (d.newlink != null) { S.sent = false; S.codeErr = ''; S.err = ''; S.focusTo = '#email'; render(); var em = $('#email'); if (em) em.focus(); return; }
+  if (d.newlink != null) { if (!S.sent) return; if (S.sentAt && Date.now() - S.sentAt < 60000) { S.codeErr = 'We just sent one. Please wait a minute, then tap Send a new link again.'; render(); return; } requestLink(S.sent, true); return; } /* r1: really sends; one a minute */
+  if (d.changeemail != null) { S.sent = false; S.resent = false; S.sentAt = 0; codeWaitDrop(); S.codeErr = ''; S.err = ''; S.focusTo = '#email'; render(); var em = $('#email'); if (em) em.focus(); return; }
   if (d.signout != null) { signOut(''); return; }
   if (d.hidehint != null) { hideHint(); render(); return; }
   if (d.morenote != null) { S.noteOpen = !S.noteOpen; render(); return; }
@@ -2974,6 +2982,7 @@ document.addEventListener('click', function (e) {
   if (d.clear) { if (locked(d.clear)) return; S.focusTo = '[data-ans="yes"][data-j="' + cssq(d.clear) + '"]'; answer(d.clear, ''); return; }
   if (d.savenote) { var ta = document.querySelector('[data-note="' + cssq(d.savenote) + '"]'); S.notes[d.savenote] = ta ? ta.value : '';
     if (d.a === 'q' && !S.notes[d.savenote].trim()) return; /* aria-disabled while empty: nothing happens */ /* round 12: an empty question is never sent */
+    var DN = S.deferred[d.savenote]; if (DN && d.a === 'no' && DN.a === 'no') { DN.note = S.notes[d.savenote]; commitDeferred(d.savenote); render(); return; } /* r1: the reason goes out with the No */
     if (S.pending[d.savenote] || S.deferred[d.savenote]) { if (d.a === 'q' && !S.deferred[d.savenote]) { S.noteQ[d.savenote] = S.notes[d.savenote]; render(); } return; }
     answer(d.savenote, d.a, S.notes[d.savenote]); return; }
   if (d.logopen != null) { S.logOpen = true; S.logErr = ''; S.logMsg = ''; S.logDraft = {}; S.focusTo = '#lgCompany'; render(); return; }
@@ -3103,11 +3112,6 @@ function vPrefs() {
   var pausePanel = F.pause ? '<div class="logbox pf-panel"><label for="pfPauseNote">' + (P.status === 'paused' ? 'Anything we should know before your search starts again? (optional)' : 'Why are you pausing, and until when? (optional)') + '</label><textarea id="pfPauseNote" maxlength="1000" rows="3">' + esc(F.draft.pfPauseNote || '') + '</textarea>' +
     (F.err ? '<p class="err" role="alert">' + esc(F.err) + (F.re ? reauthBtn() : '') + '</p>' : '') +
     '<div class="pf-row"><button class="btn gold" data-pfpausesend="' + esc(pauseType) + '"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send request') + '</button><button class="btn ghost" data-pfpause="">Cancel</button></div></div>' : '';
-  var del = F.del ? '<div class="pf-confirm" role="group" aria-labelledby="pfDelH"><h3 id="pfDelH" tabindex="-1">Ask us to delete your data?</h3>' +
-    '<p>This sends a request to delete your jobs, documents, applications and notes. Nothing is deleted right away: the request is reviewed within 1 business day, and you get an email. Once your data is deleted, your search and this portal stop.</p>' +
-    '<p>Want a copy first? Download your data above before you send this.</p>' +
-    (F.err ? '<p class="err" role="alert">' + esc(F.err) + (F.re ? reauthBtn() : '') + '</p>' : '') +
-    '<div class="pf-row"><button class="btn danger" data-pfdelyes' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Yes, send the delete request') + '</button><button class="btn ghost" data-pfdel="">Cancel</button></div></div>' : '';
   return shell('prefs', 'Your search settings', 'What we use to find your job matches.') + '<div class="pband" aria-hidden="true"></div><main class="pmain pf">' +
     '<div class="pf-note" role="note"><b>Changes here are requests.</b> ' + esc(PF_WAIT) + '</div>' + msg + pfReqList() +
     '<section class="card" aria-labelledby="pfCurH"><h2 id="pfCurH" class="pf-h">Your current settings</h2>' + (has ? '' : '<p class="psub">Your saved settings will show here soon. You can still ask for a change.</p>') +
@@ -3118,7 +3122,8 @@ function vPrefs() {
     (typeof daCard === 'function' ? daCard() : '') + /* C16: Your answers for documents (assets/portal-app.js), only when the API sends them */
     '<section class="card" aria-labelledby="pfDataH"><h2 id="pfDataH" class="pf-h">Your data</h2><p class="psub">Download a copy of what is in your portal: your jobs, documents with their links, applications and your own notes. It is made on this device; nothing is sent anywhere.</p>' + legalLinks() +
     '<div class="pf-row"><button class="btn" data-export="json">Download my data (JSON)</button><button class="btn ghost" data-export="csv">Download applications (CSV)</button></div>' +
-    (F.del ? del : '<p style="margin:14px 0 0"><button class="linkbtn pf-delbtn" data-pfdel="open">Ask to delete my data</button></p>') + '</section>' +
+    /* r1 (review A7.2): one delete flow. Search settings links to Delete my account (the flow /delete-account/ describes). */
+    '<p style="margin:14px 0 0"><button type="button" class="linkbtn pf-delbtn" data-go="delete">Delete my account</button> · <a href="/delete-account/">How deleting works</a></p></section>' +
     '</main>' + tabbar('');
 }
 function pfVal(id) { var el = document.getElementById(id); return el ? el.value : (S.pf.draft[id] || ''); }
@@ -3278,13 +3283,11 @@ document.addEventListener('click', function (e) {
 }, true);
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('button'); if (!b || !S.data) return; var d = b.dataset;
-  if (d.pfedit != null) { S.pf.edit = !!d.pfedit; S.pf.pause = false; S.pf.del = false; S.pf.err = ''; S.pf.msg = ''; if (!S.pf.edit) S.pf.draft = {}; S.focusTo = S.pf.edit ? '#pfRoles' : '[data-pfedit]'; render(); return; }
+  if (d.pfedit != null) { S.pf.edit = !!d.pfedit; S.pf.pause = false; S.pf.err = ''; S.pf.msg = ''; if (!S.pf.edit) S.pf.draft = {}; S.focusTo = S.pf.edit ? '#pfRoles' : '[data-pfedit]'; render(); return; }
   if (d.pfsend != null) { sendPrefsChange(); return; }
-  if (d.pfpause != null) { S.pf.pause = !!d.pfpause; S.pf.edit = false; S.pf.del = false; S.pf.err = ''; S.pf.msg = ''; S.focusTo = S.pf.pause ? '#pfPauseNote' : '[data-pfpause]'; render(); return; }
+  if (d.pfpause != null) { S.pf.pause = !!d.pfpause; S.pf.edit = false; S.pf.err = ''; S.pf.msg = ''; S.focusTo = S.pf.pause ? '#pfPauseNote' : '[data-pfpause]'; render(); return; }
   if (d.pfpausesend) { var ty = d.pfpausesend === 'Resume search' ? 'Resume search' : 'Pause search';
     sendRequest({ type: ty, note: String(S.pf.draft.pfPauseNote || '').trim().slice(0, 1000) }, function (ok) { if (ok) { S.pf.pause = false; delete S.pf.draft.pfPauseNote; S.pf.msg = 'Sent. We will review the request within 1 business day, then ' + (ty === 'Pause search' ? 'pause' : 'restart') + ' your search. Until then nothing changes.'; S.focusTo = '#pfMsg'; } }); return; }
-  if (d.pfdel != null) { S.pf.del = !!d.pfdel; S.pf.edit = false; S.pf.pause = false; S.pf.err = ''; S.pf.msg = ''; S.focusTo = S.pf.del ? '#pfDelH' : '[data-pfdel]'; render(); return; }
-  if (d.pfdelyes != null) { sendRequest({ type: 'Delete my data' }, function (ok) { if (ok) { S.pf.del = false; S.pf.msg = 'Delete request sent. It is reviewed within 1 business day, and you will get an email. Nothing is deleted before then.'; S.focusTo = '#pfMsg'; } }); return; }
   if (d.export) { var day = todayISO(); if (d.export === 'csv') saveFile('steady-path-applications-' + day + '.csv', 'text/csv;charset=utf-8', appsCsv()); else saveFile('steady-path-my-data-' + day + '.json', 'application/json', JSON.stringify(exportData(), null, 2)); toast('Downloaded.'); return; }
   if (d.ics) { var ap = ((S.data && S.data.apps) || []).filter(function (x) { return String(x.id) === d.ics; })[0], txt = ap && icsFor(ap); if (!txt) return; if (isIOS()) { try { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt); return; } catch (e) {} } saveFile('interview-' + slug(ap.company) + '-' + ap.interview + '.ics', 'text/calendar;charset=utf-8', txt); toast('Calendar file downloaded. Open it to add the interview to Outlook or Apple Calendar.'); return; }
   if (d.urg != null) { S.urg = { open: !!d.urg }; S.pf.err = ''; S.focusTo = d.urg ? '#urgWhat' : '[data-urg]'; render(); return; }
@@ -3850,6 +3853,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261119resume"></script>
-<script src="../assets/portal-app.js?v=sp-20261209c16c"></script>
+<script src="../assets/portal-app.js?v=sp-20261209r1p2"></script>
 </body>
 </html>

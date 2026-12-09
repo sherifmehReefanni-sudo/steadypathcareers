@@ -959,6 +959,8 @@ html[data-pv="apps"] .pband::before { display: none; }
   :where(#app .pmain.wide, #app .pmain.xl, #app .pmain.t45) > * { max-width: 1068px; }
   #app .pmain > .board, #app .pmain > :has(> .board) { max-width: none; }
   #app#app .ptitle { margin-left: 0; margin-right: 0; }
+  /* r1 (review V4.2): the header is wider than the 1100px the illustration is placed by, so the title and its line stop short of it */
+  #app#app .ptitle > h1, #app#app .ptitle > p { max-width: 728px; }
 }
 /* the three sibling views (Interviews, Applications, Practice) keep the sub-tab strip at one height: at 1024 the board's
    one-line description wrapped to two and pushed the strip down 22px */

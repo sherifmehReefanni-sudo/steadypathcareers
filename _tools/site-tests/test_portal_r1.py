@@ -155,7 +155,7 @@ def test_settings_link_to_the_one_delete_flow(open_page):
 # ---- 5. Send a new link sends one; 8. the code step survives a reload ----
 def fake_backend(page):
     page.evaluate("""S.demo = false; window.__sent = []; post = function (b) { window.__sent.push(JSON.parse(JSON.stringify(b)));
-        return Promise.resolve(b.action === 'requestLink' ? { ok: true } : { ok: false, error: 'bad code' }); }""")
+        return Promise.resolve(b.action === 'requestLink' ? { ok: true } : { ok: false, error: 'bad code' }); }; 0""")
 
 
 def test_send_a_new_link_really_sends_and_code_step_survives_reload(open_page):
@@ -164,9 +164,14 @@ def test_send_a_new_link_really_sends_and_code_step_survives_reload(open_page):
     page.fill('#email', 'pat@example.com'); page.click('#linkBtn'); page.wait_for_timeout(300)
     assert page.locator('#code').count() == 1
     kept = page.evaluate("sessionStorage.getItem('sp_codewait')")
-    assert kept and 'pat@example.com' in kept and not re.search(r'\d{6}', kept.replace('pat@example.com', '')), kept
+    import json
+    assert kept and sorted(json.loads(kept)) == ['at', 'email'] and json.loads(kept)['email'] == 'pat@example.com', kept
+    page.click('[data-newlink]'); page.wait_for_timeout(300)
+    assert len(page.evaluate('__sent')) == 1 and 'wait a minute' in page.locator('.codebox').inner_text(), 'no pause right after the first link'
+    page.evaluate('S.sentAt = Date.now() - 61000')  # a minute has passed
     page.click('[data-newlink]'); page.wait_for_timeout(300)
     assert [b['action'] for b in page.evaluate('__sent')] == ['requestLink', 'requestLink'], 'Send a new link did not send'
+    assert page.evaluate('__sent')[1]['email'] == 'pat@example.com'
     assert page.locator('#code').count() == 1, 'Send a new link left the code step'
     assert 'new link' in page.locator('.sent').inner_text().lower()
     page.click('[data-newlink]'); page.wait_for_timeout(300)
