@@ -134,7 +134,10 @@ def draft_with(city):
 
 def test_old_drafts_open_on_the_location_screen(open_page):
     for city, fields, ask in (('08817', ('', '', '08817'), 'your town'), ('Edison NJ 08817', ('Edison', 'NJ', '08817'), 'check'),
-                              ('Port Washington NY', ('Port Washington', 'NY', ''), 'check'), ('Edison', ('Edison', '', ''), 'your state')):
+                              ('Port Washington NY', ('Port Washington', 'NY', ''), 'check'), ('Edison', ('Edison', '', ''), 'your state'),
+                              # no comma and not "Town ST" in capitals: all of it is the town, never a state
+                              ('West New York', ('West New York', '', ''), 'your state'), ('Edison nj', ('Edison nj', '', ''), 'your state'),
+                              ('Fort Washington Pennsylvania', ('Fort Washington Pennsylvania', '', ''), 'your state')):
         page = start(open_page, draft_with(city), preview=True)
         assert screen_id(page) == 'where', city
         assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == fields, city
