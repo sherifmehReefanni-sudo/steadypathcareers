@@ -578,12 +578,12 @@
       inp('v2.whyLooking', 'Anything else about why you are looking? (private, optional)', 'area', { help: 'Only Steady Path Careers sees this. It is never used on your documents or shared with employers.' });
   } });
   add({ id: 'know', stop: 4, need: function () { return D.gaps === 'Yes' ? ['gapWords'] : []; }, html: function () {
-    return h('Anything we should know?', 'All optional, except how to describe a gap if you have one. Employers never see these.') +
-      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1 }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { req: 1, help: 'We use your wording, not ours.' }) : '') +
-      inp('v2.accommodations', 'Anything we should plan around? (optional)', 'text', { help: 'Only if you want us to know. For example: schedule needs or a workplace accommodation.' }) +
-      inp('neverMention', 'Anything you do NOT want mentioned anywhere', 'area', { help: 'A hard rule. Every document is checked against it.' }) +
+    return h('Anything we should know?', 'All optional, except how to describe a gap if you have one. Each question says who sees your answer.') +
+      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1, help: 'Employers do not see this answer.' }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { req: 1, help: 'This is the wording Steady Path Careers uses if an employer or an application asks about the gap. We use your words, not ours.' }) : '') +
+      inp('v2.accommodations', 'Anything we should plan around? (private, optional)', 'text', { help: 'Private. Only Steady Path Careers sees this, and it is never used on your documents or shared with employers. For example: schedule needs or a workplace accommodation.' }) +
+      inp('neverMention', 'Anything you do NOT want mentioned anywhere', 'area', { help: 'Employers never see this. It is a hard rule: every document is checked against it.' }) +
       chips('privateSearch', 'Should your search stay private?', O.privateSearch, { one: 1, help: 'Private means we search job postings only, never public job-board profiles.' }) +
-      inp('anythingElse', 'Anything else', 'area');
+      inp('anythingElse', 'Anything else (optional)', 'area', { help: 'Steady Path Careers reads this to help with your search.' });
   } });
   add({ id: 'docs', stop: 4, html: function () { return h('How should your documents sound?', '') + chips('v2.resumeStyle', 'Resume style', O.resumeStyle, { one: 1 }) + chips('v2.coverTone', 'Cover letter tone', O.coverTone, { one: 1 }); } });
   add({ id: 'review', stop: 4, html: function () { return h('Check your answers', 'Tap Edit on anything you want to change.') + review(); } });

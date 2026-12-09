@@ -236,3 +236,15 @@ def test_whyshare_is_kept_in_drafts_and_payload(open_page):
     st['v2']['whyShare'] = 'y' * 500  # a longer value saved somewhere else is cut to the screen's limit
     page = start(open_page, st)
     assert len(page.evaluate('window.__i2payload().v2.whyShare')) == 300
+
+
+def test_know_screen_says_truthfully_who_sees_each_answer(open_page):
+    page = start(open_page)
+    at(page, 'know')
+    page.locator('#i2 [data-c="gaps"][value="Yes"]').check()
+    page.wait_for_timeout(200)
+    text = visible_text(page)
+    assert 'Employers never see these' not in text, 'the gap wording is used on documents, so the screen must not say employers never see these answers'
+    assert 'This is the wording Steady Path Careers uses if an employer or an application asks about the gap.' in text
+    assert page.inner_text('label[for="f_v2_accommodations"]') == 'Anything we should plan around? (private, optional)'
+    assert 'it is never used on your documents or shared with employers' in text
