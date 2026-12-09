@@ -1089,3 +1089,8 @@ html[data-pv="apps"] .pband::before { display: none; }
 .hw-steps li b { color: var(--navy); }
 .hw-steps li span { color: var(--muted); }
 .hw-steps li.now::marker { color: var(--gold); font-weight: 800; }
+/* r1 round 2: the board gets a "Needs your answers" column (before Writing) while a Yes job waits on the client's answers */
+.jm.jm6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.jm-st.has.st-need .jm-dot { border-color: var(--attn); }
+.jm-m.st-need { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
+@media (max-width: 760px) { .jm.jm6 .jm-l { font-size: 11px; line-height: 1.15; } }

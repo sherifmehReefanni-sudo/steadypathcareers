@@ -684,6 +684,7 @@ body.deck-lock { overflow: hidden; }
 .pf-req .psub { margin: 0; }
 .btn.danger { background: var(--bad-fill); border-color: var(--bad); color: #fff; }
 .pf-delbtn { color: var(--bad); }
+.pf-del { margin: 14px 0 0; font-size: 15px; } .pf-del .linkbtn, .pf-del a { font-size: inherit; font-weight: 700; } /* r1 round 2: both links one size */
 .ics-row { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ics-lab { flex: 1 0 100%; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--muted); font-size: 14px; }
 .ics-lab svg { width: 18px; height: 18px; flex: none; }
@@ -961,6 +962,9 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
 /* ---- token handling ---- */
 (function () {
   var q = new URLSearchParams(location.search);
+  /* r1 round 2 (review item 8): ?from=app, the portal opened from the mobile app. For this page visit only (memory, never stored;
+     the parameter leaves the address bar at once) no purchase prompt or price is shown, per app store rules. Billing status stays. */
+  if (q.has('from')) { S.fromApp = q.get('from') === 'app'; q.delete('from'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
   if (q.get('demo') === '1') {
     S.demo = true; S.token = 'demo'; if (q.get('v') || q.get('view')) S.view = q.get('v') || q.get('view');
     if (q.get('review')) { S.wantReview = q.get('review'); if (!(q.get('v') || q.get('view'))) S.view = 'jobs'; } /* r42: a review link is about a job, so it opens over Jobs, as for a real client */
@@ -1012,7 +1016,18 @@ function demoApi(b) {
 /* GET is the Apps Script way to read me (the token rides in the URL). The Supabase api takes every action as a POST, so there the
    token only ever travels in the body (cutover item M2 and C1-B). */
 function get(params) { if (S.demo) return demoApi(params); if (!API) return Promise.reject(new Error('no backend')); if (BACKEND.kind !== 'apps-script') return post(params); var u = API + '?' + new URLSearchParams(params).toString(); return fetch(u, { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }); }
-function post(body, keepalive) { if (S.demo) return demoApi(body); if (!API) return Promise.reject(new Error('no backend')); return fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', keepalive: !!keepalive, cache: 'no-store' }).then(function (r) { return r.json(); }); }
+function post(body, keepalive) {
+  var w = writeStart(body), p = S.demo ? demoApi(body) : !API ? Promise.reject(new Error('no backend')) : fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', keepalive: !!keepalive, cache: 'no-store' }).then(function (r) { return r.json(); });
+  if (w) p.then(writeEnd, writeEnd);
+  return p;
+}
+/* r1 round 2 (review blocker 1): every API action that is not one of these reads is a client write (answers, notes, documents,
+   answers for documents, settings, kit and board actions, submitted marks, delete and pause requests, feedback, billing...). A write
+   bumps S.wGen when it starts and again when it settles; refreshData drops a me sent before the newest write, or answered while
+   one is still out, and asks for one fresh me once the last write settles. track is analytics and changes nothing on screen. */
+var READ_ACTIONS = { me: 1, track: 1, redeem: 1, requestLink: 1, signout: 1 };
+function writeStart(body) { if (!body || READ_ACTIONS[body.action]) return false; S.wGen = (S.wGen || 0) + 1; S.wIn = (S.wIn || 0) + 1; return true; }
+function writeEnd() { S.wIn = Math.max(0, (S.wIn || 0) - 1); S.wGen = (S.wGen || 0) + 1; if (typeof afterWrites === 'function') afterWrites(); }
 /* Whole-word match: "Yes" / "yes, apply" are Yes, "No" / "No, too far" are No; any other text (Question, Maybe, None, Not sure) is a question. */
 function ansOf(j) { var a = String((j && j.answer) || '').trim(); if (!a) return ''; if (/^yes\b/i.test(a)) return 'yes'; if (/^no\b/i.test(a)) return 'no'; return 'q'; }
 function errText(e, thing) {
@@ -1089,21 +1104,25 @@ function meSig(d) { try { var c = {}; for (var k in d) if (k !== 'serverTime') c
    sheet answers and drafts live in S, not in the data, and a screen with a field being typed in is redrawn only when the field
    loses focus. A review, apply or prep screen and the deck are never refreshed under the client. */
 var REFRESH_GAP_MS = 30000;
-function refreshData() {
+function refreshData(force) {
   if (S.status !== 'ready' || !S.data || !S.token || S.refBusy || document.visibilityState === 'hidden') return;
   if (S.flow || S.deck || S.view === 'prep') return; /* never under a review, apply or prep screen or the deck */
-  if (Date.now() - (S.lastMe || 0) < REFRESH_GAP_MS) return;
-  S.refBusy = true; S.lastMe = Date.now();
+  if (!force && Date.now() - (S.lastMe || 0) < REFRESH_GAP_MS) return;
+  if (S.wIn) { S.refAfter = true; return; } /* a write is out: one refresh once it settles */
+  S.refBusy = true; S.lastMe = Date.now(); var gen = S.wGen || 0;
   get({ action: 'me', t: S.token }).then(function (d) {
     S.refBusy = false;
+    if (gen !== (S.wGen || 0) || S.wIn) { S.refAfter = true; afterWrites(); return; } /* sent before a write the client made: stale, dropped */
     if (!d || !d.ok || !S.data || S.status !== 'ready') return; /* an ended session shows up on the next save, as before */
     var sig = meSig(d); if (sig === S.meSig) return; /* nothing changed: no redraw */
     S.meSig = sig; mergeData(prepData(d));
     if (S.flow || S.deck || S.view === 'prep') return; /* opened while the request was out: drawn with the new data when it closes */
     if (typing()) { S.refDraw = true; return; }
     render();
-  }).catch(function () { S.refBusy = false; });
+  }).catch(function () { S.refBusy = false; afterWrites(); });
 }
+/* the one fresh refresh after writes: chained from the last write settling (or a dropped refresh), never on a timer */
+function afterWrites() { if (S.wIn || !S.refAfter || S.refBusy) return; S.refAfter = false; refreshData(true); }
 function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest('#app') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); }
 /* new data in, with the client's own unsaved state kept: an answer still saving or inside its undo window keeps its local value;
    the job order stays as it is (new jobs go on top, so no card jumps away mid-answer) */
@@ -1121,7 +1140,17 @@ function mergeData(d) {
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshData(); });
 window.addEventListener('pageshow', function (e) { if (e.persisted) refreshData(); });
-document.addEventListener('focusout', function () { if (!S.refDraw) return; setTimeout(function () { if (!S.refDraw || typing()) return; S.refDraw = false; if (!S.flow && !S.deck) render(); }, 0); });
+/* r1 round 2 (review item 2): a held-back redraw never lands between a press and its click. Leaving a field by pressing a button
+   fires focusout at pointerdown; the redraw then waits until the pointer is up and the click has been handled (two frames later). */
+var PTR_DOWN = false;
+document.addEventListener('pointerdown', function () { PTR_DOWN = true; }, true);
+document.addEventListener('pointerup', function () { PTR_DOWN = false; heldDraw(); }, true);
+document.addEventListener('pointercancel', function () { PTR_DOWN = false; heldDraw(); }, true);
+document.addEventListener('focusout', function () { heldDraw(); });
+function heldDraw() {
+  if (!S.refDraw) return;
+  requestAnimationFrame(function () { requestAnimationFrame(function () { if (!S.refDraw || PTR_DOWN || typing()) return; S.refDraw = false; if (!S.flow && !S.deck) render(); }); });
+}
 /* round 12: the emailed link works once. Trade its key for a session; a second tap on the same device keeps the session it already has. */
 function redeemLink() {
   var k = S.linkKey; if (!k || S.linkBusy) return;
@@ -1150,7 +1179,11 @@ function vLink() {
 function requestLink(email, again) {
   S.lastEmail = email;
   var b = $(again ? '[data-newlink]' : '#linkBtn'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
-  post({ action: 'requestLink', email: email }).then(function () { S.sent = email; S.sentAt = Date.now(); S.resent = !!again; S.err = ''; S.codeErr = ''; codeWaitSave(email, S.sentAt); render(); })
+  /* r1 round 2 (review item 4): the backend answers ok even past its 5-a-day limit and for an unknown address, with no signal
+     either way, so the screen never promises a link. A real failure (ok false) is shown. */
+  post({ action: 'requestLink', email: email }).then(function (d) {
+    if (d && d.ok === false) { var m = 'We couldn\'t send the link just now. Please try again in a minute, or email ' + SP_EMAIL + '.'; if (again) S.codeErr = m; else { S.err = m; S.sent = false; } render(); return; }
+    S.sent = email; S.sentAt = Date.now(); S.resent = !!again; S.err = ''; S.codeErr = ''; codeWaitSave(email, S.sentAt); render(); })
     .catch(function () { if (again) S.codeErr = 'We couldn\'t send a new link. Please check your connection and try again.'; else S.err = 'We couldn\'t send the link. Please check your connection and try again.'; render(); });
 }
 
@@ -1352,7 +1385,7 @@ function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-
 function vSignin() {
   return '<div class="login"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '<h1>Your next job, one honest step at a time.</h1><p>Real openings. Posted pay. Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
     '<div class="box"><div><h2>Welcome back</h2><p class="tag">Sign in with your email.</p></div>' +
-    (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'A new link and code are on the way to ' + esc(S.sent) + '. Use the newest email.' : 'Your link is on its way to ' + esc(S.sent) + '.') + ' It works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
+    (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'If ' + esc(S.sent) + ' is on file, a new link and code are on the way. Use the newest email. Check spam too.' : 'If that address is on file, a link and code are on the way. Check spam too.') + ' We sent it to ' + esc(S.sent) + '. The link works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
       '<div class="codebox"><label for="code">Or type the 6-digit code from that email</label>' + (S.codeErr ? '<div class="warn" role="alert">' + esc(S.codeErr) + '</div>' : '') +
       '<form id="codeForm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn" id="codeBtn" type="submit" style="width:100%;margin-top:8px">Sign in with the code</button></form>' +
       '<p class="fine" style="margin:0">Opened Steady Path from your home screen? The code signs you in right here.</p></div>' +
@@ -1480,7 +1513,7 @@ function flowStep(d) {
   };
   if (soon && daysFrom(soon.interview) <= 1) return ivStep(soon);
   /* r1: documents held up by the client's answers come next (and a brand-new client can answer them before any job arrives) */
-  var wa = yes.filter(waitsOnAnswers);
+  var wa = yes.filter(isNeed);
   if (wa.length || (!d.jobs.length && needN())) return { k: 'answers', t: wa.length ? 'Your documents for ' + coName(wa[0]) + (wa.length > 1 ? ' and ' + (wa.length - 1) + ' more' : '') + ' need your answers' : 'A few quick answers for your documents', s: waitLine(), act: answerBtn('btn gold', 'nx') };
   var rp = jobs.filter(replyNew)[0];
   if (rp) return { k: 'reply', t: 'Steady Path answered your question about ' + coName(rp), s: 'Read the answer, then decide on this job.', act: '<button class="btn gold" data-seereply="' + esc(rp.id) + '">Read the answer</button>' };
@@ -1493,7 +1526,7 @@ function flowStep(d) {
   if (soon) return ivStep(soon);
   var chg = yes.filter(function (j) { return st[j.id].changes.length && !st[j.id].app; })[0];
   if (chg) return { k: 'wait', t: 'Your changes are being made for ' + coName(chg), s: whenReady() };
-  var writing = yes.filter(function (j) { var s = st[j.id]; return !s.app && !s.applyReady && !s.review.length && !waitsOnAnswers(j); });
+  var writing = yes.filter(function (j) { var s = st[j.id]; return !s.app && !s.applyReady && !s.review.length && !isNeed(j); });
   if (writing.length) return { k: 'write', t: 'We\'re writing your documents for ' + coName(writing[0]) + (writing.length > 1 ? ' and ' + (writing.length - 1) + ' more' : ''), s: (function () { var wj = writing.filter(function (j) { var dd = daysFrom(j.docsDue); return dd != null && dd >= 0; }).sort(function (a, b) { return a.docsDue < b.docsDue ? -1 : 1; })[0]; if (!wj) return ''; var dd = daysFrom(wj.docsDue), w = dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : fmtY(wj.docsDue); return writing.length > 1 ? 'Documents for ' + coName(wj) + ' expected ' + (dd > 1 ? 'by ' : '') + w + '. ' : 'Expected ' + (dd > 1 ? 'by ' : '') + w + '. '; })() + whenReady() };
   var qj = jobs.filter(function (j) { return ansOf(j) === 'q' && !replyOf(j); })[0];
   if (qj) return { k: 'wait', t: 'We\'re looking into your question', s: 'About ' + coName(qj) + '. We\'ll reply to your question here.' };
@@ -1516,7 +1549,7 @@ function dueItems(d) {
     if (s.review.length) add(1, '', 'Read and approve your documents for ' + coName(j), 'you', '<button class="linkbtn" data-review="' + esc(j.id) + '">Open</button>');
     else if (s.applyReady && !s.app) add(1, '', 'Apply to ' + coName(j), 'you', '<button class="linkbtn" data-applyflow="' + esc(j.id) + '">Open</button>');
     else if (s.changes.length && !s.app) add(6, '', 'Making your changes for ' + coName(j), 'sp');
-    else if (!s.app && !s.applyReady && !waitsOnAnswers(j)) add(6, daysFrom(j.docsDue) != null && daysFrom(j.docsDue) >= 0 ? j.docsDue : '', 'Writing your documents for ' + coName(j), 'sp'); /* dated, but never ahead of what the client can do */
+    else if (!s.app && !s.applyReady && !isNeed(j)) add(6, daysFrom(j.docsDue) != null && daysFrom(j.docsDue) >= 0 ? j.docsDue : '', 'Writing your documents for ' + coName(j), 'sp'); /* dated, but never ahead of what the client can do */
   });
   jobs.filter(function (j) { return ansOf(j) === 'q'; }).forEach(function (j) {
     if (replyNew(j)) add(-1, '', 'Steady Path answered your question about ' + coName(j), 'you', '<button class="linkbtn" data-seereply="' + esc(j.id) + '">Open</button>');
@@ -1585,10 +1618,14 @@ function coBit(c, n) { n = n || 14; var w = String(c || '').trim().split(/\s+/).
 function jmLabel(j, peers, narrow) { var c = coBit(j.company, narrow ? 10 : 14), r = roleBit(j, peers, narrow); return c && r ? c + ' · ' + r : c || r || 'Job'; }
 function jmap(jobs) {
   var yes = jobs.filter(function (j) { return ansOf(j) === 'yes'; }); if (!yes.length) return '';
-  var by = [[], [], [], [], []]; yes.forEach(function (j) { by[S.deferred[j.id] || S.pending[j.id] ? 0 : stageFor(j)].push(j); });
-  return '<section class="jmap" aria-labelledby="jm-h"><h2 class="sec-h" id="jm-h">Where your Yes jobs are</h2><ol class="jm">' + STAGES_SHORT.map(function (s, i) {
-    return '<li class="jm-st st-' + i + (by[i].length ? ' has' : '') + '"><span class="jm-dot" aria-hidden="true"></span><span class="jm-l">' + s + '</span>' +
-      (by[i].length ? '<span class="jm-ms">' + by[i].map(function (m) { return '<button type="button" class="jm-m st-' + i + '" data-jmgo="' + esc(m.id) + '" aria-label="' + esc(m.company + ', ' + m.title + ': ' + STAGES[i] + '. Show this job.') + '"><span class="jm-w">' + esc(jmLabel(m, yes)) + '</span><span class="jm-n">' + esc(jmLabel(m, yes, true)) + '</span></button>'; }).join('') + '</span>' : '') + '</li>';
+  /* columns by jobStage key; "Needs your answers" is a column (before Writing) only while a job is in it */
+  var by = { yes: [], need: [], writing: [], ready: [], applied: [], interview: [] };
+  yes.forEach(function (j) { by[S.deferred[j.id] || S.pending[j.id] ? 'yes' : jobStage(j).key].push(j); });
+  var cols = [['yes', 0, STAGES_SHORT[0], STAGES[0]]].concat(by.need.length ? [['need', 'need', 'Needs your answers', 'Needs your answers']] : [], STAGE_KEYS.slice(1).map(function (k, n) { return [k, n + 1, STAGES_SHORT[n + 1], STAGES[n + 1]]; }));
+  return '<section class="jmap" aria-labelledby="jm-h"><h2 class="sec-h" id="jm-h">Where your Yes jobs are</h2><ol class="jm' + (cols.length > 5 ? ' jm6' : '') + '">' + cols.map(function (c) {
+    var i = c[1], list = by[c[0]], s = c[2];
+    return '<li class="jm-st st-' + i + (list.length ? ' has' : '') + '"><span class="jm-dot" aria-hidden="true"></span><span class="jm-l">' + s + '</span>' +
+      (list.length ? '<span class="jm-ms">' + list.map(function (m) { return '<button type="button" class="jm-m st-' + i + '" data-jmgo="' + esc(m.id) + '" aria-label="' + esc(m.company + ', ' + m.title + ': ' + c[3] + '. Show this job.') + '"><span class="jm-w">' + esc(jmLabel(m, yes)) + '</span><span class="jm-n">' + esc(jmLabel(m, yes, true)) + '</span></button>'; }).join('') + '</span>' : '') + '</li>';
   }).join('') + '</ol></section>';
 }
 
@@ -1853,18 +1890,22 @@ var STAGES = ['Yes', 'Writing your documents', 'Ready for you', 'Applied', 'Inte
 var STAGES_SHORT = ['Yes', 'Writing', 'Ready', 'Applied', 'Interview'];
 function jobDocs(j) { return (S.data.docs || []).filter(function (x) { return x.jobId && String(x.jobId) === String(j.id); }); }
 function jobApp(j) { return (S.data.apps || []).filter(function (x) { return x.jobId && String(x.jobId) === String(j.id); })[0]; }
-function stageFor(j) {
-  var app = jobApp(j);
-  if (app && (app.interview || /interview/i.test(app.status || ''))) return 4;
-  if (app) return 3;
-  if (jobDocs(j).some(function (x) { return isApprovedSt(x.status) || isReadySt(x.status); })) return 2;
-  return 1;
+/* r1 round 2 (review item 3): the one place a Yes job's stage is decided. Cards, the list pill, the board, the tracker, the
+   badges, the next step, Due next, Home and the stage-change motion all read it. i: the step on the 5-step path (0 Yes to
+   4 Interview); key: yes, need, writing, ready, applied or interview; short and full: its words. A Yes waiting on the client's
+   answers is the stage "Needs your answers", in Writing's place on the path and shown before Writing on the board. */
+var STAGE_KEYS = ['yes', 'writing', 'ready', 'applied', 'interview'];
+function jobStage(j) {
+  var app = jobApp(j), i = app && (app.interview || /interview/i.test(app.status || '')) ? 4 : app ? 3 : jobDocs(j).some(function (x) { return isApprovedSt(x.status) || isReadySt(x.status); }) ? 2 : 1;
+  if (i === 1 && waitsOnAnswers(j)) return { i: 1, key: 'need', short: 'Needs your answers', full: 'Needs your answers' };
+  return { i: i, key: STAGE_KEYS[i], short: STAGES_SHORT[i], full: STAGES[i] };
 }
-function tracker(st) {
-  var pct = (st / 4) * 80;
-  return '<ol class="trk" style="--p:' + pct + '%" aria-label="Progress: ' + esc(STAGES[st]) + '">' + STAGES.map(function (s, i) {
+function isNeed(j) { return jobStage(j).key === 'need'; }
+function tracker(sg) {
+  var st = sg.i, pct = (st / 4) * 80, word = function (i, w) { return i === st ? (i === 1 ? sg.full : w) : w; }, short = function (i) { return i === st && i === 1 ? sg.short : STAGES_SHORT[i]; };
+  return '<ol class="trk" style="--p:' + pct + '%" aria-label="Progress: ' + esc(sg.full) + '">' + STAGES.map(function (s, i) { s = word(i, s);
     var cls = i < st ? 'done' : i === st ? 'now' : '';
-    return '<li class="' + cls + '"' + (i === st ? ' aria-current="step"' : '') + '><span class="d">' + (i < st ? '<span style="color:#fff">' + IC.check + '</span>' : '') + '</span><span class="full">' + s + '</span><span class="short">' + STAGES_SHORT[i] + '</span></li>';
+    return '<li class="' + cls + '"' + (i === st ? ' aria-current="step"' : '') + '><span class="d">' + (i < st ? '<span style="color:#fff">' + IC.check + '</span>' : '') + '</span><span class="full">' + s + '</span><span class="short">' + short(i) + '</span></li>';
   }).join('') + '</ol>';
 }
 /* Google's live PDF export of a Google Doc; '' for any other link (truePdf is its only caller and handles .pdf links) */
@@ -1964,7 +2005,7 @@ function applyKit(j) {
     if (!resume || !cover) h += '<p class="wait">' + (resume ? 'Your cover letter' : 'Your resume') + (pending ? ' is ready to check in Documents.' : ' is still in progress.') + '</p>';
   } else if (pending) {
     h += '<p class="wait">Your tailored resume and cover letter are ready to check. Approve them to get the PDF and Word files.</p>' + (js.review.length ? '' : '<button class="kbtn" data-go="docs">' + IC.docs + 'Open Documents</button>');
-  } else if (waitsOnAnswers(j)) {
+  } else if (isNeed(j)) {
     h += '<p class="wait">' + esc(waitLine()) + '</p>';
   } else {
     h += '<p class="wait">Your tailored resume, cover letter and interview prep are being prepared. They show up in Documents for your OK.</p>';
@@ -2033,7 +2074,7 @@ function fitFace(j, ans) {
    assets/portal-app.js daNeeds); a job that already has documents or an application is past that point. */
 function needN() { return typeof daNeeds === 'function' ? daNeeds().length : 0; }
 function waitsOnAnswers(j) { return !!j && ansOf(j) === 'yes' && !j.closed && needN() > 0 && !jobDocs(j).length && !jobApp(j); }
-function waitingJobs() { return ((S.data && S.data.jobs) || []).filter(waitsOnAnswers); }
+function waitingJobs() { return ((S.data && S.data.jobs) || []).filter(function (j) { return ansOf(j) === 'yes' && isNeed(j); }); }
 /* "answer 3 quick questions", "answer 1 quick question", "upload your resume and answer 2 quick questions" */
 function needWords() {
   var nd = typeof daNeeds === 'function' ? daNeeds() : [], res = nd.indexOf('resume') >= 0, q = nd.length - (res ? 1 : 0);
@@ -2041,7 +2082,8 @@ function needWords() {
   return (res ? 'upload your resume' + (qs ? ' and ' : '') : '') + qs;
 }
 function waitLine() { return 'Your documents start once you ' + needWords() + '.'; }
-function answerBtn(cls, key) { return '<button type="button" class="' + cls + '" data-daopen="' + esc(key || '') + '">' + (cls.indexOf('kbtn') >= 0 ? IC.docs : '') + 'Answer now</button>'; }
+function answerWord() { var nd = typeof daNeeds === 'function' ? daNeeds() : []; return nd.length === 1 && nd[0] === 'resume' ? 'Upload resume' : 'Answer now'; } /* r1 round 2: only the resume missing */
+function answerBtn(cls, key) { return '<button type="button" class="' + cls + '" data-daopen="' + esc(key || '') + '">' + (cls.indexOf('kbtn') >= 0 ? IC.docs : '') + answerWord() + '</button>'; }
 function jobNext(j) {
   var s = jobState(j), id = esc(j.id), app = s.app;
   var b = function (attr, icon, label) { return '<div class="jnext"><button class="kbtn solid" ' + attr + '>' + icon + label + '</button></div>'; };
@@ -2055,16 +2097,16 @@ function jobNext(j) {
     return '<div class="jnext">' + when + '<button class="kbtn" data-go="apps">' + IC.apps + 'See it on your Applied tab</button></div>';
   }
   if (s.changes.length) return '<div class="jnext"><p class="trknow">Next: your changes are being made. ' + esc(whenReady()) + '</p></div>';
-  if (waitsOnAnswers(j)) return '<div class="jnext"><p class="trknow need-w">' + esc(waitLine()) + '</p>' + answerBtn('kbtn solid', j.id) + '</div>';
+  if (isNeed(j)) return '<div class="jnext"><p class="trknow need-w">' + esc(waitLine()) + '</p>' + answerBtn('kbtn solid', j.id) + '</div>';
   return '<div class="jnext"><p class="trknow wait-w">Next: your tailored resume, cover letter and interview prep are being prepared' + esc(docsDue(j)) + '. They show up in Documents for your OK.</p></div>';
 }
 function jobCard(j, hint) {
   var ans = ansOf(j), busy = locked(j.id), open = !!S.open[j.id], id = esc(j.id);
   var est = isEst(j);
   var heads = /below/i.test(j.floor || '') ? 'Heads-up: the posted pay starts below your pay floor. Aim for the top of the range.' : '';
-  var link = safeUrl(j.link), cm = commuteUrl(j), st = ans === 'yes' ? stageFor(j) : 0;
+  var link = safeUrl(j.link), cm = commuteUrl(j), sg = ans === 'yes' ? jobStage(j) : null;
   var pills = [fitPill(j), j.setting ? '<span class="pill">' + esc(j.setting) + '</span>' : '', floorPill(j.floor), basePill(j)].filter(String).join('');
-  var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes ' + (waitsOnAnswers(j) ? '<span class="stg st-need">Needs your answers</span>' : '<span class="stg st-' + st + '">' + STAGES_SHORT[st] + '</span>') + '</div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
+  var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes <span class="stg st-' + (sg.key === 'need' ? 'need' : sg.i) + '">' + sg.short + '</span></div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
   var h = '<article class="jc' + (ans ? ' s-' + ans : '') + (j.closed ? ' is-closed' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
     (ans !== 'no' && ans !== 'yes' && !j.closed ? '<span class="sl y" aria-hidden="true">YES</span><span class="sl p" aria-hidden="true">PASS</span>' : '') + '<div class="in">' +
     (hint ? '<p class="hint"><span>Tip: swipe right for Yes, left to pass</span><button type="button" data-hidehint aria-label="Hide tip">&times;</button></p>' : '') +
@@ -2097,7 +2139,7 @@ function jobCard(j, hint) {
       '<p class="dlinks">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" data-track="posting" data-job="' + id + '">See the posting</a>' : '') +
       (cm ? '<a href="' + esc(cm) + '" target="_blank" rel="noopener noreferrer">Commute from home</a>' : '') +
       (ans && !busy && !j.closed ? '<button type="button" data-clear="' + id + '">Clear my answer</button>' : '') + '</p>' +
-      (ans === 'yes' ? tracker(st) + (st >= 2 ? applyKit(j) : '') : '') + '</div>';
+      (ans === 'yes' ? tracker(sg) + (sg.i >= 2 ? applyKit(j) : '') : '') + '</div>';
   }
   var dis = busy ? ' aria-disabled="true"' : '';
   if (j.closed) return h + '</div></article>';
@@ -2460,10 +2502,11 @@ function jlStatus(j) {
   if (a === 'no') return '<span class="pill">Passed</span>';
   if (a === 'q') return replyOf(j) ? '<span class="pill ' + (replyNew(j) ? 'attn">New answer from Steady Path' : 'info">Steady Path answered') + '</span>' : '<span class="pill info">We\'re looking into it</span>';
   if (a !== 'yes') return '<span class="pill attn">Needs your answer</span>';
-  var s = jobState(j), st = stageFor(j);
+  var s = jobState(j), sg = jobStage(j);
   if (s.review.length) return '<span class="pill attn">Documents to read</span>';
   if (s.applyReady && !s.app) return '<span class="pill attn">Ready to apply</span>';
-  return '<span class="pill ok">Yes · ' + esc(STAGES_SHORT[st]) + '</span>';
+  if (sg.key === 'need') return '<span class="pill attn">Needs your answers</span>';
+  return '<span class="pill ok">Yes · ' + esc(sg.short) + '</span>';
 }
 function jlItem(j, sel, tab) {
   var a = ansOf(j), est = isEst(j);
@@ -3123,7 +3166,7 @@ function vPrefs() {
     '<section class="card" aria-labelledby="pfDataH"><h2 id="pfDataH" class="pf-h">Your data</h2><p class="psub">Download a copy of what is in your portal: your jobs, documents with their links, applications and your own notes. It is made on this device; nothing is sent anywhere.</p>' + legalLinks() +
     '<div class="pf-row"><button class="btn" data-export="json">Download my data (JSON)</button><button class="btn ghost" data-export="csv">Download applications (CSV)</button></div>' +
     /* r1 (review A7.2): one delete flow. Search settings links to Delete my account (the flow /delete-account/ describes). */
-    '<p style="margin:14px 0 0"><button type="button" class="linkbtn pf-delbtn" data-go="delete">Delete my account</button> · <a href="/delete-account/">How deleting works</a></p></section>' +
+    '<p class="pf-del"><button type="button" class="linkbtn pf-delbtn" data-go="delete">Delete my account</button> · <a href="/delete-account/">How deleting works</a></p></section>' +
     '</main>' + tabbar('');
 }
 function pfVal(id) { var el = document.getElementById(id); return el ? el.value : (S.pf.draft[id] || ''); }
@@ -3767,6 +3810,7 @@ function vBilling() {
   } else {
     hire = '<div class="bl-celebrate" id="blCel"><h3>' + BILL_ILL.star.replace('<svg', '<svg width="26" height="26"') + 'Landed the job? Tell us.</h3><div><button type="button" class="btn gold" data-billhired="ask">I got hired</button></div></div>';
   }
+  if (S.fromApp) { how = ''; pass = ''; buy = ''; hero = hero.replace('<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>', ''); } /* r1 round 2: from the app, status only: no prices, plan pitch, agree box, buy or add-on buttons */
   return shell('billing', 'Plan &amp; billing', '') + '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain bl">' + (S.billPaid ? '<div class="sent" role="status">Payment received. It can take up to 30 minutes to show here.</div>' : '') +
     hero + how + pass + buy +
@@ -3809,6 +3853,7 @@ function billConfetti(el) {
   setTimeout(function () { box.remove(); }, 1500);
 }
 function billBuy(item) {
+  if (S.fromApp) return; /* r1 round 2: never a purchase from an app visit */
   if (!billNJ() || !S.bill.agree || S.bill.busy || !BILL_NAMES.hasOwnProperty(item)) return;
   var url = billBuyUrl(item); if (!url) return;
   S.bill.busy = item; S.bill.err = ''; S.bill.re = false; render();

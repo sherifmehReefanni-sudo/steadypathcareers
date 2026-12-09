@@ -308,7 +308,7 @@ document.addEventListener('keydown', function (e) {
       var a = window.ansOf(j); if (a) s.dec++;
       /* a Yes counts once it is saved: not waiting in its undo window and not in flight */
       if (a === 'yes' && !(S.deferred && S.deferred[j.id]) && !(S.pending && S.pending[j.id])) s.yes[j.id] = 1;
-      if (a === 'yes') { try { s.stage[j.id] = window.stageFor(j); } catch (e) {} }
+      if (a === 'yes') { try { s.stage[j.id] = window.jobStage(j).i; } catch (e) {} }
     });
     (d.apps || []).forEach(function (x) { s.apps[x.id] = x.jobId || ''; if (x.interview) s.iv[x.id] = String(x.interview); });
     (d.docs || []).forEach(function (x) { if (window.isApprovedSt(x.status)) s.ok[x.id] = 1; });
@@ -1147,7 +1147,7 @@ function r1Welcome(needs) {
   return '<section class="card h-welcome" data-welcome aria-labelledby="hwH"><h2 class="sec-h" id="hwH">What happens next</h2><ol class="hw-steps">' +
     (needs ? li('now', 'Answer a few quick questions.', 'You can do this now. We use your answers in every resume and cover letter we write for you.') : '') +
     li(needs ? '' : 'now', 'We find jobs that fit you.', 'Each one shows the pay the employer posted and is checked on the employer\'s own site. We will email you when your first matches are ready.') +
-    li('', 'You say Yes to the ones you want.', 'Each Yes starts a resume and cover letter written for that job.') +
+    (needs ? li('', 'Say Yes to a job you like.', 'Once we have your answers, we write your resume and cover letter for it.') : li('', 'You say Yes to the ones you want.', 'Each Yes starts a resume and cover letter written for that job.')) +
     li('', 'You read them and approve them.', 'Or ask for changes. They are yours to check first.') +
     li('', 'You apply.', 'Your portal walks you through it, one step at a time.') + '</ol></section>';
 }
@@ -1184,7 +1184,7 @@ function vHome() {
   var fresh = !d.jobs.length && !(d.closed || []).length && !d.docs.length && !d.apps.length, needs = needN() > 0;
   var k = r42Next({ answers: needs && (fresh || waitingJobs().length > 0), docs: nd, matches: c.wait, ivSoon: A.ivSoon, fitTodo: fitTodo }), sub, btn, iv = null;
   if (k === 'none' && fresh) k = 'first';
-  if (k === 'answers') { sub = fresh ? 'We are setting up your search. We will email you when your first matches are ready.' : 'We use your answers in every resume and cover letter we write for you.'; btn = '<button type="button" class="btn gold" data-daopen="home">Answer now</button>'; }
+  if (k === 'answers') { sub = fresh ? 'We are setting up your search. We will email you when your first matches are ready.' : 'We use your answers in every resume and cover letter we write for you.'; btn = '<button type="button" class="btn gold" data-daopen="home">' + answerWord() + '</button>'; }
   else if (k === 'docs') { sub = 'Read ' + (nd === 1 ? 'it' : 'them') + ' and approve, or ask for changes.'; btn = r44Link('docs', 'btn gold', 'Review your documents'); }
   else if (k === 'matches') { sub = 'Answer Yes, No or Question on each one. A Yes starts your tailored resume and cover letter.'; btn = r44Link('jobs', 'btn gold', 'See your matches'); }
   else if (k === 'interview') { var x = A.ivSoon; iv = { days: r42Days(today, x.interview), date: String(x.interview).slice(0, 10) };
