@@ -1,7 +1,8 @@
 """Sam live (Dec 9, 2026): the rigged Sam in img/sam/live/, assets/sam-live.css and assets/sam-live.js.
 
 The motion rule (owner decision, Dec 9): Sam moves when something happens or when he gives a direction, and is still while
-the person reads, types or decides. Each move lasts at most 1.6 s, then at most 3 blinks, then he is still. Never a loop.
+the person reads, types or decides. Each move lasts at most 2.4 s (raised from 1.6 s for the acting pass, Dec 9), then
+one blink by default (at most 3), then he is still. Never a loop; the optional idle stops itself after 30 s.
 These checks hold the files to that rule, and the rigged drawing to the approved look.
 
 Sam is not on any live page yet, so these pages are made up here and served from the repo under http://sam.test/ by the
@@ -20,8 +21,9 @@ from conftest import ROOT
 
 ORIGIN = 'http://sam.test'
 POSES = ['wave', 'point', 'cheer', 'hold', 'think', 'check', 'rest']
-MOVES = {'wave': 1300, 'blink': 400, 'tilt': 900, 'point': 1000, 'point-left': 1300, 'cheer': 1200, 'tick': 1200,
-         'scout': 1600, 'think': 1200, 'settle': 900}
+MOVES = {'wave': 2000, 'blink': 400, 'tilt': 1400, 'point': 1700, 'point-left': 1900, 'cheer': 2200, 'tick': 2200,
+         'scout': 2400, 'think': 2400, 'settle': 1600}
+MAX_MOVE_MS = 2400
 OWN = {'wave': 'wave', 'blink': 'wave', 'tilt': 'think', 'point': 'point', 'point-left': 'point', 'cheer': 'cheer',
        'tick': 'hold', 'scout': 'check', 'think': 'think', 'settle': 'rest'}
 
@@ -124,10 +126,11 @@ def test_generator_same_look_and_built_files_current():
 # Limits per scale, from measured values (Dec 9, 2026, headless Chromium, all seven poses) with a margin of about a
 # quarter: (share of pixels that differ at all, share that differ by more than 16 of 255 on any channel). The share is
 # larger at 1x because the sleeve edges, where all the differences sit, are a larger share of a small picture.
-# Worst measured: 1x cheer 0.517% / 0.080% for the rigged SVG and 0.651% / 0.106% for the span sam-live.js upgrades
-# (a freshly inserted SVG rasterises its anti-aliased edges slightly differently at 1x; the same 979 pixels every run);
-# 2x wave 0.193%, cheer 0.030%; 3x wave 0.114% / 0.018%.
-LIMITS = {1: (0.0082, 0.0014), 2: (0.0025, 0.0004), 3: (0.0015, 0.00025)}
+# Worst measured (acting-pass rig, with the forearm outline in a back layer): 1x cheer 0.562% / 0.094% for the rigged
+# SVG, and up to about 0.65% / 0.11% for the span sam-live.js upgrades (a freshly inserted SVG rasterises its
+# anti-aliased edges slightly differently at 1x, the same pixels every run); 2x wave 0.206%, cheer 0.040%;
+# 3x wave 0.122% / 0.022%.
+LIMITS = {1: (0.0082, 0.0014), 2: (0.0026, 0.0005), 3: (0.0016, 0.00028)}
 
 
 @pytest.mark.parametrize('scale', [1, 2, 3])
@@ -175,7 +178,7 @@ def test_the_approved_stills_are_untouched():
 
 def test_every_move_ends_in_time_then_blinks_then_stops(sam_page):
     """Every move on its own pose, all at once (also two or more Sams on one page): each move's clock ends within its
-    duration (at most 1.6 s), then at most data-blinks blinks (here 1), then no animation is left at all, and every
+    duration (at most 2.4 s), then at most data-blinks blinks (here 1), then no animation is left at all, and every
     part is back at its still transform."""
     body = ''.join(span(OWN[m], ' data-blinks="1" data-m="%s"' % m) for m in MOVES)
     page = sam_page(body, height=2000)
@@ -187,19 +190,21 @@ def test_every_move_ends_in_time_then_blinks_then_stops(sam_page):
     # the declared length of each move's clock (what ends the move) is its duration, never over 1.6 s
     declared = page.evaluate('() => [...document.querySelectorAll(".sam-live")].map(el => [el.dataset.m, getComputedStyle(el).animationDuration])')
     for m, d in declared:
-        assert d == '%gs' % (MOVES[m] / 1000.0) and MOVES[m] <= 1600, '%s lasts %s' % (m, d)
+        assert d == '%gs' % (MOVES[m] / 1000.0) and MOVES[m] <= MAX_MOVE_MS, '%s lasts %s' % (m, d)
     assert page.evaluate(RUNNING) > len(MOVES), 'the moves did not start'
     page.wait_for_function('() => document.getAnimations().length === 0', timeout=12000)
     log = page.evaluate('() => log')
     for m, dur in MOVES.items():
-        assert dur <= 1600
+        assert dur <= MAX_MOVE_MS
         ends = [e for e in log if e[0] == m]
         assert ends and ends[0][1] == 'sam-k', '%s: no end of move' % m
         assert ends[0][2] < dur + 1000, '%s took %d ms of wall time (move %d ms; slack for a busy test machine)' % (m, ends[0][2], dur)
         blinks = ends[1:]
         assert len(blinks) == (0 if m in ('blink', 'settle') else 1), '%s: %d blink phases after the move' % (m, len(blinks))
     left = page.evaluate('''() => [...document.querySelectorAll('.sam-live [class^="s-"]')].filter(g => {
-        const t = getComputedStyle(g).transform; return t !== 'none' && !g.classList.contains('s-lids'); }).length''')
+        const t = getComputedStyle(g).transform; return t !== 'none' && !g.matches('.s-lids, .s-squint'); }).length''')
+    hidden = page.evaluate('''() => [...document.querySelectorAll('.s-mSmile, .s-mBig, .s-mO, .s-mSide')].filter(g => getComputedStyle(g).opacity !== '0').length''')
+    assert hidden == 0, '%d extra mouths are still showing after the moves' % hidden
     assert left == 0, '%d parts are not back at their still transform' % left
     assert page.evaluate('() => [...document.querySelectorAll(".sam-live")].every(e => !/(^|\\s)m-/.test(e.className))')
     assert not page.errors
@@ -318,7 +323,7 @@ def test_byte_budget_and_no_timers():
     assert 'infinite' not in css, 'an endless animation in sam-live.css'
     assert css.count('@media (prefers-reduced-motion:no-preference)') == 1 and '@keyframes' not in css.split('@media')[0]
     for rel in ('assets/sam-live.css', 'assets/sam-live.js', '_tools/sam/APP_PORT.md', '_tools/sam/demo.html', '_tools/sam/moves.js',
-                '_tools/sam/README.md'):
+                '_tools/sam/README.md', '_tools/sam/ART_LIMITS.md', '_tools/sam/sam-live.src.js'):
         assert '\u2014' not in read(rel), 'em dash in ' + rel
 
 
@@ -474,14 +479,54 @@ def test_five_row_checklist_is_a_separate_variant():
 
 
 def test_one_blink_by_default(sam_page):
-    """after a move: one blink unless data-blinks asks for more (at most 3), so a move is over within about 3 s"""
+    """after a move: one blink unless data-blinks asks for more (at most 3)"""
     page = sam_page(span('wave', ' id="w"'))
     page.wait_for_function(IN_VIEW)
     page.evaluate('() => SamLive.play(document.getElementById("w"), "tilt")')
-    page.wait_for_function('() => /(^|\\s)m-blinks/.test(document.getElementById("w").className)', timeout=3000)
+    page.wait_for_function('() => /(^|\\s)m-blinks/.test(document.getElementById("w").className)', timeout=4000)
     assert page.evaluate('() => getComputedStyle(document.querySelector("#w .s-lids")).animationIterationCount') == '1'
-    total = page.evaluate('() => parseFloat(getComputedStyle(document.getElementById("w")).animationDuration)')
-    assert 900 / 1000.0 + total <= 3.0, 'tilt plus blinks lasts %.1f s' % (0.9 + total)
+    assert page.evaluate('() => getComputedStyle(document.getElementById("w")).animationDuration') == '1.8s'
+
+
+def test_idle_is_off_by_default_and_stops_itself(sam_page):
+    """data-idle="on": a faint breath and blinks while in view, every animation finite and over within 30 s; when it ends
+    he is still and it does not start again until his next move; off by default; never under reduced motion"""
+    page = sam_page(span('wave', ' id="a" data-idle="on"') + span('wave', ' id="b"'))
+    page.wait_for_function(IN_VIEW)
+    page.wait_for_function('() => /(^|\\s)m-idle(\\s|$)/.test(document.getElementById("a").className)', timeout=3000)
+    assert page.get_attribute('#b', 'class').split() == ['sam-live'], 'idle ran without data-idle'
+    ends = page.evaluate('() => document.getAnimations().map(a => a.effect.getComputedTiming().endTime)')
+    assert ends and all(e is not None and e <= 30000 for e in ends), ends
+    assert page.evaluate('() => document.getAnimations().every(a => document.getElementById("a").contains(a.effect.target))')
+    # hidden tab: paused
+    page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange')); }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate(RUNNING) == 0
+    page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange')); }""")
+    # run it to its end: then nothing is left and it does not restart
+    page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
+    page.wait_for_function('() => document.getAnimations().length === 0', timeout=3000)
+    page.wait_for_timeout(400)
+    assert page.evaluate(ALL) == 0 and 'm-idle' not in page.get_attribute('#a', 'class'), 'the idle restarted on its own'
+    # a move re-arms it: move, blink, then the idle again
+    page.evaluate('() => SamLive.play(document.getElementById("a"), "wave")')
+    phases = []
+    for _ in range(4):
+        phases.append([c for c in page.get_attribute('#a', 'class').split() if c.startswith('m-')])
+        if phases[-1] == ['m-idle']:
+            break
+        page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
+        page.wait_for_timeout(150)
+    assert phases == [['m-wave'], ['m-blinks'], ['m-idle']], phases
+    # out of view: it stops
+    page.evaluate('() => { document.body.insertAdjacentHTML("afterbegin", "<div style=\'height:3000px\'></div>"); }')
+    page.wait_for_function('() => document.getAnimations().length === 0', timeout=3000)
+    assert not page.errors
+    calm = sam_page(span('wave', ' data-idle="on"'), reduced=True)
+    calm.wait_for_timeout(600)
+    assert calm.evaluate(ALL) == 0
 
 
 def test_rig_json_gives_head_part_pivots_in_figure_units():

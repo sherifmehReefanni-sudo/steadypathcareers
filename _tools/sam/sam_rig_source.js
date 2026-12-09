@@ -92,8 +92,13 @@ function rigArm(p, o, SK, SKD, left, rig, at, f, ang) {
     fo += `<path d="M${f(at(10))} L${f(at(30))}" stroke="${SK}" stroke-width="14" stroke-linecap="round"/>`;
     fo += `<path d="M${f(at(35))} L${f(at(28))}" stroke="${C.shirt}" stroke-width="22" stroke-linecap="butt"/><path d="M${f(at(28.6))} L${f(at(28))}" stroke="#E2D6BD" stroke-width="22" stroke-linecap="butt"/>`;
   }
-  up += st(dU, o.jacketD, 30) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="15" fill="${o.jacketD}"/>` + st(dU, o.jacket, 26);
-  fo += st(dF, o.jacketD, 30) + st(dF, o.jacket, 26) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="13" fill="${o.jacket}"/>`;
+  /* the forearm's dark outline sits in a back layer (s-fore? s-fd: same class, so it moves with the forearm) drawn
+     before the upper arm's fill, so at rest the order is the approved one (both outlines, then both fills) and in a bend
+     the upper sleeve's fill covers the forearm's outline: no crease inside the elbow at any angle. The discs fill the
+     outer side of the joint. */
+  up += st(dU, o.jacketD, 30) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="15" fill="${o.jacketD}"/>` +
+    RG(`s-fore${S} s-fd`, pt(m), st(dF, o.jacketD, 30)) + st(dU, o.jacket, 26);
+  fo += st(dF, o.jacket, 26) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="13" fill="${o.jacket}"/>`;
   if (o.cuffs) fo += `<path d="M${f(at(34))} L${f(at(35.2))}" stroke="${o.jacketD}" stroke-width="30" stroke-linecap="butt"/>`;
   fo += RG(`s-hand${S}`, pt(at(20)), `<circle cx="${h[0]}" cy="${h[1]}" r="13.5" fill="${SK}"/><circle cx="${h[0] - 3}" cy="${h[1] - 3}" r="4.5" fill="${SKD}" opacity=".35"/>`);
   if (o.watch && left) {
@@ -246,15 +251,19 @@ function sam2({ option = 'A', pose = 'wave', size = 320, crop = 'full', skin, se
   W(i0, 's-eyes', '160 124');
   if (rig && P.eyes !== 'closed' && o.bigEyes) {
     /* eyelids: skin over each eye with the closed-eye line at the lower edge; zero height at rest (scale 1 0 about the top) */
-    const r = n2(o.bigEyes * (o.roundEyes ? 7.5 : 6.6) + 1.6), top = n2(124 - r);
+    const r = n2(o.bigEyes * (o.roundEyes ? 7.5 : 6.6) + 2.6), top = n2(124 - r);
     const lid = (x) => `<ellipse cx="${x}" cy="124" rx="${r}" ry="${r}" fill="${SK}"/><path d="M${x - 8} 125 q8 6 16 0" stroke="${C.midnight}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
     s += RG('s-lids', `160 ${top}`, lid(146) + lid(174), ' transform="scale(1 0)"');
+    /* happy squint: the lower lids rise (skin from below, its top edge an upward curve); zero height at rest */
+    s += RG('s-squint', '160 136.8', [146, 174].map((x) => `<ellipse cx="${x}" cy="130" rx="9" ry="6.8" fill="${SK}"/>`).join(''), ' transform="scale(1 0)"');
   }
   i0 = s.length;
   // brows
   const B = { up: ['M137 109 q9 -5 18 -1', 'M165 108 q9 -4 18 1'], flat: ['M137 111 l18 -2', 'M165 109 l18 2'], think: ['M137 112 l18 -4', 'M165 106 q9 -3 18 2'],
     focus: ['M137 111 l18 2', 'M165 113 l18 -2'], soft: ['M138 112 q8 -3 16 0', 'M166 112 q8 -3 16 0'] }[P.brows];
-  s += `<path${o.bigEyes ? ` transform="translate(0 ${-3 - Math.max(0, o.bigEyes - 1) * 12})"` : ''} d="${B[0]} ${B[1]}" stroke="${C.hair}" stroke-width="${o.neutral ? 3.2 : 4}" fill="none" stroke-linecap="round"/>`;
+  const brow = (d) => `<path${o.bigEyes ? ` transform="translate(0 ${-3 - Math.max(0, o.bigEyes - 1) * 12})"` : ''} d="${d}" stroke="${C.hair}" stroke-width="${o.neutral ? 3.2 : 4}" fill="none" stroke-linecap="round"/>`;
+  /* rig: each brow its own group (they do not touch, so two paths draw the same pixels as one) */
+  s += rig ? RG('s-browL', '146 106', brow(B[0])) + RG('s-browR', '174 106', brow(B[1])) : brow(`${B[0]} ${B[1]}`);
   W(i0, 's-brows', '160 106'); i0 = s.length;
   if (o.beard) {
     /* short trimmed beard: a band along the jaw and chin, mouth fully clear */
@@ -278,6 +287,15 @@ function sam2({ option = 'A', pose = 'wave', size = 320, crop = 'full', skin, se
     flat: `<path d="M150 149 q10 3 20 -1" stroke="${C.midnight}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
     soft: `<path d="M151 148 q9 6 18 0" stroke="${C.midnight}" stroke-width="3" fill="none" stroke-linecap="round"/>` }[P.mouth];
   s += M[P.mouth] || M;
+  if (rig) {
+    /* the approved mouth (s-m0) and four more, hidden at rest (opacity 0), for expression during a move */
+    W(i0, 's-m0', '160 149');
+    const ln = (d, w) => `<path d="${d}" stroke="${C.midnight}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+    s += RG('s-mSmile', '160 150', ln('M150.5 148 q9.5 9.5 19 0', 3.2), ' opacity="0"') +
+      RG('s-mBig', '160 150', `<path d="M148.5 146.5 q11.5 17 23 0 Z" fill="${C.midnight}"/><path d="M153.5 153 q6.5 4.6 13 0" fill="${C.coral}"/>`, ' opacity="0"') +
+      RG('s-mO', '160 151', `<ellipse cx="160" cy="151" rx="3.4" ry="4.2" fill="${C.midnight}"/>`, ' opacity="0"') +
+      RG('s-mSide', '160 150', ln('M153 151.5 q6 -0.6 13.5 -3.4', 3), ' opacity="0"');
+  }
   W(i0, 's-mouth', '160 149'); i0 = s.length;
   if (o.glasses && o.bigEyes && P.item !== 'bino') s += `<rect x="132.5" y="${124 - 11.5 * Math.max(1, o.bigEyes)}" width="27" height="${23 * Math.max(1, o.bigEyes)}" rx="8" fill="#DCE8FB" fill-opacity=".18" stroke="${C.midnight}" stroke-width="2.8"/><rect x="160.5" y="${124 - 11.5 * Math.max(1, o.bigEyes)}" width="27" height="${23 * Math.max(1, o.bigEyes)}" rx="8" fill="#DCE8FB" fill-opacity=".18" stroke="${C.midnight}" stroke-width="2.8"/><path d="M158.5 120 q1.5 -3 3 0" stroke="${C.midnight}" stroke-width="2.6" fill="none"/><path d="M132.5 119 L118 115 M187.5 119 L202 115" stroke="${C.midnight}" stroke-width="2.6" stroke-linecap="round"/>`;
   else if (o.glasses && P.item !== 'bino') s += `<rect x="134" y="114" width="24" height="19" rx="7" fill="#DCE8FB" fill-opacity=".18" stroke="${C.midnight}" stroke-width="2.8"/><rect x="162" y="114" width="24" height="19" rx="7" fill="#DCE8FB" fill-opacity=".18" stroke="${C.midnight}" stroke-width="2.8"/><path d="M158 121 q2 -3 4 0" stroke="${C.midnight}" stroke-width="2.6" fill="none"/><path d="M134 120 L118 116 M186 120 L202 116" stroke="${C.midnight}" stroke-width="2.6" stroke-linecap="round"/>`;

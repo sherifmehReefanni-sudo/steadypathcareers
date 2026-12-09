@@ -1,5 +1,5 @@
-"""Animated previews of each move, for the owner: _tools/sam/previews/<move>.gif (Sam on the pose the move was made for,
-then half a second of the still pose). Frames come from headless Chrome running the real assets/sam-live.css
+"""Animated previews of each move, for the owner: _tools/sam/previews/v2-<move>.gif at 30 fps (Sam on the pose the move
+was made for, then the one blink that follows a move, then a moment of the still pose). Frames come from headless Chrome running the real assets/sam-live.css
 and sam-live.js, stepped frame by frame; ffmpeg joins them. The GIF loops so it can be watched; Sam on the site never does.
 Also: hold-rows5-320.png and hold-rows5-104.png, the 5-row checklist variant beside the approved 2-row hold pose, at
 320 px and 104 px wide (new art, pending owner approval).
@@ -14,13 +14,16 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-FPS = 20
+FPS = 30
 rig = json.load(open(os.path.join(ROOT, 'img', 'sam', 'live', 'sam-rig.json')))
 css = open(os.path.join(ROOT, 'assets', 'sam-live.css')).read()
 js = open(os.path.join(ROOT, 'assets', 'sam-live.js')).read()
 OUT = os.path.join(ROOT, '_tools', 'sam', 'previews')
 os.makedirs(OUT, exist_ok=True)
 
+STEP_BLINK = '''(t) => { const el = document.querySelector('.sam-live');
+  if (!/m-blinks/.test(el.className)) { el.className = 'sam-live m-blinks'; }
+  document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }); }'''
 STEP = '''([move, t]) => { const el = document.querySelector('.sam-live');
   if (t === 0) SamLive.play(el, move);
   document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }); }'''
@@ -43,14 +46,20 @@ with sync_playwright() as pw:
                          '<span class="sam-live" data-pose="%s" data-ticks="2">%s</span><script>%s</script>' % (css, pose, svg, js))
         page.wait_for_timeout(100)
         tmp = tempfile.mkdtemp()
-        total = d['dur'] + 500
+        blink = rig['blinks']['cycle'] if move not in ('blink', 'settle') else 0
+        total = d['dur'] + blink + 300
         for i in range(int(total * FPS / 1000) + 1):
-            t = min(i * 1000 / FPS, d['dur'])
-            page.evaluate(STEP, [move, t])
+            ms = i * 1000 / FPS
+            if ms <= d['dur']:
+                page.evaluate(STEP, [move, ms])
+            elif blink and ms <= d['dur'] + blink:
+                page.evaluate(STEP_BLINK, ms - d['dur'])
+            else:
+                page.evaluate(STEP, [move, d['dur']])
             page.screenshot(path=os.path.join(tmp, '%04d.png' % i))
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(tmp, '%04d.png'),
                         '-vf', 'split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none', '-loop', '0',
-                        os.path.join(OUT, '%s.gif' % move)], check=True)
+                        os.path.join(OUT, 'v2-%s.gif' % move)], check=True)
         shutil.rmtree(tmp)
-        print(move, os.path.getsize(os.path.join(OUT, '%s.gif' % move)), 'bytes')
+        print(move, os.path.getsize(os.path.join(OUT, 'v2-%s.gif' % move)), 'bytes')
     b.close()

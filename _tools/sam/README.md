@@ -10,10 +10,13 @@ only, never a second source: do not edit them and do not draw from them.
 | File | What it is |
 | --- | --- |
 | `sam_rig_source.js` | The generator (the one source). |
-| `moves.js` | Every move: length, groups, keyframes. The one place timings live. |
-| `build.js` | `node _tools/sam/build.js` writes `img/sam/live/*`, `assets/sam-live.css` and `demo.html`. |
+| `moves.js` | Every move: length, groups, keyframes, expression tracks, the optional idle. The one place timings live. |
+| `sam-live.src.js` | The page script, with its comments. The build writes it to `assets/sam-live.js` without comments. |
+| `build.js` | `node _tools/sam/build.js` writes `img/sam/live/*`, `assets/sam-live.css`, `assets/sam-live.js` and `demo.html`. |
+| `demo_v1_moves.js` | The first build's moves, frozen, only for the before/after in `demo.html`. Delete both together. |
 | `test/test_same_look.js` | `node _tools/sam/test/test_same_look.js`: rig off equals the approved generator; the shipped stills are the approved output; the built files are current. The site checks run it too (`_tools/site-tests/test_sam_live.py`), with the pixel comparisons at 1x, 2x and 3x. |
-| `make_previews.py` | Animated previews of each move and the 5-row checklist images, in `previews/`. |
+| `make_previews.py` | `previews/v2-<move>.gif` (30 fps) and the 5-row checklist images, in `previews/`. |
+| `ART_LIMITS.md` | What this code-drawn rig can and cannot do, and a brief for a character animator. |
 | `demo.html` | Every pose and move on one page. Open it from disk; the site does not serve `/_tools`. |
 | `APP_PORT.md` | How the app reads the same rig. |
 

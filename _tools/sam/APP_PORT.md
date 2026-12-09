@@ -8,7 +8,7 @@ does not keep its own copy of the timings. Nothing in the app repo was changed i
 | File | What it is |
 | --- | --- |
 | `_tools/sam/sam_rig_source.js` | The one source: the approved generator (Nov 15, 2026) with a `rig: true` option. With rig off it draws byte for byte what the approved generator draws (`node _tools/sam/test/test_same_look.js`). |
-| `_tools/sam/moves.js` | Every move: duration, which groups move, keyframes. The one place timings live. |
+| `_tools/sam/moves.js` | Every move: duration, which groups move, keyframes, expression tracks, the idle. The one place timings live. |
 | `_tools/sam/build.js` | Writes everything below. Run `node _tools/sam/build.js` after changing either file above. |
 | `img/sam/live/sam-<pose>.svg` | The seven poses, rigged: wave, point, cheer, hold, think, check, rest, plus `sam-hold-5.svg` (5-row checklist, pending owner approval). viewBox `0 0 320 470` for all. Decorative by default (`aria-hidden`). |
 | `img/sam/live/sam-rig.json` | Group names, pivots per pose, moves, blink timing and easing. This is what the app reads. |
@@ -54,29 +54,53 @@ uses), and `poses.<pose>.pivotsFigure` in the figure's 320 x 470 space. They dif
 `inHead` (ears, face, hair, eyes, eyeL, eyeR, lids, brows, beard, nose, mouth, glasses), which sit inside the head's
 `scale(1.3)` about 160 166: figure = 160 + (x - 160) x 1.3, 166 + (y - 166) x 1.3. Use `pivotsFigure` to place layers.
 
-## The moves
+## The moves (v2, the acting pass)
 
 From `sam-rig.json` `moves` (also in `moves.js`). Each move: `dur` in ms, `for` (the pose it was made for; any pose can run
-it) and `tracks`: group key to keyframes `[t, { r, x, y, sx, sy, d, o }]`, with `t` from 0 to 1 of `dur`, `r` in degrees
-clockwise, `x` and `y` in art units, `sx` and `sy` scales, `d` stroke-dashoffset of a pathLength-1 path, `o` opacity. A
-missing field is the still value. Every move starts and ends on the still pose. Easing between keyframes: `ease`
-(`cubic-bezier(.45,0,.25,1)`; ticks are linear).
+it) and `tracks`: group key to keyframes `[ms, { r, x, y, sx, sy, d, o }]`, from 0 to `dur`, both ends the still pose.
+`r` degrees clockwise about the group's pivot, `x` and `y` in the group's own units (head parts: inside the head's
+1.3 scale), `sx` and `sy` scales, `d` stroke-dashoffset of a pathLength-1 path, `o` opacity. A missing field is the still
+value. Easing between keyframes: `ease` (`cubic-bezier(.45,0,.25,1)`; ticks are linear). A move may run up to 2.4 s.
 
-| Move | ms | Made for | What moves |
+| Move | ms | Made for | Body | Face |
+| --- | --- | --- | --- | --- |
+| wave | 2000 | wave | knees give, arm draws in then rises with the shoulder, forearm rocks outward with the hand trailing, lean in, head tilts away | eyes lead toward the hand, brows lift, smile grows, a blink at the top |
+| blink | 400 | any | none | one blink |
+| tilt | 1400 | any | counter-tilt, then a 5 degree tilt with overshoot; hair and bow tie lag | eyes lead, one brow up, a blink on the turn |
+| point | 1700 | point | knees give, arm draws back then extends past the mark and settles, hand trails, lean toward it, a nod at the end | eyes find the target first, one brow up, smile, a blink |
+| point-left | 1900 | point | the same with the other arm, to the viewer's left | the same, mirrored |
+| cheer | 2200 | cheer | crouch, jump (shadow narrows), arms pump, landing gives at the knees, a second smaller hop | small "o" in the crouch, big open smile, happy squint and raised brows at the peak, settling through a soft smile, a blink |
+| tick | 2200 | hold | looks down at the board, board lifts, ticks draw one by one (up to data-ticks) with a small nod | eyes lead down, half-closed lids, satisfied smile, eyes return last |
+| scout | 2400 | check | head, binoculars and arm sweep left then right about the neck, a stop, a little bounce at "found it" | brows knit while searching, then brows up, a blink, a smile |
+| think | 2400 | think | head tilt, two taps at the chin, then a small nod | eyes up and aside, mouth flat to one side, one brow up and one knit, a slow blink |
+| settle | 1600 | rest | a breath out and in, shoulders drop and lift, a small nod | soft smile (his eyes are closed in this pose) |
+
+### Expression tracks
+
+Face states are drawn in the rig and invisible at rest, so the still never changes:
+
+| Group | State | At rest | How a move uses it |
 | --- | --- | --- | --- |
-| wave | 1300 | wave | forearm rocks about the elbow, small upper arm lift, slight head tilt |
-| blink | 400 | any | eyelids close and open once |
-| tilt | 900 | any | head tilts 4 degrees and back |
-| point | 1000 | point | right arm lifts and straightens toward the right, head turns toward it |
-| point-left | 1300 | point | left arm rises to point left, head turns toward it |
-| cheer | 1200 | cheer | two small hops (shadow narrows), both arms pump |
-| tick | 1200 | hold | tick 1 then tick 2 draw on (only as many as `data-ticks`), board lifts slightly |
-| scout | 1600 | check | head, binoculars and right arm sweep left, then right, then back, about the neck |
-| think | 1200 | think | two taps of the hand at the chin, brows up, head tilt |
-| settle | 900 | rest | upper body sinks and lifts once, small nod |
+| `m0` | the approved mouth of the pose | opacity 1 | fades out while another mouth shows |
+| `mSmile` | soft smile | opacity 0 | cross-fade, 140 ms |
+| `mBig` | big open smile | opacity 0 | cross-fade |
+| `mO` | small "o" | opacity 0 | cross-fade |
+| `mSide` | thoughtful, flat to one side | opacity 0 | cross-fade |
+| `lids` | upper lids | `scale(1 0)` | `sy` 0.32 half-lid, 1 closed (blinks: 70 ms close, 110 ms open) |
+| `squint` | lower lids (happy squint) | `scale(1 0)` | `sy` 1 at the cheer's peak |
+| `browL`, `browR` | each brow | still | `y` raises or lowers, `r` tilts (one raised, knit) |
+| `eyes` | both eyes | still | `x`, `y` shift up to 1.8 units: the eyes lead and return last |
 
-After a move: `blinks.default` (1) blink, up to `blinks.max` (3), one per `blinks.cycle` (1800 ms), then still.
-After `blink` and `settle` no blinks follow.
+In the app, a mouth state is its own layer whose opacity follows the `o` keyframes; lids and squint are layers scaled in
+y about their pivot (`pivotsFigure`).
+
+### After a move, and the optional idle
+
+- After a move: `blinks.default` (1) blink, up to `blinks.max` (3), one per `blinks.cycle` (1800 ms), then still.
+- Idle (`idle` in the JSON; off unless `data-idle="on"`): a breath (upper body up 1.2, arms 0.4, on a 5000 ms cycle, 6
+  times) and blinks at 3.4, 9.1, 13.2, 19.8, 24.1 and 28.6 s; 30 s in all, then still until the next move. Only for calm
+  places (home hero, a wait screen), never beside a form or a decision. In the app, run it only while the screen is
+  focused and the app is active, and stop it on the next gesture.
 
 ## In the app (Reanimated 4.7.1 and react-native-svg 15.16.0, both already installed)
 
@@ -121,7 +145,7 @@ then `SamLive.scan(screenElement)` once after building the screen (cheap and saf
 - `data-move` plays once when he is at least half in view. `SamLive.play(el, 'cheer')` plays a move when something
   real happens: it upgrades the span first if needed, waits while he is off screen or the tab is hidden, and returns
   false for an unknown move. `SamLive.stop(el)` returns him to the still pose.
-- `data-blinks` (0 to 3, default 1). `data-ticks` is clamped to 0..the rows of that clipboard (2, or 5 with
+- `data-blinks` (0 to 3, default 1). `data-idle="on"`: the optional idle (see above). `data-ticks` is clamped to 0..the rows of that clipboard (2, or 5 with
   `data-rows="5"`).
 - Cost: one Sam is 2.5 KB gzip (inline or one fetch); five different poses inline on one page 4.0 KB gzip together,
   fetched 12.0 KB. Before this round one Sam cost 4.6 KB (the still and the live file both downloaded).
