@@ -1,0 +1,30 @@
+# Cloudflare Pages response headers (format: https://developers.cloudflare.com/pages/configuration/headers/).
+# A URL pattern, then indented "Name: value" lines. Every matching rule adds its headers; a redirect in _redirects wins over these.
+# Dec 9, 2026: security headers for every page and file.
+#  - nosniff: the browser never guesses a file type.
+#  - Referrer-Policy: other sites see only steadypathcareers.com, never a full path (a page path can hold a key).
+#  - Permissions-Policy: no page may use the camera, microphone or location. The one exception: the intake form (/start/ and
+#    /start/v2/, assets/intake2.js) has an optional "Speak instead of typing" button, so there the site itself (never a frame)
+#    may ask for the microphone. The first two /start/ rules remove the site-wide policy, the last two set the intake one.
+#  - X-Frame-Options and frame-ancestors: no other site may show these pages (the portal above all) inside a frame.
+# Not a full Content-Security-Policy yet: the portal still has large inline scripts. See _tools/CSP_PLAN.md.
+# Private pages (portal, answer, start/v2, intake, offline, 404) already carry <meta name="robots" content="noindex">, so no
+# X-Robots-Tag is set here; robots.txt and the meta tags stay the one place for that.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+
+/start/
+  ! Permissions-Policy
+
+/start/*
+  ! Permissions-Policy
+
+/start/
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
+
+/start/*
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()

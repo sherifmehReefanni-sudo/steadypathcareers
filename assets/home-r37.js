@@ -227,10 +227,11 @@
   /* sky: stars drawn on a canvas (night sky in dark mode; a few faint ones high up in the light-mode dawn).
      r41: drawn at about 30 frames a second, at a pixel ratio capped at 1.5. It stops drawing while the page is being
      scrolled (and starts again 150ms after the last scroll), when the hero is off screen and when the tab is hidden.
-     It draws one still frame when the visitor asks for reduced motion. */
+     It draws one still frame when the visitor asks for reduced motion. The shooting-star timer (one every 7 seconds, dark sky
+     only) runs only while the stars are drawing: loop() starts it and stop() clears it (Dec 9, 2026). */
   (function () {
     var c = $('sky'); if (!c || !c.getContext) return;
-    var x = c.getContext('2d'), st = [], W = 0, H = 0, on = true, shoot = null, raf = 0, last = 0, scrolling = false, st0 = 0;
+    var x = c.getContext('2d'), st = [], W = 0, H = 0, on = true, shoot = null, raf = 0, last = 0, scrolling = false, st0 = 0, shootT = 0;
     var FRAME = 33, hero = c.parentNode, mq = mm('(prefers-color-scheme: dark)');
     function light() { var t = root.getAttribute('data-theme'); if (t === 'light') return true; if (t === 'dark') return false; return !(mq && mq.matches); }
     function size() {
@@ -263,14 +264,18 @@
       loop();
     }
     function live() { return on && !still && !document.hidden && !scrolling; }
-    function loop() { if (live() && !raf) raf = requestAnimationFrame(tick); }
-    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function star() { if (live() && !shoot && !light()) shoot = { x: Math.random() * W * .6, y: Math.random() * H * .25 + 20, p: 0 }; }
+    function loop() {
+      if (!live()) return;
+      if (!raf) raf = requestAnimationFrame(tick);
+      if (!shootT && !light()) shootT = setInterval(star, 7000);
+    }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (shootT) { clearInterval(shootT); shootT = 0; } }
     var rt = 0;
     size(); paint(0);
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { var w = W; size(); if (still || !on || w !== W) { stop(); paint(0); loop(); } }, 150); });
     document.addEventListener('sp-theme', function () { stop(); size(); paint(0); loop(); });
     if (still) return;
-    setInterval(function () { if (live() && !shoot && !light()) shoot = { x: Math.random() * W * .6, y: Math.random() * H * .25 + 20, p: 0 }; }, 7000);
     if (hasIO) new IntersectionObserver(function (e) { on = e[0].isIntersecting; hero.classList.toggle('off', !on); if (on) loop(); else stop(); }).observe(hero);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else loop(); });
     /* scroll: one passive listener. It stops the stars, and moves the sun at most once a frame, with a transform only. */
@@ -282,7 +287,7 @@
       if (sun && on && !sraf) sraf = requestAnimationFrame(park);
     }, { passive: true });
     loop();
-    window.__spSky = { state: function () { return { running: !!raf, scrolling: scrolling, on: on, dpr: W ? c.width / W : 0, stars: st.length, frame: FRAME }; } };
+    window.__spSky = { state: function () { return { running: !!raf, shootTimer: !!shootT, scrolling: scrolling, on: on, dpr: W ? c.width / W : 0, stars: st.length, frame: FRAME }; } };
   })();
 
   /* welcome video: nothing shows until WELCOME_VIDEO is set */
@@ -354,11 +359,13 @@
       el.innerHTML = still ? h : h + h;
     }
     fill('tk1', A); fill('tk2', B);
-    /* r41: the tickers only move while they are on screen */
-    if (hasIO && !still) all('.ticker').forEach(function (t) {
-      t.classList.add('off');
-      new IntersectionObserver(function (e) { t.classList.toggle('off', !e[0].isIntersecting); }).observe(t);
-    });
+    /* r41: the tickers only move while they are on screen; Dec 9, 2026: and while the tab is showing. Under reduced motion they
+       never move (home-r37.css lays them out as still wrapped rows). */
+    if (!hasIO || still) return;
+    var tks = all('.ticker').map(function (t) { t.classList.add('off'); return { t: t, seen: false }; });
+    function set() { tks.forEach(function (k) { k.t.classList.toggle('off', !k.seen || document.hidden); }); }
+    tks.forEach(function (k) { new IntersectionObserver(function (e) { k.seen = e[0].isIntersecting; set(); }).observe(k.t); });
+    document.addEventListener('visibilitychange', set);
   })();
 
   /* draw-in moments (skipped for reduced motion, so nothing is ever left waiting) */

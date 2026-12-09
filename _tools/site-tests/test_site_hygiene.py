@@ -9,6 +9,7 @@ import tempfile
 
 import pytest
 
+import server
 from conftest import ROOT, html_files, sitemap_paths
 
 FILES = html_files()
@@ -66,20 +67,9 @@ def test_free_page_builder_keeps_clarity_off_tools():
 
 # ---------- 3. Security headers (Cloudflare Pages _headers file) ----------
 def parse_headers(text):
-    """Cloudflare Pages _headers: a URL pattern line, then indented 'Name: value' lines; # starts a comment"""
-    rules, cur = [], None
-    for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith('#'):
-            continue
-        if line[0] in ' \t':
-            assert cur is not None, 'header line before any URL pattern: %r' % line
-            name, _, value = line.strip().partition(':')
-            assert value.strip(), 'header without a value: %r' % line
-            cur[1].append((name.strip(), value.strip()))
-        else:
-            cur = (line.strip(), [])
-            rules.append(cur)
-    return rules
+    """Cloudflare Pages _headers, read by the same code the local test server uses"""
+    import server
+    return server.load_headers_text(text)
 
 
 def test_security_headers_file():
@@ -89,13 +79,21 @@ def test_security_headers_file():
     assert all(len(l) <= 2000 for l in text.splitlines()), 'Cloudflare limits each _headers line to 2,000 characters'
     rules = parse_headers(text)
     assert len(rules) <= 100, 'Cloudflare allows at most 100 header rules'
-    every = dict((n.lower(), v) for p, hs in rules if p == '/*' for n, v in hs)
+    for p, hs in rules:
+        for k, v in hs:
+            assert k == '!' or v, 'header without a value in rule %s: %s' % (p, k)
+    every = {k.lower(): v for k, v in server.headers_for(rules, '/portal/').items()}
     assert every.get('x-content-type-options') == 'nosniff'
     assert every.get('referrer-policy') == 'strict-origin-when-cross-origin'
     pp = every.get('permissions-policy', '')
     for feat in ('camera=()', 'microphone=()', 'geolocation=()'):
         assert feat in pp, 'Permissions-Policy does not deny %s' % feat
     assert every.get('x-frame-options') == 'DENY', 'pages (the portal above all) can be framed by another site'
+    start = {k.lower(): v for k, v in server.headers_for(rules, '/start/').items()}
+    # /start/ has its own rule and also matches /start/* if Cloudflare's splat matches an empty rest; the same value twice is fine
+    assert set(x.strip() for x in start.get('permissions-policy', '').split(',')) == {'camera=()', 'microphone=(self)', 'geolocation=()'}, (
+        'the intake form needs its own page to be allowed the microphone (the optional Speak button), got %r' % start.get('permissions-policy'))
+    assert start.get('x-frame-options') == 'DENY'
     csp = every.get('content-security-policy', '')
     assert csp == "frame-ancestors 'none'", ('only frame-ancestors belongs in the site-wide CSP this round (a full policy needs '
                                               'the portal inline scripts moved first; see _tools/CSP_PLAN.md), got %r' % csp)
