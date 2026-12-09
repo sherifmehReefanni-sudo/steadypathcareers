@@ -20,7 +20,7 @@ RULES = {
     'automated answer': r'automated answer|answered automatically|instant(?:ly)? (?:answer|reply)|holding reply',
     'documents within 1 business day at most': r'business day at most',
     'setup within 1 business day': r'(?:set ?up|go through your answers|review your answers)[^.]{0,80}within (?:1|one) business day'
-                                   r'|within (?:1|one) business day[^.]{0,40}(?:set ?up|we set up)',
+                                   r'|within (?:1|one) business day[^.]{0,60}(?:set ?up|your search|search starts|first matches)',
     'matches without "aim for"': r'(?<!aim for )\b5 to 10 (?:matches |jobs |new jobs )?(?:a|per|each) week',
     'guarantee': r'guarantee',
 }
@@ -107,6 +107,8 @@ MUTATIONS = [
     'We guarantee 5 to 10 matches a week.',
     'Usually 5 to 10 a week, once you agree your titles.',
     'We set up your search within 1 business day.',
+    'Within 1 business day</p><h3>We build your search</h3>',
+    '<p class="when">Within 1 business day</p><h3>We set up your search</h3>',
     'Questions in your portal get an automated answer.',
     'Documents arrive within 1 business day at most.',
 ]
