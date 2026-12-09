@@ -63,8 +63,7 @@ def fill_where(page, town, state='', zip_=''):
 TOWNS = [('Port Washington', 'NY', '11050', 'Port Washington, NY 11050'), ('West New York', 'NJ', '07093', 'West New York, NJ 07093'),
          ('Fort Washington', 'PA', '', 'Fort Washington, PA'), ('New York', 'NY', '', 'New York, NY'), ('Washington', 'DC', '', 'Washington, DC'),
          ('Lake Oregon', 'WI', '', 'Lake Oregon, WI'), ('Indiana', 'PA', '', 'Indiana, PA'), ('Nevada', 'MO', '', 'Nevada, MO'),
-         ('Kansas City', 'MO', '', 'Kansas City, MO'), ('St. Louis', 'MO', '', 'St. Louis, MO'),
-         ('Hamilton, Mercer County', 'NJ', '08690', 'Hamilton Mercer County, NJ 08690')]
+         ('Kansas City', 'MO', '', 'Kansas City, MO'), ('St. Louis', 'MO', '', 'St. Louis, MO'), ('Washington', 'DC', '20001', 'Washington, DC 20001')]
 
 
 def test_town_names_are_never_read_as_states(open_page):
@@ -100,7 +99,7 @@ def test_comma_in_the_town_box_only_prefills_the_state(open_page):
         assert page.input_value('#f_city') == typed, 'text after a comma that is not a state was dropped'
         assert page.locator('#i2nonus').is_visible() != us, typed
         cont(page)
-        assert screen_id(page) == 'where' and 'your state' in page.inner_text('#i2msg')
+        assert screen_id(page) == 'where' and 'Please type just the town or city name.' in page.inner_text('#i2msg'), typed
     assert 'Steady Path Careers works with job seekers in the United States right now.' in page.inner_text('#i2nonus')
     at(page, 'where')
     fill_where(page, 'Edison nj')  # no comma: all of it is the town, and the state is asked for
@@ -196,8 +195,11 @@ def test_done_screen_says_what_happens_next_without_a_score(open_page):
 
 
 def test_done_screen_for_a_returning_client(open_page):
-    """app.intake answers clientId '' for an email already on file (no welcome email, no sign-in link): say sign in instead"""
-    for cid, said in (('', 'You are in. Sign in to your portal to see your matches.'), ('C-123', 'Check your email for your sign-in link.')):
+    """app.intake answers clientId '' for an email already on file. The screen says the same thing either way (it never tells a
+    stranger the email is a client's), and for a returning client the form asks for a sign-in link (requestLink, which answers
+    the same whatever the email), so the sentence is true for both."""
+    said = 'You are in. Check your email for your sign-in link. We will email you again when your first matches are ready.'
+    for cid in ('', 'C-123'):
         page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': True, 'clientId': cid, 'token': ''}))
         seed = __import__('conftest').seed_intake
         seed(page)
@@ -208,9 +210,9 @@ def test_done_screen_for_a_returning_client(open_page):
         page.click('#i2nores [data-act="sendnoresume"]')
         page.wait_for_timeout(800)
         text = ' '.join(page.inner_text('#i2 .i2-done').split())
-        assert said in text, (cid, text)
-        if not cid:
-            assert 'email' not in text.split('Open my portal')[0].replace('use the email you gave', ''), text
+        assert said in text and 'Sign in to your portal' not in text, (cid, text)
+        links = [c for m, u, c in page.calls if m == 'POST' and c.get('action') == 'requestLink']
+        assert links == ([{'action': 'requestLink', 'email': 'sam@example.com'}] if not cid else []), (cid, links)
 
 
 # ---------------- 3. progress ----------------
@@ -388,3 +390,45 @@ def test_keyboard_and_autofill_attributes(open_page):
     at(page, 'confirmSend')
     a = attrs(page, '#f_signature')
     assert a['cap'] == 'words' and a['ekh'] == 'send', a
+
+
+# ---------------- release review: town cleaning and refusals ----------------
+def test_town_ending_in_the_picked_state_is_cleaned(open_page):
+    page = start(open_page)
+    for town, st, sent, shown in (('Edison NJ', 'NJ', 'Edison, NJ', 'Edison'), ('Edison nj', 'NJ', 'Edison, NJ', 'Edison'),
+                                  ('Edison New Jersey', 'NJ', 'Edison, NJ', 'Edison'), ('Edison NJ USA', 'NJ', 'Edison, NJ', 'Edison'),
+                                  ('Edison new jersey united states', 'NJ', 'Edison, NJ', 'Edison'), ('Washington DC', 'DC', 'Washington, DC', 'Washington'),
+                                  ('Port Washington NY', 'NY', 'Port Washington, NY', 'Port Washington'),
+                                  # never another state's name, and never down to nothing
+                                  ('West New York', 'NJ', 'West New York, NJ', 'West New York'), ('Edison NY', 'NJ', 'Edison NY, NJ', 'Edison NY'),
+                                  ('New York', 'NY', 'New York, NY', 'New York'), ('Fort Washington', 'PA', 'Fort Washington, PA', 'Fort Washington')):
+        at(page, 'where')
+        fill_where(page, town, st)
+        cont(page)
+        assert screen_id(page) != 'where', town
+        assert payload(page)['city'] == sent, (town, payload(page)['city'])
+        at(page, 'where')
+        assert page.input_value('#f_city') == shown, (town, page.input_value('#f_city'))
+
+
+def test_not_a_town_is_refused(open_page):
+    page = start(open_page)
+    for town, st in (('Remote', 'NJ'), ('remote', ''), ('NJ', 'NJ'), ('New Jersey', 'NJ'), ('D.C.', 'DC'), ('123', 'NJ'), ('-', 'NJ')):
+        at(page, 'where')
+        fill_where(page, town, st)
+        cont(page)
+        assert screen_id(page) == 'where', town
+        assert 'Please type the town or city you want to work in or near.' in page.inner_text('#i2msg'), (town, page.inner_text('#i2msg'))
+    for town, st in (('PO Box 5, Edison', 'NJ'), ('Hamilton, Mercer County', 'NJ')):
+        at(page, 'where')
+        fill_where(page, town, st)
+        cont(page)
+        assert screen_id(page) == 'where' and 'Please type just the town or city name.' in page.inner_text('#i2msg'), town
+        assert page.input_value('#f_city') == town, 'the pieces were joined or dropped'
+
+
+def test_old_draft_with_a_comma_in_the_town_opens_on_the_location_screen(open_page):
+    page = start(open_page, draft_with('Hamilton, Mercer County, NJ 08690'), preview=True)
+    assert screen_id(page) == 'where'
+    assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == ('Hamilton, Mercer County', 'NJ', '08690')
+    assert 'Please type just the town or city name.' in visible_text(page)
