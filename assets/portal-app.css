@@ -1076,3 +1076,14 @@ html[data-pv="apps"] .pband::before { display: none; }
 .ru-nudge .psub { margin: 0; }
 .ru-quiet { margin: 0; color: var(--muted); font-size: 14.5px; }
 .ru-quiet .linkbtn { min-height: 44px; font-weight: 800; }
+/* r1 (Dec 9, 2026): a Yes waiting on the client's answers. Amber is "needs you", as on Ready. */
+.stg.st-need { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
+.jnext .need-w { font-weight: 700; }
+/* r1: the first-visit panel on Home ("What happens next"), in place of a path of zero counts */
+.h-welcome { display: grid; gap: 10px; }
+.h-welcome .sec-h { margin: 0; }
+.hw-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.hw-steps li { padding-left: 2px; }
+.hw-steps li b { color: var(--navy); }
+.hw-steps li span { color: var(--muted); }
+.hw-steps li.now::marker { color: var(--gold); font-weight: 800; }

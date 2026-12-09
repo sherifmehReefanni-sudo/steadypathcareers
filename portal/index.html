@@ -1033,14 +1033,7 @@ function load() {
   get({ action: 'me', t: S.token }).then(null, function (e) { throw { spNet: true, cause: e }; }).then(function (d) {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
-    d.jobs = d.jobs || []; d.docs = d.docs || []; d.apps = d.apps || []; d.client = d.client || {};
-    /* Closed postings leave the active list, so no count, next step, swipe deck or review screen ever points at them.
-       Their documents stay in Documents, marked closedJob, with no Approve buttons. */
-    /* A job the client already applied to stays in the main list (interview, prep and follow-up still matter), with a small note. */
-    var appFor = {}; d.apps.forEach(function (a) { if (a.jobId) appFor[a.jobId] = true; });
-    var closedIds = {}; d.closed = d.jobs.filter(function (j) { return j.closed === true && !appFor[j.id]; }); d.closed.forEach(function (j) { closedIds[j.id] = true; });
-    d.jobs = d.jobs.filter(function (j) { return !closedIds[j.id]; });
-    d.docs.forEach(function (x) { x.closedJob = !!(x.jobId && closedIds[x.jobId]); });
+    S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
     S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
@@ -1075,6 +1068,58 @@ function load() {
     S.status = 'error'; S.focusTo = '#errH'; render();
   });
 }
+/* me as the API sent it, made ready for the screens (load and refreshData share it) */
+function prepData(d) {
+  d.jobs = d.jobs || []; d.docs = d.docs || []; d.apps = d.apps || []; d.client = d.client || {};
+  /* Closed postings leave the active list, so no count, next step, swipe deck or review screen ever points at them.
+     Their documents stay in Documents, marked closedJob, with no Approve buttons. */
+  /* A job the client already applied to stays in the main list (interview, prep and follow-up still matter), with a small note. */
+  var appFor = {}; d.apps.forEach(function (a) { if (a.jobId) appFor[a.jobId] = true; });
+  var closedIds = {}; d.closed = d.jobs.filter(function (j) { return j.closed === true && !appFor[j.id]; }); d.closed.forEach(function (j) { closedIds[j.id] = true; });
+  d.jobs = d.jobs.filter(function (j) { return !closedIds[j.id]; });
+  d.docs.forEach(function (x) { x.closedJob = !!(x.jobId && closedIds[x.jobId]); });
+  return d;
+}
+function meSig(d) { try { var c = {}; for (var k in d) if (k !== 'serverTime') c[k] = d[k]; return JSON.stringify(c); } catch (e) { return String(Math.random()); } }
+/* r1 (review C2.2, house rule 1): the one refresh. When the tab comes back to the front, the page is restored from the back/forward
+   cache, or a portal screen is opened, one me is fetched and merged quietly. Never on a timer. Throttled: one request at a time and
+   none within REFRESH_GAP_MS of the last me, so quick tab switches do not stack requests. Nothing the client typed is lost: notes,
+   sheet answers and drafts live in S, not in the data, and a screen with a field being typed in is redrawn only when the field
+   loses focus. A review, apply or prep screen and the deck are never refreshed under the client. */
+var REFRESH_GAP_MS = 30000;
+function refreshData() {
+  if (S.status !== 'ready' || !S.data || !S.token || S.refBusy || document.visibilityState === 'hidden') return;
+  if (S.flow || S.deck || S.view === 'prep') return; /* never under a review, apply or prep screen or the deck */
+  if (Date.now() - (S.lastMe || 0) < REFRESH_GAP_MS) return;
+  S.refBusy = true; S.lastMe = Date.now();
+  get({ action: 'me', t: S.token }).then(function (d) {
+    S.refBusy = false;
+    if (!d || !d.ok || !S.data || S.status !== 'ready') return; /* an ended session shows up on the next save, as before */
+    var sig = meSig(d); if (sig === S.meSig) return; /* nothing changed: no redraw */
+    S.meSig = sig; mergeData(prepData(d));
+    if (S.flow || S.deck || S.view === 'prep') return; /* opened while the request was out: drawn with the new data when it closes */
+    if (typing()) { S.refDraw = true; return; }
+    render();
+  }).catch(function () { S.refBusy = false; });
+}
+function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest('#app') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); }
+/* new data in, with the client's own unsaved state kept: an answer still saving or inside its undo window keeps its local value;
+   the job order stays as it is (new jobs go on top, so no card jumps away mid-answer) */
+function mergeData(d) {
+  var old = S.data, oldJob = {}; (old.jobs || []).forEach(function (j) { oldJob[j.id] = j; });
+  d.jobs.forEach(function (j) {
+    var o = oldJob[j.id], busy = S.pending[j.id] || S.deferred[j.id] || (S.q[j.id] && S.q[j.id].busy);
+    if (o && busy) { j.answer = o.answer; j.note = o.note; return; }
+    S.conf[j.id] = { answer: j.answer || '', note: j.note || '' };
+  });
+  var known = {}; (S.order || []).forEach(function (id) { known[id] = 1; });
+  var fresh = d.jobs.filter(function (j) { return !known[j.id]; }).map(function (j) { return j.id; });
+  S.order = fresh.concat((S.order || []).filter(function (id) { return d.jobs.some(function (j) { return j.id === id; }); }));
+  S.data = d;
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshData(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) refreshData(); });
+document.addEventListener('focusout', function () { if (!S.refDraw) return; setTimeout(function () { if (!S.refDraw || typing()) return; S.refDraw = false; if (!S.flow && !S.deck) render(); }, 0); });
 /* round 12: the emailed link works once. Trade its key for a session; a second tap on the same device keeps the session it already has. */
 function redeemLink() {
   var k = S.linkKey; if (!k || S.linkBusy) return;
@@ -1267,7 +1312,7 @@ function docsReady() { return ((S.data && S.data.docs) || []).filter(needsOk).le
 var TABS = [['home', 'Home'], ['jobs', 'Jobs'], ['docs', 'Documents'], ['iv', 'Interviews'], ['more', 'More']];
 var VIEW_RE = /^(home|jobs|docs|apps|iv|more|feedback|prefs|fit|billing|delete|practice|fu|offer|training)$/; /* r44: practice, fu (a follow-up note), offer; r45: training (the training and benefits finder) */ /* r43: delete = the Delete my account screen */
 function navOf(v) { return v === 'apps' || v === 'iv' || v === 'practice' || v === 'fu' ? 'iv' : /^(home|jobs|docs)$/.test(v || '') ? v : 'more'; }
-function tabCount(k) { var c = counts(); return k === 'jobs' ? c.wait : k === 'docs' ? docsReady() : 0; }
+function tabCount(k) { var c = counts(); return k === 'jobs' ? c.wait + (waitingJobs().length ? 1 : 0) : k === 'docs' ? docsReady() : 0; } /* r1: answers that hold up a Yes count as one thing to do on Jobs */
 /* a count on Jobs and Documents (things waiting for the client), a dot on More when Messages holds an answer not opened yet */
 function tabMark(k) {
   var n = tabCount(k); if (n) return '<span class="cnt" aria-label="' + n + ' waiting">' + n + '</span>';
@@ -1429,6 +1474,9 @@ function flowStep(d) {
       act: '<button class="btn gold" data-nxprep="' + esc(soon.id) + '">' + (hasQs ? 'Practice now' : 'Interview details') + '</button>' + (prep ? '<a class="btn ghost" href="' + esc(safeUrl(prep.link)) + '" target="_blank" rel="noopener noreferrer" data-track="prep" data-job="' + esc(sj.id) + '">Your prep sheet</a>' : '') };
   };
   if (soon && daysFrom(soon.interview) <= 1) return ivStep(soon);
+  /* r1: documents held up by the client's answers come next (and a brand-new client can answer them before any job arrives) */
+  var wa = yes.filter(waitsOnAnswers);
+  if (wa.length || (!d.jobs.length && needN())) return { k: 'answers', t: wa.length ? 'Your documents for ' + coName(wa[0]) + (wa.length > 1 ? ' and ' + (wa.length - 1) + ' more' : '') + ' need your answers' : 'A few quick answers for your documents', s: waitLine(), act: answerBtn('btn gold', 'nx') };
   var rp = jobs.filter(replyNew)[0];
   if (rp) return { k: 'reply', t: 'Steady Path answered your question about ' + coName(rp), s: 'Read the answer, then decide on this job.', act: '<button class="btn gold" data-seereply="' + esc(rp.id) + '">Read the answer</button>' };
   if (c.wait) return { k: 'answer', t: c.wait === 1 ? '1 new job to answer' : c.wait + ' new jobs to answer', s: 'Say Yes to the ones you want. For each Yes, a resume and cover letter for that job are drafted automatically, usually within about an hour, and within 1 business day at most, and checked against your own resume.',
@@ -1440,7 +1488,7 @@ function flowStep(d) {
   if (soon) return ivStep(soon);
   var chg = yes.filter(function (j) { return st[j.id].changes.length && !st[j.id].app; })[0];
   if (chg) return { k: 'wait', t: 'Your changes are being made for ' + coName(chg), s: whenReady() };
-  var writing = yes.filter(function (j) { var s = st[j.id]; return !s.app && !s.applyReady && !s.review.length; });
+  var writing = yes.filter(function (j) { var s = st[j.id]; return !s.app && !s.applyReady && !s.review.length && !waitsOnAnswers(j); });
   if (writing.length) return { k: 'write', t: 'We\'re writing your documents for ' + coName(writing[0]) + (writing.length > 1 ? ' and ' + (writing.length - 1) + ' more' : ''), s: (function () { var wj = writing.filter(function (j) { var dd = daysFrom(j.docsDue); return dd != null && dd >= 0; }).sort(function (a, b) { return a.docsDue < b.docsDue ? -1 : 1; })[0]; if (!wj) return ''; var dd = daysFrom(wj.docsDue), w = dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : fmtY(wj.docsDue); return writing.length > 1 ? 'Documents for ' + coName(wj) + ' expected ' + (dd > 1 ? 'by ' : '') + w + '. ' : 'Expected ' + (dd > 1 ? 'by ' : '') + w + '. '; })() + whenReady() };
   var qj = jobs.filter(function (j) { return ansOf(j) === 'q' && !replyOf(j); })[0];
   if (qj) return { k: 'wait', t: 'We\'re looking into your question', s: 'About ' + coName(qj) + '. We\'ll reply to your question here.' };
@@ -1457,12 +1505,13 @@ function dueItems(d) {
   var out = [], c = counts(), jobs = orderedJobs(d), n = 0, add = function (p, when, t, who, act) { out.push({ p: p, n: n++, when: when || '', t: t, who: who, act: act || '' }); };
   var goApps = '<button class="linkbtn" data-go="apps">Open</button>', flagged = [], waiting = 0;
   if (c.wait) add(1, '', c.wait === 1 ? 'Answer 1 new job' : 'Answer ' + c.wait + ' new jobs', 'you', '<button class="linkbtn" data-first>Open</button>');
+  if (waitingJobs().length) add(0, '', waitLine(), 'you', '<button type="button" class="linkbtn" data-daopen="due">Open</button>'); /* r1 */
   jobs.filter(function (j) { return ansOf(j) === 'yes'; }).forEach(function (j) {
     var s = jobState(j);
     if (s.review.length) add(1, '', 'Read and approve your documents for ' + coName(j), 'you', '<button class="linkbtn" data-review="' + esc(j.id) + '">Open</button>');
     else if (s.applyReady && !s.app) add(1, '', 'Apply to ' + coName(j), 'you', '<button class="linkbtn" data-applyflow="' + esc(j.id) + '">Open</button>');
     else if (s.changes.length && !s.app) add(6, '', 'Making your changes for ' + coName(j), 'sp');
-    else if (!s.app && !s.applyReady) add(6, daysFrom(j.docsDue) != null && daysFrom(j.docsDue) >= 0 ? j.docsDue : '', 'Writing your documents for ' + coName(j), 'sp'); /* dated, but never ahead of what the client can do */
+    else if (!s.app && !s.applyReady && !waitsOnAnswers(j)) add(6, daysFrom(j.docsDue) != null && daysFrom(j.docsDue) >= 0 ? j.docsDue : '', 'Writing your documents for ' + coName(j), 'sp'); /* dated, but never ahead of what the client can do */
   });
   jobs.filter(function (j) { return ansOf(j) === 'q'; }).forEach(function (j) {
     if (replyNew(j)) add(-1, '', 'Steady Path answered your question about ' + coName(j), 'you', '<button class="linkbtn" data-seereply="' + esc(j.id) + '">Open</button>');
@@ -1910,6 +1959,8 @@ function applyKit(j) {
     if (!resume || !cover) h += '<p class="wait">' + (resume ? 'Your cover letter' : 'Your resume') + (pending ? ' is ready to check in Documents.' : ' is still in progress.') + '</p>';
   } else if (pending) {
     h += '<p class="wait">Your tailored resume and cover letter are ready to check. Approve them to get the PDF and Word files.</p>' + (js.review.length ? '' : '<button class="kbtn" data-go="docs">' + IC.docs + 'Open Documents</button>');
+  } else if (waitsOnAnswers(j)) {
+    h += '<p class="wait">' + esc(waitLine()) + '</p>';
   } else {
     h += '<p class="wait">Your tailored resume, cover letter and interview prep are being prepared. They show up in Documents for your OK.</p>';
   }
@@ -1973,6 +2024,19 @@ function fitFace(j, ans) {
   var why = whyFirst(j.why), c = String(j.concern || '').trim();
   return (why ? '<p class="jfit">' + esc(why) + '</p>' : '') + (typeof fitWhy === 'function' ? fitWhy(j) : '') + (c ? '<p class="jwatch"><b>Watch out:</b> ' + esc(c) + '</p>' : '');
 }
+/* r1 (review C2.1): a Yes whose documents cannot start until the client answers. ready.needs comes from the API (C16,
+   assets/portal-app.js daNeeds); a job that already has documents or an application is past that point. */
+function needN() { return typeof daNeeds === 'function' ? daNeeds().length : 0; }
+function waitsOnAnswers(j) { return !!j && ansOf(j) === 'yes' && !j.closed && needN() > 0 && !jobDocs(j).length && !jobApp(j); }
+function waitingJobs() { return ((S.data && S.data.jobs) || []).filter(waitsOnAnswers); }
+/* "answer 3 quick questions", "answer 1 quick question", "upload your resume and answer 2 quick questions" */
+function needWords() {
+  var nd = typeof daNeeds === 'function' ? daNeeds() : [], res = nd.indexOf('resume') >= 0, q = nd.length - (res ? 1 : 0);
+  var qs = q ? 'answer ' + q + (q === 1 ? ' quick question' : ' quick questions') : '';
+  return (res ? 'upload your resume' + (qs ? ' and ' : '') : '') + qs;
+}
+function waitLine() { return 'Your documents start once you ' + needWords() + '.'; }
+function answerBtn(cls, key) { return '<button type="button" class="' + cls + '" data-daopen="' + esc(key || '') + '">' + (cls.indexOf('kbtn') >= 0 ? IC.docs : '') + 'Answer now</button>'; }
 function jobNext(j) {
   var s = jobState(j), id = esc(j.id), app = s.app;
   var b = function (attr, icon, label) { return '<div class="jnext"><button class="kbtn solid" ' + attr + '>' + icon + label + '</button></div>'; };
@@ -1986,6 +2050,7 @@ function jobNext(j) {
     return '<div class="jnext">' + when + '<button class="kbtn" data-go="apps">' + IC.apps + 'See it on your Applied tab</button></div>';
   }
   if (s.changes.length) return '<div class="jnext"><p class="trknow">Next: your changes are being made. ' + esc(whenReady()) + '</p></div>';
+  if (waitsOnAnswers(j)) return '<div class="jnext"><p class="trknow need-w">' + esc(waitLine()) + '</p>' + answerBtn('kbtn solid', j.id) + '</div>';
   return '<div class="jnext"><p class="trknow wait-w">Next: your tailored resume, cover letter and interview prep are being prepared' + esc(docsDue(j)) + '. They show up in Documents for your OK.</p></div>';
 }
 function jobCard(j, hint) {
@@ -1994,7 +2059,7 @@ function jobCard(j, hint) {
   var heads = /below/i.test(j.floor || '') ? 'Heads-up: the posted pay starts below your pay floor. Aim for the top of the range.' : '';
   var link = safeUrl(j.link), cm = commuteUrl(j), st = ans === 'yes' ? stageFor(j) : 0;
   var pills = [fitPill(j), j.setting ? '<span class="pill">' + esc(j.setting) + '</span>' : '', floorPill(j.floor), basePill(j)].filter(String).join('');
-  var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes <span class="stg st-' + st + '">' + STAGES_SHORT[st] + '</span></div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
+  var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes ' + (waitsOnAnswers(j) ? '<span class="stg st-need">Needs your answers</span>' : '<span class="stg st-' + st + '">' + STAGES_SHORT[st] + '</span>') + '</div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
   var h = '<article class="jc' + (ans ? ' s-' + ans : '') + (j.closed ? ' is-closed' : '') + (S.leaving[j.id] ? ' leave' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
     (ans !== 'no' && ans !== 'yes' && !j.closed ? '<span class="sl y" aria-hidden="true">YES</span><span class="sl p" aria-hidden="true">PASS</span>' : '') + '<div class="in">' +
     (hint ? '<p class="hint"><span>Tip: swipe right for Yes, left to pass</span><button type="button" data-hidehint aria-label="Hide tip">&times;</button></p>' : '') +
@@ -2088,7 +2153,7 @@ function vJobs() {
     (total ? '<div class="prog"><div class="lbl">' + decided + ' of ' + total + ' decided</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + decided + '" aria-label="Jobs decided"><i style="width:' + Math.round(decided / total * 100) + '%"></i></div></div>' : '') +
     jmap(sorted) +
     (jl ? '<div class="jl">' : '') + jfx.head + '<div class="jfres" data-jfres>' + (jl ? jlPanes(d, jfx, main, passed, hintId) : jfx.on ? jfx.body :
-    (main.length ? (jfx.show ? '' : '<h2 class="sec-h">Your matches</h2>') + '<div class="jlist">' + main.map(function (j) { return jobCard(j, j.id === hintId); }).join('') + '</div>' : total ? '' : '<div class="card empty e-jobs">' + R52_SAM_EMPTY + '<p class="psub" style="margin:0">' + ((d.closed || []).length ? 'No open matches right now. New ones show up here.' : 'Nothing here yet. You will get an email when your first jobs arrive.') + '</p></div>') +
+    (main.length ? (jfx.show ? '' : '<h2 class="sec-h">Your matches</h2>') + '<div class="jlist">' + main.map(function (j) { return jobCard(j, j.id === hintId); }).join('') + '</div>' : total ? '' : '<div class="card empty e-jobs">' + R52_SAM_EMPTY + '<p class="psub" style="margin:0">' + ((d.closed || []).length ? 'No open matches right now. New ones show up here.' : 'Nothing here yet. We will email you when your first matches are ready.') + '</p></div>') +
     closedList(d) +
     (passed.length ? '<div class="passed"><button data-passed aria-expanded="' + !!S.passedOpen + '" aria-controls="passedList">Passed (' + passed.length + ')' + IC.chev + '</button>' + (S.passedOpen ? '<div class="jlist" id="passedList">' + passed.map(function (j) { return jobCard(j, false); }).join('') + '</div>' : '') + '</div>' : '')) + '</div>' + (jl ? '</div>' : '') +
     r52Week(
@@ -2548,8 +2613,8 @@ function go(view, help) {
     else if (!here) { history.pushState({ sp: 1, depth: S.hist + 1, flow: null, view: view, help: !!help }, '', location.href); S.hist++; }
   } catch (e) {}
   S.flowBase = null; S.fxSig = null; S.fxHn = 0;
-  if (typeof daLeave === 'function') daLeave(view); /* C16: Home refreshes its answers card when it opens */
-  S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); }
+  if (typeof daLeave === 'function') daLeave(view); /* C16: the answers sheet's settings state */
+  S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); refreshData(); /* r1: a screen that opens shows fresh data */ }
 function signOut(msg) {
   if (typeof r44Wipe === 'function') { r44TimerStop(); r44Wipe(); } /* r44: stop the practice timer and remove what the tools kept on this device (again at the end) */
   S.tweekOpen = null;

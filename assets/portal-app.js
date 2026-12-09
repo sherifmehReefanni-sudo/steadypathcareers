@@ -872,10 +872,11 @@ function r42Days(a, b) {
 }
 /* a count from the API: a whole number, 0 or more; anything else is "not given" (null) */
 function r42Num(v) { if (typeof v === 'string' && /^\d+$/.test(v.trim())) v = +v; return typeof v === 'number' && isFinite(v) && v >= 0 && Math.floor(v) === v ? v : null; }
-/* The one next step on Home, by priority: documents waiting for approval, then new matches to review, then an interview in the
-   next 7 days, then finishing Find Your Fit, then nothing. */
+/* The one next step on Home, by priority: answers that hold up the client's documents (r1), then documents waiting for
+   approval, then new matches to review, then an interview in the next 7 days, then finishing Find Your Fit, then nothing. */
 function r42Next(f) {
   f = f || {};
+  if (f.answers) return 'answers';
   if (r42Num(f.docs) > 0) return 'docs';
   if (r42Num(f.matches) > 0) return 'matches';
   if (f.ivSoon) return 'interview';
@@ -1123,21 +1124,33 @@ function r44AddDays(iso, n) { var d = r44Utc(iso); if (!d) return ''; d.setUTCDa
 function r44AddBusinessDays(iso, n) { var d = r44Utc(iso); if (!d) return ''; while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); var w = d.getUTCDay(); if (w !== 0 && w !== 6) n--; } return r44Iso(d); }
 function r44Diff(a, b) { var x = r44Utc(a), y = r44Utc(b); return x && y ? Math.round((y - x) / 864e5) : null; }
 
-/* The one sentence at the top of Home. k: the next-step key (docs, matches, interview, fit, first, none); n: its count;
+/* The one sentence at the top of Home. k: the next-step key (answers, docs, matches, interview, fit, first, none); n: its count;
    iv: { days, date } for an interview. With no first name there is no comma clause. */
 function r44Sentence(k, name, n, iv) {
   var c;
-  if (k === 'docs') c = r44Word(n) + (n === 1 ? ' document is' : ' documents are') + ' ready for you.';
+  if (k === 'answers') c = (n ? 'welcome. Start here: ' : 'your documents start once you ') + needWords() + '.'; /* n: 1 on a first visit */
+  else if (k === 'docs') c = r44Word(n) + (n === 1 ? ' document is' : ' documents are') + ' ready for you.';
   else if (k === 'matches') c = r44Word(n) + (n === 1 ? ' job is' : ' jobs are') + ' waiting for your yes.';
   else if (k === 'interview') c = 'your interview is ' + (iv && iv.days === 0 ? 'today' : iv && iv.days === 1 ? 'tomorrow' : iv && iv.days > 1 && iv.days < 7 ? r44Weekday(iv.date) : 'coming up') + '.';
   else if (k === 'fit') c = 'Find Your Fit is waiting for you.';
-  else if (k === 'first') c = 'your first matches are on the way.';
+  else if (k === 'first') c = 'welcome. Your first matches are on the way.';
   else c = 'you\'re caught up.';
   name = String(name || '').trim();
   return name ? name + ', ' + c : r44Cap(c);
 }
 /* which stop on the path holds the next step */
-function r44Stop(k) { return k === 'docs' ? 'docs' : k === 'matches' || k === 'first' ? 'jobs' : k === 'interview' ? 'iv' : ''; }
+function r44Stop(k) { return k === 'docs' ? 'docs' : k === 'matches' ? 'jobs' : k === 'interview' ? 'iv' : ''; }
+/* r1 (review F1.1 to F1.3): a brand-new client sees what happens next instead of a path of zeros, with the answers they can give
+   now first. Only true statements: no number of days and no number of matches is promised here. */
+function r1Welcome(needs) {
+  var li = function (cls, b, t) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '><b>' + b + '</b> <span>' + t + '</span></li>'; };
+  return '<section class="card h-welcome" data-welcome aria-labelledby="hwH"><h2 class="sec-h" id="hwH">What happens next</h2><ol class="hw-steps">' +
+    (needs ? li('now', 'Answer a few quick questions.', 'You can do this now. We use your answers in every resume and cover letter we write for you.') : '') +
+    li(needs ? '' : 'now', 'We find jobs that fit you.', 'Each one shows the pay the employer posted and is checked on the employer\'s own site. We will email you when your first matches are ready.') +
+    li('', 'You say Yes to the ones you want.', 'Each Yes starts a resume and cover letter written for that job.') +
+    li('', 'You read them and approve them.', 'Or ask for changes. They are yours to check first.') +
+    li('', 'You apply.', 'Your portal walks you through it, one step at a time.') + '</ol></section>';
+}
 
 /* ================= Home ================= */
 function r44Href(view) { return '/portal/?' + (S.demo ? 'demo=1&' : '') + 'view=' + view; }
@@ -1168,16 +1181,17 @@ function r44Tools() {
 function vHome() {
   var d = S.data, cl = d.client || {}, c = counts(), nd = docsReady(), A = r42Stats(), today = todayISO();
   var fitTodo = typeof fitOn === 'function' && fitOn() && !fitDone();
-  var k = r42Next({ docs: nd, matches: c.wait, ivSoon: A.ivSoon, fitTodo: fitTodo }), sub, btn, iv = null;
-  var fresh = !d.jobs.length && !(d.closed || []).length && !d.docs.length && !d.apps.length;
+  var fresh = !d.jobs.length && !(d.closed || []).length && !d.docs.length && !d.apps.length, needs = needN() > 0;
+  var k = r42Next({ answers: needs && (fresh || waitingJobs().length > 0), docs: nd, matches: c.wait, ivSoon: A.ivSoon, fitTodo: fitTodo }), sub, btn, iv = null;
   if (k === 'none' && fresh) k = 'first';
-  if (k === 'docs') { sub = 'Read ' + (nd === 1 ? 'it' : 'them') + ' and approve, or ask for changes.'; btn = r44Link('docs', 'btn gold', 'Review your documents'); }
+  if (k === 'answers') { sub = fresh ? 'We are setting up your search. We will email you when your first matches are ready.' : 'We use your answers in every resume and cover letter we write for you.'; btn = '<button type="button" class="btn gold" data-daopen="home">Answer now</button>'; }
+  else if (k === 'docs') { sub = 'Read ' + (nd === 1 ? 'it' : 'them') + ' and approve, or ask for changes.'; btn = r44Link('docs', 'btn gold', 'Review your documents'); }
   else if (k === 'matches') { sub = 'Answer Yes, No or Question on each one. A Yes starts your tailored resume and cover letter.'; btn = r44Link('jobs', 'btn gold', 'See your matches'); }
   else if (k === 'interview') { var x = A.ivSoon; iv = { days: r42Days(today, x.interview), date: String(x.interview).slice(0, 10) };
     sub = [coOr(x), String(x.role || '').trim(), fmtY(x.interview), String(x.ivTime || '').trim()].filter(String).join(' · ');
     btn = pvHas(x) ? '<button type="button" class="btn gold" data-nxprep="' + esc(x.id) + '">Open your interview prep</button>' : r44Link('iv', 'btn gold', 'See your interviews'); }
   else if (k === 'fit') { sub = 'An interest guide. Optional, and it never limits which jobs you see.'; btn = r44Link('fit', 'btn gold', 'Open ' + esc(FIT_NAME)); }
-  else if (k === 'first') { sub = 'You will get an email when your first jobs arrive.'; btn = r44Link('jobs', 'btn ghost', 'Open Jobs'); }
+  else if (k === 'first') { sub = 'We will email you when your first matches are ready.'; btn = r44Link('prefs', 'btn ghost', 'Check your search settings'); }
   else { sub = 'Nothing needs you right now. New matches show up under Jobs.'; btn = r44Link('jobs', 'btn ghost', 'Open Jobs'); }
   var hot = r44Stop(k);
   /* the path: one real detail line per stop, or a plain empty state */
@@ -1190,14 +1204,14 @@ function vHome() {
     ['iv', A.ivUp, A.ivUp === 1 ? 'interview coming up' : 'interviews coming up', A.ivUp ? (up ? coOr(up.app) + ', ' + fmtY(up.app.interview) + (up.app.ivTime ? ', ' + up.app.ivTime : '') : '') : 'No interviews on your calendar']
   ];
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
-  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : c.wait, iv)), esc(sub)) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + daHomeCard() + /* C16: answers for documents */
+  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub)) + '<div class="pband" aria-hidden="true"></div>' +
+    '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + (k === 'answers' ? '' : daHomeCard()) + /* C16: answers for documents (r1: the hero asks when they hold anything up) */
     '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' + r42WeekHtml() +
     (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
-    '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
-    stops.map(function (s) { var on = hot === s[0], first = on && k === 'first'; /* brand-new: the first-matches wording, not "0 new matches" */
-      return '<li class="h44-stop' + (on ? ' on' : '') + '"><span class="h44-dot" aria-hidden="true"></span>' + r44Link(s[0], 'h-tile h44-card', first ? '<span class="h44-t">Your first matches are on the way</span><span class="h44-d">You will get an email when your first jobs arrive.</span>' : (on ? '<span class="h44-k">Your next step</span>' : '') + '<span class="h44-t"><b>' + s[1] + '</b> ' + s[2] + '</span><span class="h44-d">' + esc(s[3]) + '</span>', on ? ' data-hot="1"' : ''); }).join('') +
-    '</ul><p class="h44-end">' + R44_SUN + '<span>Your next job, one honest step at a time.</span></p></section>' +
+    (fresh ? r1Welcome(needs) : '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
+    stops.map(function (s) { var on = hot === s[0];
+      return '<li class="h44-stop' + (on ? ' on' : '') + '"><span class="h44-dot" aria-hidden="true"></span>' + r44Link(s[0], 'h-tile h44-card', (on ? '<span class="h44-k">Your next step</span>' : '') + '<span class="h44-t"><b>' + s[1] + '</b> ' + s[2] + '</span><span class="h44-d">' + esc(s[3]) + '</span>', on ? ' data-hot="1"' : ''); }).join('') +
+    '</ul><p class="h44-end">' + R44_SUN + '<span>Your next job, one honest step at a time.</span></p></section>') +
     /* r47: the tools sit inside the grid, right under the path on phones; each row is an icon, a name and one status line */
     (tools.length ? '<section class="h44-tools" aria-labelledby="h44ToolsH"><h2 class="sec-h" id="h44ToolsH">' + (r44Paid() ? 'Included with your plan' : 'Your tools') + '</h2><ul>' + tools.map(function (t) { return '<li>' + r44Link(t[0], 'h44-tool', '<i class="h44-ic" aria-hidden="true">' + (R47_IC[t[0]] || R47_IC.fit) + '</i><div class="h44-tx"><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + IC.chev, ' data-tool="' + t[0] + '"') + '</li>'; }).join('') + '</ul></section>' : '') + '</div>' +
     (plan ? '<section class="card h-plan" data-hplan><p>' + plan + '</p>' + (billOn() ? '<button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button>' : '') + '</section>' : '') +
@@ -2139,7 +2153,8 @@ document.addEventListener('click', function (e) {
    docAnswers (the client's current answers) to me; action docAnswers saves them. Until that change is live both keys are
    absent, and then nothing here shows, sends or fetches anything: no card, no sheet, no settings card, no extra request.
    After a Yes that needs answers one sheet asks only for what is missing; Home keeps asking with a card until nothing is
-   missing; Search settings has every answer to edit at any time. No timers: Home refreshes when it opens or the tab comes back. */
+   missing; Search settings has every answer to edit at any time. No timers: the portal's one refresh (refreshData in
+   portal/index.html) brings fresh ready and docAnswers when a screen opens or the tab comes back. */
 /* The option lists are copied from the intake form (assets/intake2.js, O.start and O.education) and must stay identical to
    it: the backend accepts only these values. A site check compares the two. */
 var DA_START = ['Immediately', 'Within 2 weeks', 'Within a month', '1 to 3 months'];
@@ -2173,7 +2188,7 @@ var DA_NOT_ASKED = 'One answer could not be saved. Open Search settings to revie
 /* dq: what was typed in the sheet. It lives in memory only (never localStorage, the address or the service worker cache), stays
    when the sheet is closed without saving, and is cleared only by a successful save or by leaving the signed-in portal (r44Wipe).
    from: 'yes' when a saved Yes opened the sheet, 'home' when Answer now did. ov: keys the last save said Steady Path Careers set by hand. */
-function daFresh() { return { open: false, asked: false, pend: false, keys: [], res: false, back: null, from: '', dq: {}, ds: {}, busy: '', err: null, ferr: null, msg: '', refBusy: false, ov: [] }; }
+function daFresh() { return { open: false, asked: false, pend: false, keys: [], res: false, back: null, from: '', dq: {}, ds: {}, busy: '', err: null, ferr: null, msg: '', ov: [] }; }
 S.da = daFresh();
 
 /* ---- pure: what the API sent ---- */
@@ -2221,21 +2236,8 @@ function daAfterYes(jobId, keepalive) {
 }
 /* the deck closed (deckClose in portal/index.html): a Yes made in it that needs answers opens the sheet now */
 function daPending() { if (!S.da.pend) return; S.da.pend = false; if (!S.da.asked && daNeeds().length && !S.deck && !S.flow) { daOpen('yes', '[data-deck]'); render(); } }
-/* Home opened, or the tab came back with Home showing: one fresh me, only when the API already sends ready (so a backend
-   without the C16 change never gets an extra request). Only ready and docAnswers are taken from it. */
-function daRefresh() {
-  if (S.status !== 'ready' || !S.data || S.da.refBusy || !(daReadyOf(S.data.ready) || daAns())) return;
-  S.da.refBusy = true;
-  get({ action: 'me', t: S.token }).then(function (d) {
-    S.da.refBusy = false;
-    if (!d || !d.ok || !S.data || S.status !== 'ready') return;
-    if (daReadyOf(d.ready)) S.data.ready = d.ready;
-    if (d.docAnswers && typeof d.docAnswers === 'object' && !Array.isArray(d.docAnswers)) S.data.docAnswers = d.docAnswers;
-    if (S.view === 'home' && !S.deck && !S.flow) render();
-  }).catch(function () { S.da.refBusy = false; });
-}
 /* go() in portal/index.html calls this on every tab change */
-function daLeave(view) { if (view !== 'prefs') { S.da.ds = {}; S.da.msg = ''; if (!S.da.open) { S.da.err = null; S.da.ferr = null; } } if (view === 'home') daRefresh(); }
+function daLeave(view) { if (view !== 'prefs') { S.da.ds = {}; S.da.msg = ''; if (!S.da.open) { S.da.err = null; S.da.ferr = null; } } } /* r1: fresh ready and docAnswers come with the portal's one refresh (refreshData in portal/index.html) */
 
 /* ---- drawing ---- */
 /* the counter under a box: never "350 of 300"; an older answer over the limit is shown whole and marked */
@@ -2364,7 +2366,7 @@ if (typeof document !== 'undefined') {
   }, true);
   document.addEventListener('click', function (e) {
     if (S.status !== 'ready' || !e.target.closest) return;
-    if (e.target.closest('[data-daopen]')) { daOpen('home', '[data-daopen]'); render(); return; }
+    var o = e.target.closest('[data-daopen]'); if (o) { var ok = o.getAttribute('data-daopen'); daOpen('home', ok ? '[data-daopen="' + cssq(ok) + '"]' : '[data-daopen]'); render(); return; }
     var c = e.target.closest('[data-daclose]'); if (c && S.da.open) { daClose(false); render(); return; }
     var s = e.target.closest('[data-dasave]'); if (s && s.getAttribute('aria-disabled') !== 'true') daSave(s.getAttribute('data-dasave'));
   });
@@ -2378,6 +2380,4 @@ if (typeof document !== 'undefined') {
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
   });
-  /* back to the front with Home showing: refresh the card (never on a timer) */
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.view === 'home' && !S.deck && !S.flow) daRefresh(); });
 }

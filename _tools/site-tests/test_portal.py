@@ -209,8 +209,9 @@ def test_c16_closing_the_sheet_keeps_the_yes(open_page):
     say_yes(page, 'J-102')
     assert not page.locator('.da-dlg').count(), 'the sheet popped up again after the client closed it'
     page.evaluate("go('home')"); page.wait_for_timeout(400)
-    assert page.locator('[data-dahome]').count() == 1, 'Home stopped asking after the sheet was closed'
-    page.click('[data-daopen]'); page.wait_for_timeout(200)
+    # r1: a Yes held up by the answers makes them Home's next step (the hero asks, so the side card is not repeated)
+    assert page.locator('[data-hnext] [data-daopen]').count() == 1, 'Home stopped asking after the sheet was closed'
+    page.click('[data-hnext] [data-daopen]'); page.wait_for_timeout(200)
     assert page.locator('.da-dlg').count() == 1
     page.click('.da-dlg [data-daclose]'); page.wait_for_timeout(200)
     assert page.evaluate('document.activeElement.hasAttribute("data-daopen")'), 'focus did not go back to Answer now'
@@ -294,8 +295,10 @@ def test_c16_home_refreshes_on_open_and_return_never_on_a_timer(open_page):
     page.wait_for_timeout(3000)
     assert len(actions(page, 'me')) == 1, 'Home fetched on its own'
     page.evaluate("go('jobs')"); page.evaluate("go('home')"); page.wait_for_timeout(300)
+    assert len(actions(page, 'me')) == 1, 'opening screens right after loading stacked requests (r1: refreshes are throttled)'
+    page.evaluate("S.lastMe = 0; go('jobs')"); page.evaluate("go('home')"); page.wait_for_timeout(300)  # time has passed
     assert len(actions(page, 'me')) == 2, 'opening Home did not refresh the card'
-    page.evaluate("DA_DEMO.why = 'x'; DA_DEMO.start = 'Immediately'; DA_DEMO.win = 'y';")  # answered elsewhere (the app)
+    page.evaluate("DA_DEMO.why = 'x'; DA_DEMO.start = 'Immediately'; DA_DEMO.win = 'y'; S.lastMe = 0")  # answered elsewhere (the app)
     page.evaluate("Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'))")
     page.wait_for_timeout(300)
     assert len(actions(page, 'me')) == 3, 'coming back to the tab did not refresh the card'
