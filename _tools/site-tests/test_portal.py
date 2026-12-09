@@ -429,14 +429,15 @@ def test_c16_bad_answers_names_the_field(open_page):
     page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
     err = page.locator('#das-workAuth-e').inner_text()
     assert 'try again in a minute' not in err and 'Please' in err
-    # the sheet: the server names a field the sheet did not show; it is added, marked and focused
+    # the sheet: the server names a field the sheet did not ask for; one calm line points to Search settings (fix round 2 item b)
     open_sheet_from_home(page)
     stub(page, 'docAnswers', {'ok': False, 'error': 'bad answers', 'field': 'workAuth'})
     page.fill('#daq-why', 'A reason.')
     page.click('[data-dasave="q"]'); page.wait_for_timeout(300)
-    assert page.locator('#daq-workAuth-e').count() == 1, 'the field the server named is not shown'
-    assert page.evaluate('document.activeElement.id') == 'daq-workAuth'
-    assert 'try again in a minute' not in page.locator('.da-dlg').inner_text()
+    assert not page.locator('#daq-workAuth, #daq-workAuth-e').count(), 'a field the sheet did not ask for was added'
+    assert page.locator('#daqErr').inner_text() == 'One answer could not be saved. Open Search settings to review it.'
+    assert page.evaluate('document.activeElement.id') == 'daqErr'
+    assert 'characters' not in page.locator('.da-dlg').inner_text() and 'try again in a minute' not in page.locator('.da-dlg').inner_text()
     no_post(page)
 
 
@@ -451,4 +452,55 @@ def test_c16_old_over_limit_value_is_marked(open_page):
     assert page.get_attribute('#das-why', 'aria-invalid') == 'true'
     page.fill('#das-why', 'x' * 280)
     assert page.locator('#das-why-n').inner_text() == '280 of 300'
+    no_post(page)
+
+
+# ---------------- C16 fix round 2 (Dec 9, 2026) ----------------
+SAVED_USE = 'Saved. Steady Path Careers will use these for your next documents.'
+SAVED_REVIEW = 'Saved. Steady Path Careers will review this before it is used.'
+
+
+def test_c16_overridden_save_never_claims_the_answer_is_used(open_page):
+    """Item a: a save that changed an answer the server lists in overridden says it will be reviewed, not used."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    reply = page.evaluate('daDemoApi({ answers: {} })')
+    reply['overridden'] = ['why']
+    stub(page, 'docAnswers', reply)
+    page.fill('#das-why', 'Changed by me.')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(400)
+    msg = page.locator('#daSMsg').inner_text()
+    assert SAVED_REVIEW in msg and 'will use these' not in msg, msg
+    # a save of other keys only, with why still overridden: the answers saved are used
+    page.fill('#das-licenses', 'NY dental license, active until 2028')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(400)
+    assert SAVED_USE in page.locator('#daSMsg').inner_text()
+    # one overridden key among several saved is enough for the review line
+    page.fill('#das-why', 'Changed again.')
+    page.fill('#das-software', 'Dentrix')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(400)
+    assert SAVED_REVIEW in page.locator('#daSMsg').inner_text()
+    reply['overridden'] = []
+    stub(page, 'docAnswers', reply)
+    page.fill('#das-why', 'And once more.')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(400)
+    assert SAVED_USE in page.locator('#daSMsg').inner_text()
+    no_post(page)
+
+
+def test_c16_length_message_only_when_over_the_real_limit(open_page):
+    """Item b: a server rejection of a field within its limit never shows a length line; one over its limit names that
+    field and its own limit."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    stub(page, 'docAnswers', {'ok': False, 'error': 'bad answers', 'field': 'software'})
+    page.fill('#das-software', 'Dentrix, Eaglesoft, CEREC')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
+    err = page.locator('#das-software-e').inner_text()
+    assert 'characters' not in err and 'Please' in err, err
+    assert page.evaluate('document.activeElement.id') == 'das-software'
+    # over its limit (an answer typed elsewhere and changed here): the line is on school and says 200
+    page.evaluate("v => { S.da.ds.school = v; render(); }", 'y' * 250)
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
+    assert page.locator('section.da .err[id$="-e"]').count() == 1
+    err = page.locator('#das-school-e').inner_text()
+    assert '200 characters' in err, err
     no_post(page)

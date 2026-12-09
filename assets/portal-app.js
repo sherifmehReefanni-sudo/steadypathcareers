@@ -2167,6 +2167,9 @@ var DA_TITLE = 'A few answers for your documents';
 function daAsk(n) { return 'To tailor your resume and cover letter, Steady Path Careers needs ' + (n === 1 ? 'one more answer' : 'a few more answers') + '.'; }
 var DA_OVER_LINE = 'Steady Path Careers set this answer for your documents. Your change is saved, and we will review it.';
 var DA_YES_TOAST = 'Saved. A few answers are needed for your documents.';
+var DA_SAVED_USE = 'Saved. Steady Path Careers will use these for your next documents.';
+var DA_SAVED_REVIEW = 'Saved. Steady Path Careers will review this before it is used.';
+var DA_NOT_ASKED = 'One answer could not be saved. Open Search settings to review it.';
 /* dq: what was typed in the sheet. It lives in memory only (never localStorage, the address or the service worker cache), stays
    when the sheet is closed without saving, and is cleared only by a successful save or by leaving the signed-in portal (r44Wipe).
    from: 'yes' when a saved Yes opened the sheet, 'home' when Answer now did. ov: keys the last save said Steady Path Careers set by hand. */
@@ -2248,6 +2251,7 @@ function daField(f, w, val) {
   if (f.opts) h += '<select' + attrs + '><option value="">' + (w === 'q' ? 'Choose one' : 'Not answered') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o) + '"' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
   else h += (f.line ? '<input type="text" autocomplete="off" maxlength="' + f.max + '"' + attrs + ' value="' + esc(val) + '">' : '<textarea rows="3" maxlength="' + f.max + '"' + attrs + '>' + esc(val) + '</textarea>') +
     '<p class="fp-count' + (over ? ' over' : '') + '" id="' + id + '-n">' + esc(daCount(val, f.max)) + '</p>';
+  /* the overridden line lasts until the next visit only: the backend's me call does not send overridden */
   return h + (ov ? '<p class="fp-hint da-ov" id="' + id + '-o">' + esc(DA_OVER_LINE) + '</p>' : '') + (fe ? '<p class="err" role="alert" id="' + id + '-e">' + esc(fe) + '</p>' : '');
 }
 function daErrHtml(w) { var e = S.da.err; return e && e.w === w ? '<p class="err" role="alert" tabindex="-1" id="da' + w + 'Err">' + esc(e.msg) + (e.re ? reauthBtn() : '') + '</p>' : ''; }
@@ -2284,14 +2288,17 @@ function daCard() {
 /* ---- saving (action docAnswers) ---- */
 function daBadMsg(f, v) {
   if (!daClean(v)) return f.opts ? 'Please choose an answer here before saving.' : 'Please fill this in before saving.';
-  return f.opts ? 'Please choose one of the options.' : 'Please check this answer. It can be up to ' + f.max + ' characters.';
+  /* a length line only when the text really is over this field's own limit (counted on the cleaned text, as daCheck does) */
+  return f.opts ? 'Please choose one of the options.' : daClean(v).length > f.max ? 'Please check this answer. It can be up to ' + f.max + ' characters.' : 'Please check this answer and save again.';
 }
-function daFail(w, e, field) {
-  /* bad answers names a field: that field shows (the sheet adds it when it was not asked) with what to do, and gets the focus */
+function daFail(w, e, field, sent) {
+  /* bad answers names a field: that field shows what to do, with the text that was sent, and gets the focus. A field the
+     sheet did not ask for is not added: one line points to Search settings, where every answer is. */
   if (e === 'bad answers' && field && DA_BY.hasOwnProperty(field)) {
-    if (w === 'q' && S.da.keys.indexOf(field) < 0) S.da.keys = DA_FIELDS.filter(function (f) { return f.k === field || S.da.keys.indexOf(f.k) >= 0; }).map(function (f) { return f.k; });
+    if (w === 'q' && S.da.keys.indexOf(field) < 0) { S.da.err = { w: w, msg: DA_NOT_ASKED }; S.focusTo = '#daqErr'; return; }
     var D = w === 'q' ? S.da.dq : S.da.ds, A = daAns() || {};
-    S.da.ferr = { w: w, k: field, msg: daBadMsg(DA_BY[field], D[field] != null ? D[field] : A[field]) }; S.focusTo = '#da' + w + '-' + field; return;
+    var v = sent && sent.hasOwnProperty(field) ? sent[field] : D[field] != null ? D[field] : A[field];
+    S.da.ferr = { w: w, k: field, msg: daBadMsg(DA_BY[field], v) }; S.focusTo = '#da' + w + '-' + field; return;
   }
   S.da.err = { w: w, re: e === 'expired', msg: e === 'expired' ? 'Your sign-in has expired. Nothing was saved.' : e === 'limit' ? 'That is a lot of saves in one hour. Please try again a little later.' : e === 'network' ? 'That didn\'t save. Please check your connection and try again.' : e === 'bad answers' ? 'One answer was not accepted. Please check your answers and save again.' : 'Not saved. Please try again in a minute.' };
   S.focusTo = '#da' + w + 'Err';
@@ -2302,7 +2309,7 @@ function daSave(w) {
   var out = daChanges(keys, q ? S.da.dq : S.da.ds, A, q);
   S.da.err = null; S.da.ferr = null; S.da.msg = '';
   if (!Object.keys(out).length) { S.da.err = { w: w, msg: q ? 'Please answer at least one question, or tap Not now to come back to this later.' : 'Nothing has changed yet.' }; S.focusTo = '#da' + w + 'Err'; render(); return; }
-  var bad = daCheck(out); if (bad) { daFail(w, 'bad answers', bad); render(); return; }
+  var bad = daCheck(out); if (bad) { daFail(w, 'bad answers', bad, out); render(); return; }
   S.da.busy = w; render();
   post({ action: 'docAnswers', t: S.token, answers: out }).then(function (r) {
     S.da.busy = '';
@@ -2314,8 +2321,8 @@ function daSave(w) {
       /* overridden: field keys only; anything that is not one of the fields is ignored and nothing else from it is shown */
       S.da.ov = Array.isArray(r.overridden) ? r.overridden.filter(function (k, i, a) { return typeof k === 'string' && DA_BY.hasOwnProperty(k) && a.indexOf(k) === i; }) : [];
       if (q) { S.da.dq = {}; daClose(true); var left = daNeeds().length; toast(!left ? 'Thank you, your answers are saved.' : left === 1 ? 'Thank you, your answers are saved. One is still needed; Home keeps it for you.' : 'Thank you, your answers are saved. A few are still needed; Home keeps them for you.'); }
-      else { S.da.ds = {}; S.da.msg = 'Saved. Steady Path Careers will use these for your next documents.'; S.focusTo = '#daSMsg'; }
-    } else daFail(w, r && r.error, r && r.field);
+      else { S.da.ds = {}; S.da.msg = Object.keys(out).some(function (k) { return S.da.ov.indexOf(k) >= 0; }) ? DA_SAVED_REVIEW : DA_SAVED_USE; S.focusTo = '#daSMsg'; }
+    } else daFail(w, r && r.error, r && r.field, out);
     render();
   }).catch(function () { S.da.busy = ''; daFail(w, 'network'); render(); });
 }
