@@ -157,7 +157,7 @@ then `SamLive.scan(screenElement)` once after building the screen (cheap and saf
   `data-rows="5"`).
 - Cost, gzip, per live SVG (inline or one fetch): rest 2,358 B, cheer 2,551, wave 2,582, point 2,574, think 2,596,
   check 2,679, hold 2,740, hold-5 2,789 (hold-5 is pending owner approval: not on any page). Five different poses
-  inline on one page: 4,226 B together; fetched: 13,043 B. Shared CSS and script: 6,091 B (default set). Before the
+  inline on one page: 4,226 B together; fetched: 13,043 B. Shared CSS and script: 6,130 B (default set; the expressive set would be 6,173 B). Before the
   review round one Sam cost 4.6 KB (the still and the live file both downloaded).
 - When the site uses these files, add them to `sw.js` with a new version and bump `?v=`.
 - The owner's preview of every pose and move: open `_tools/sam/demo.html` in a browser (it is not served by the site).
