@@ -432,3 +432,11 @@ def test_old_draft_with_a_comma_in_the_town_opens_on_the_location_screen(open_pa
     assert screen_id(page) == 'where'
     assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == ('Hamilton, Mercer County', 'NJ', '08690')
     assert 'Please type just the town or city name.' in visible_text(page)
+
+
+def test_welcome_says_setup_within_2_business_days(open_page):
+    """owner decision Dec 9, 2026: setup is promised within 2 business days (the done screen promises no number of days)"""
+    page = start(open_page)
+    text = visible_text(page)
+    assert 'What happens next: we go through your answers within 2 business days and email you. Matches show up in your portal.' in text
+    assert '1 business day' not in text
