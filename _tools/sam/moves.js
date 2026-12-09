@@ -17,6 +17,16 @@ function about(pivot, centre, r) {
   return { r, x: +(vx * Math.cos(a) - vy * Math.sin(a) - vx).toFixed(2), y: +(vx * Math.sin(a) + vy * Math.cos(a) - vy).toFixed(2) };
 }
 const SHOULDER_R = [192, 190];
+/* ticks k = 1..n draw on one after another: tick k starts at 0.1 s + 0.2 s per earlier tick and draws in 0.3 s (of a
+   1.2 s move); ticks beyond data-ticks are hidden, so a 2-row board draws 2 and a 5-row board up to 5 */
+function TICKS(n) {
+  const t = {}, f = (ms) => +(ms / 1200).toFixed(4);
+  for (let k = 1; k <= n; k++) {
+    const a = 100 + (k - 1) * 200;
+    t['tick' + k] = [[0, { d: 1, o: 0 }], [f(a), { d: 1, o: 0 }], [f(a + 10), { d: 1 }], [f(a + 300), { d: 0 }], [1, { d: 0 }]];
+  }
+  return t;
+}
 
 const MOVES = {
   wave: { dur: 1300, for: 'wave', tracks: {
@@ -40,11 +50,9 @@ const MOVES = {
     shadow: [[0, {}], [0.2, { sx: 0.9 }], [0.4, {}], [0.6, { sx: 0.94 }], [0.8, {}], [1, {}]],
     armL: [[0, {}], [0.2, { r: 7 }], [0.4, {}], [0.6, { r: 5 }], [0.8, {}], [1, {}]],
     armR: [[0, {}], [0.2, { r: -7 }], [0.4, {}], [0.6, { r: -5 }], [0.8, {}], [1, {}]] } },
-  tick: { dur: 1200, for: 'hold', tracks: {
-    tick1: [[0, { d: 1, o: 0 }], [0.12, { d: 1, o: 0 }], [0.13, { d: 1 }], [0.45, { d: 0 }], [1, { d: 0 }]],
-    tick2: [[0, { d: 1, o: 0 }], [0.49, { d: 1, o: 0 }], [0.5, { d: 1 }], [0.82, { d: 0 }], [1, { d: 0 }]],
+  tick: { dur: 1200, for: 'hold', tracks: Object.assign(TICKS(5), {
     armR: [[0, {}], [0.1, { r: -2 }], [0.9, { r: -2 }], [1, {}]],
-    head: [[0, {}], [0.3, { r: 2 }], [0.9, { r: 2 }], [1, {}]] } },
+    head: [[0, {}], [0.3, { r: 2 }], [0.9, { r: 2 }], [1, {}]] }) },
   scout: { dur: 1600, for: 'check', tracks: {
     head: [[0, {}], [0.3, { r: -5 }], [0.7, { r: 5 }], [1, {}]],
     bino: [[0, {}], [0.3, { r: -5 }], [0.7, { r: 5 }], [1, {}]],
@@ -60,7 +68,7 @@ const MOVES = {
 
 /* the idle blinks after a move: one blink per cycle near its end (0.07 s closing, 0.11 s opening, as in the
    Nov 15 animation layer), at most 3 cycles */
-const BLINKS = { cycle: 1800, max: 3, default: 2, track: [[0, { sy: 0 }], [0.82, { sy: 0 }], [0.86, { sy: 1 }], [0.92, { sy: 0 }], [1, { sy: 0 }]] };
+const BLINKS = { cycle: 1800, max: 3, default: 1, track: [[0, { sy: 0 }], [0.82, { sy: 0 }], [0.86, { sy: 1 }], [0.92, { sy: 0 }], [1, { sy: 0 }]] };
 const EASE = 'cubic-bezier(.45,0,.25,1)';
 const MAX_MOVE_MS = 1600;
 

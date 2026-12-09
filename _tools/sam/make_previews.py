@@ -1,6 +1,8 @@
 """Animated previews of each move, for the owner: _tools/sam/previews/<move>.gif (Sam on the pose the move was made for,
 then half a second of the still pose). Frames come from headless Chrome running the real assets/sam-live.css
 and sam-live.js, stepped frame by frame; ffmpeg joins them. The GIF loops so it can be watched; Sam on the site never does.
+Also: hold-rows5-320.png and hold-rows5-104.png, the 5-row checklist variant beside the approved 2-row hold pose, at
+320 px and 104 px wide (new art, pending owner approval).
 Run from the site root after node _tools/sam/build.js:  python3 _tools/sam/make_previews.py
 Needs Python playwright and ffmpeg. Nothing goes to the network."""
 import json
@@ -26,6 +28,14 @@ STEP = '''([move, t]) => { const el = document.querySelector('.sam-live');
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     page = b.new_page(viewport={'width': 200, 'height': 260}, reduced_motion='no-preference')
+    for w in (320, 104):
+        cells = ''.join('<figure style="margin:0 12px;text-align:center;font:12px system-ui"><span class="sam-live" data-pose="hold" style="width:%dpx">%s</span>'
+                        '<figcaption>%s</figcaption></figure>' % (w, open(os.path.join(ROOT, 'img', 'sam', 'live', f)).read(), cap)
+                        for f, cap in (('sam-hold.svg', 'approved, 2 rows'), ('sam-hold-5.svg', '5 rows (new)')))
+        page.set_viewport_size({'width': 2 * w + 80, 'height': int(w * 470 / 320) + 60})
+        page.set_content('<style>body{margin:10px;background:#FBF7EF;display:flex}%s</style>%s' % (css, cells))
+        page.screenshot(path=os.path.join(OUT, 'hold-rows5-%d.png' % w))
+    page.set_viewport_size({'width': 200, 'height': 260})
     for move, d in rig['moves'].items():
         pose = d['for'] if d['for'] in rig['poses'] else 'wave'
         svg = open(os.path.join(ROOT, 'img', 'sam', 'live', 'sam-%s.svg' % pose)).read()

@@ -7,20 +7,23 @@ does not keep its own copy of the timings. Nothing in the app repo was changed i
 
 | File | What it is |
 | --- | --- |
-| `_tools/sam/sam_rig_source.js` | The approved generator (Nov 15, 2026) with a `rig: true` option. With rig off it draws byte for byte what the approved generator draws (`node _tools/sam/test_same_look.js`). |
+| `_tools/sam/sam_rig_source.js` | The one source: the approved generator (Nov 15, 2026) with a `rig: true` option. With rig off it draws byte for byte what the approved generator draws (`node _tools/sam/test/test_same_look.js`). |
 | `_tools/sam/moves.js` | Every move: duration, which groups move, keyframes. The one place timings live. |
 | `_tools/sam/build.js` | Writes everything below. Run `node _tools/sam/build.js` after changing either file above. |
-| `img/sam/live/sam-<pose>.svg` | The seven poses, rigged: wave, point, cheer, hold, think, check, rest. viewBox `0 0 320 470` for all. |
+| `img/sam/live/sam-<pose>.svg` | The seven poses, rigged: wave, point, cheer, hold, think, check, rest, plus `sam-hold-5.svg` (5-row checklist, pending owner approval). viewBox `0 0 320 470` for all. Decorative by default (`aria-hidden`). |
 | `img/sam/live/sam-rig.json` | Group names, pivots per pose, moves, blink timing and easing. This is what the app reads. |
-| `_tools/sam/approved/` | Untouched copies of the approved generator and runner, and the approved rest still (the site ships no rest still). The tests compare against them. Never edit. |
+| `_tools/sam/test/fixtures/` | The approved generator, runner and rest still, frozen as the test oracle (not a source). Never edit. |
 
-At rest, each rigged pose renders like the approved still (headless Chrome, 2x): 0.12 to 0.19% of pixels differ, all
-anti-aliasing along the sleeve edges and the hidden elbow discs (`_tools/site-tests/test_sam_live.py`).
+At rest, each rigged pose renders like the approved still (headless Chrome): at 2x 0.12 to 0.19% of pixels differ, at
+3x 0.06 to 0.11%, at 1x 0.24 to 0.52% (0.65% for a freshly inserted SVG); all anti-aliasing along the sleeve edges and
+the hidden elbow discs (`_tools/site-tests/test_sam_live.py`).
 
 ## The groups
 
 Class names, no ids (several Sams can share a screen). Sides are the viewer's: `armL` is on the viewer's left. Each group
-has `transform-origin="x y"` at its joint, in art units of its own untransformed space.
+has its pivot as `style="transform-origin:Xpx Ypx"` (art units), in its own untransformed space. That is the CSS
+property, supported for SVG wherever CSS transforms are; the newer SVG2 `transform-origin` attribute was not used
+because its Safari and Firefox support could not be checked offline.
 
 ```
 s-shadow                       ground shadow
@@ -35,7 +38,7 @@ s-fig                          everything except the shadow (the hop)
       s-ears, s-face, s-hair, s-eyes (> s-eyeL, s-eyeR), s-lids, s-brows, s-beard, s-nose, s-mouth, s-glasses
     s-bino                     binoculars, check pose only, pivot 160 190 (turns with the head in the scout)
     s-armR > s-foreR > s-handR     shoulder 192 190 > elbow > wrist; the watch and the clipboard ride in s-foreR
-      s-clip > s-tick1, s-tick2    hold pose only; ticks are paths with pathLength 1
+      s-clip > s-ticks > s-tick1, s-tick2 (to s-tick5 in hold-5)    hold pose only; ticks are paths with pathLength 1
 ```
 
 - The left arm is drawn before the torso in every pose except rest, where it is drawn over it (after the head). Keep
@@ -46,7 +49,10 @@ s-fig                          everything except the shadow (the hop)
   so the elbow pivot is the curve's midpoint. A turn of the forearm of up to about 20 degrees looks clean; past that a
   small crease shows on the inside of the bend.
 
-Exact pivots for every pose are in `sam-rig.json` under `poses.<pose>.pivots`.
+Exact pivots for every pose are in `sam-rig.json`: `poses.<pose>.pivots` in each group's own space (what the SVG
+uses), and `poses.<pose>.pivotsFigure` in the figure's 320 x 470 space. They differ only for the head parts listed in
+`inHead` (ears, face, hair, eyes, eyeL, eyeR, lids, brows, beard, nose, mouth, glasses), which sit inside the head's
+`scale(1.3)` about 160 166: figure = 160 + (x - 160) x 1.3, 166 + (y - 166) x 1.3. Use `pivotsFigure` to place layers.
 
 ## The moves
 
@@ -69,7 +75,7 @@ missing field is the still value. Every move starts and ends on the still pose. 
 | think | 1200 | think | two taps of the hand at the chin, brows up, head tilt |
 | settle | 900 | rest | upper body sinks and lifts once, small nod |
 
-After a move: up to `blinks.max` (3) blinks, default `blinks.default` (2), one per `blinks.cycle` (1800 ms), then still.
+After a move: `blinks.default` (1) blink, up to `blinks.max` (3), one per `blinks.cycle` (1800 ms), then still.
 After `blink` and `settle` no blinks follow.
 
 ## In the app (Reanimated 4.7.1 and react-native-svg 15.16.0, both already installed)
@@ -94,21 +100,30 @@ After `blink` and `settle` no blinks follow.
 
 ## The site (for the next round)
 
+Hero or any page built at publish time: put the rigged SVG inside the span (no download, works without JavaScript):
+
 ```html
-<link rel="stylesheet" href="/assets/sam-live.css">
-<span class="sam-live" data-pose="hold" data-move="tick" data-ticks="1" style="width:64px">
-  <img src="/img/sam/sam-hold.svg" alt="" width="64" height="94">
-</span>
-<script src="/assets/sam-live.js" defer></script>
+<span class="sam-live" data-pose="wave" data-move="wave" style="width:150px"><svg class="sam-rig" ...>...</svg></span>
 ```
 
-- On load the span is upgraded to the rigged inline SVG (fetched from `img/sam/live/`, or one already inside the span).
-  Until then, and without JavaScript, the still `<img>` shows.
-- `data-move` plays once when he is at least half in view. `SamLive.play(el, 'cheer')` plays a move when something real
-  happens (it waits if he is off screen or the tab is hidden). `SamLive.stop(el)` returns him to the still pose.
-  `SamLive.scan(root)` upgrades spans added later (the portal renders after load).
-- `data-blinks` (0 to 3, default 2) sets the blinks after a move. `data-ticks` (0, 1 or 2) sets how many ticks the
-  clipboard shows, with or without motion; the clipboard has two rows, so 2 is the most.
-- Out of view: a running move resets and plays when he is back. Hidden tab: paused. Reduced motion: never moves.
+A screen built by script (portal, intake): one download per pose, the still only for visitors without JavaScript:
+
+```html
+<span class="sam-live" data-pose="hold" data-ticks="1" style="width:64px">
+  <noscript><img src="/img/sam/sam-hold.svg" alt="" width="64" height="94"></noscript></span>
+```
+then `SamLive.scan(screenElement)` once after building the screen (cheap and safe to repeat; no MutationObserver).
+
+- Load `/assets/sam-live.css` and `/assets/sam-live.js` (defer). The span holds Sam's 320 x 470 shape while empty, so
+  nothing moves when the SVG arrives. A span holding a sized still `<img>` also works: the SVG takes over its class,
+  style, width and height (no layout shift).
+- Decorative by default (hidden from screen readers, not focusable). `data-label="..."` makes him an image with that name.
+- `data-move` plays once when he is at least half in view. `SamLive.play(el, 'cheer')` plays a move when something
+  real happens: it upgrades the span first if needed, waits while he is off screen or the tab is hidden, and returns
+  false for an unknown move. `SamLive.stop(el)` returns him to the still pose.
+- `data-blinks` (0 to 3, default 1). `data-ticks` is clamped to 0..the rows of that clipboard (2, or 5 with
+  `data-rows="5"`).
+- Cost: one Sam is 2.5 KB gzip (inline or one fetch); five different poses inline on one page 4.0 KB gzip together,
+  fetched 12.0 KB. Before this round one Sam cost 4.6 KB (the still and the live file both downloaded).
 - When the site uses these files, add them to `sw.js` with a new version and bump `?v=`.
 - The owner's preview of every pose and move: open `_tools/sam/demo.html` in a browser (it is not served by the site).

@@ -45,7 +45,9 @@ const POSES = {
 };
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); }
 /* rig helpers: a named group with its pivot; numbers to 2 places */
-const RG = (cls, piv, inner, extra = '') => `<g class="${cls}"${piv ? ` transform-origin="${piv}"` : ''}${extra}>${inner}</g>`;
+/* the pivot is set with the CSS transform-origin property in a style attribute (art units as px), the form every
+   browser with CSS transforms on SVG supports; the SVG2 transform-origin presentation attribute is newer */
+const RG = (cls, piv, inner, extra = '') => `<g class="${cls}"${piv ? ` style="transform-origin:${piv.split(' ').map((v) => v + 'px').join(' ')}"` : ''}${extra}>${inner}</g>`;
 const n2 = (v) => +(+v).toFixed(2), pt = (q) => `${n2(q[0])} ${n2(q[1])}`;
 function arm(p, o, SK, SKD, left = false, rig = null) {
   const [s0, e, h] = p;
@@ -104,10 +106,11 @@ function rigArm(p, o, SK, SKD, left, rig, at, f, ang) {
   rig.out = { shoulder: [s0[0], s0[1]], elbow: [n2(m[0]), n2(m[1])], wrist: at(20).map(n2), hand: [h[0], h[1]] };
   return RG(`s-arm${S}`, `${s0[0]} ${s0[1]}`, up + RG(`s-fore${S}`, pt(m), fo));
 }
-function sam2({ option = 'A', pose = 'wave', size = 320, crop = 'full', skin, sep = true, dark = '', ov = {}, rig = false } = {}) {
+function sam2({ option = 'A', pose = 'wave', size = 320, crop = 'full', skin, sep = true, dark = '', ov = {}, rig = false, rows = 2 } = {}) {
   const SK = skin || ov.skin || OPT[option].skin || C.skin, SKD = shade(SK, 0.86);
   const o0 = Object.assign({}, OPT[option], ov), o = dark === 'lift' ? Object.assign({}, o0, { jacket: '#2E4C78', jacketD: '#24406A' }) : dark === 'rim' ? Object.assign({}, o0, { rim: true }) : o0; P = POSES[pose], cx = 160, vb = crop === 'bust' ? (o0.head ? '70 14 180 180' : '70 30 180 180') : '0 0 320 480', ar = crop === 'bust' ? 1 : 1.5;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg"${rig ? ' class="sam-rig"' : ''} viewBox="${vb}" width="${size}" height="${size * ar}" role="img" aria-label="Sam, the Steady Path character">`;
+  /* rig mode: decorative by default (sam-live.js gives role and name only when the page sets data-label) */
+  let s = `<svg xmlns="http://www.w3.org/2000/svg"${rig ? ' class="sam-rig"' : ''} viewBox="${vb}" width="${size}" height="${size * ar}"${rig ? ' aria-hidden="true" focusable="false"' : ' role="img" aria-label="Sam, the Steady Path character"'}>`;
   /* rig mode: wrap everything drawn since mark i in a named group with its pivot (no-op when rig is off) */
   const W = (i, cls, piv) => { if (rig) s = s.slice(0, i) + RG(cls, piv, s.slice(i)); };
   const RIG = rig ? {} : null;
@@ -304,11 +307,17 @@ function sam2({ option = 'A', pose = 'wave', size = 320, crop = 'full', skin, se
   if (P.item === 'clipSide') {
     /* hand on the outer edge, board toward his body, thumb over the front of that edge */
     const [hx, hy] = P.R[2];
-    /* rig: the two ticks as two paths, each drawn over its own length 1, so they can draw on one by one */
-    const ticks = rig ? [hy - 30, hy - 8].map((y, k) => `<path class="s-tick s-tick${k + 1}" pathLength="1" d="M${hx - 34} ${y} l6 6 10 -12" stroke="#1F7A46" stroke-width="3.4" fill="none" stroke-linecap="round"/>`).join('')
-      : `<path d="M${hx - 34} ${hy - 30} l6 6 10 -12 M${hx - 34} ${hy - 8} l6 6 10 -12" stroke="#1F7A46" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+    /* rig: the ticks as separate paths (pathLength 1) in one group, so each can draw on and be counted. rows 5 (the
+       intake checklist variant, pending owner approval): the same board, five rows evenly spaced, ticks and lines at
+       0.62 of the 2-row size. rows 2 is the approved drawing. */
+    const tk = (x, y, k, sc) => `<path class="s-tick s-tick${k}" pathLength="1" d="M${x} ${y} l${n2(6 * sc)} ${n2(6 * sc)} ${n2(10 * sc)} ${n2(-12 * sc)}" stroke="#1F7A46" stroke-width="${n2(3.4 * (sc < 1 ? 0.8 : 1))}" fill="none" stroke-linecap="round"/>`;
+    const R5 = [0, 1, 2, 3, 4].map((k) => n2(hy - 38 + k * 11.2));
+    const ticks = !rig ? `<path d="M${hx - 34} ${hy - 30} l6 6 10 -12 M${hx - 34} ${hy - 8} l6 6 10 -12" stroke="#1F7A46" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+      : RG('s-ticks', '', rows === 5 ? R5.map((c, k) => tk(hx - 34, n2(c - 0.6), k + 1, 0.62)).join('') : [hy - 30, hy - 8].map((y, k) => tk(hx - 34, y, k + 1, 1)).join(''));
+    const lines = rig && rows === 5 ? `<path d="${R5.map((c) => `M${hx - 14} ${n2(c + 0.6)} h12`).join(' ')}" stroke="${C.navy}" stroke-width="2.4" stroke-linecap="round"/>`
+      : `<path d="M${hx - 14} ${hy - 28} h12 M${hx - 14} ${hy - 6} h12" stroke="${C.navy}" stroke-width="3" stroke-linecap="round"/>`;
     clip = `<g transform="rotate(${P.tilt != null ? P.tilt : -5} ${hx} ${hy})"><rect x="${hx - 44}" y="${hy - 50}" width="50" height="66" rx="6" fill="${C.cream}" stroke="${C.midnight}" stroke-width="3"/><rect x="${hx - 29}" y="${hy - 56}" width="20" height="10" rx="3" fill="${C.goldD}"/>` +
-      ticks + `<path d="M${hx - 14} ${hy - 28} h12 M${hx - 14} ${hy - 6} h12" stroke="${C.navy}" stroke-width="3" stroke-linecap="round"/>` +
+      ticks + lines +
       `<rect x="${hx - 3}" y="${hy - 9}" width="12" height="17" rx="6" fill="${SK}" stroke="${SKD}" stroke-width="1.4"/></g>`;
     if (rig) clip = RG('s-clip', `${hx} ${hy}`, clip);
   }
