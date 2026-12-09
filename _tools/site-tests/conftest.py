@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlparse
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 import server
 
@@ -67,7 +67,7 @@ def _same_site(url, base):
 @pytest.fixture
 def open_page(browser, base_url):
     """open_page(path, width=1280) -> page. The page keeps .blocked (requests stopped) and .errors (JS errors)."""
-    contexts = []
+    contexts, closed = [], []
 
     def _open(path='/', width=1280, height=900, wait=600):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block',
@@ -80,6 +80,15 @@ def open_page(browser, base_url):
             return method in ('GET', 'HEAD') and _same_site(url, base_url) and '/cdn-cgi/rum' not in url
 
         def route(r):
+            try:
+                serve(r)
+            except PlaywrightError:
+                # ignored only for a late request (a lazy image) from a page or context its test has already closed
+                if ctx in closed or page.is_closed():
+                    return
+                raise
+
+        def serve(r):
             req = r.request
             if not allowed(req.method, req.url):
                 page.blocked.append('%s %s' % (req.method, req.url[:120]))
@@ -112,6 +121,7 @@ def open_page(browser, base_url):
     for ctx in contexts:
         for p in ctx.pages:
             errors += ['%s: %s' % (p.url, e) for e in p.errors]
+        closed.append(ctx)  # before close, so a request still in flight is known to belong to a closed test
         ctx.close()
     assert not errors, 'JavaScript errors on the page:\n' + '\n'.join(errors)
 

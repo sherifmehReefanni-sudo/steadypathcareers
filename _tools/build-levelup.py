@@ -27,7 +27,7 @@ old_copy = re.search(r'<div class="phero-copy">.*?</div></div>', header, re.S).g
 new_copy = ('<div class="phero-copy"><p class="kicker">Level Up</p><h1>Qualify for the next job up.</h1>'
             '<p class="sub">Which licenses and certifications the job postings we screen actually ask for, what they cost, '
             'and how to get the training paid for before you spend your own money.</p>'
-            '<div class="cta"><a class="btn gold" data-cta href="#short">Start here</a><a class="btn line" href="/guides/free-career-help/">Free help from NJ and NY</a></div></div></div>')
+            '<div class="cta"><a class="btn gold" data-cta href="#short">Start here</a><a class="btn line" href="/guides/free-career-help/">Free help from NJ and NY</a></div></div>')
 header = header.replace(old_copy, new_copy)
 
 # reuse the template's section illustrations, in order
@@ -58,7 +58,7 @@ S.append(sec(0, '''<p class="meta">By Steady Path Careers. Last checked November
 <p>A license or certification can open doors, but only if employers near you ask for it. So this page starts with what real postings say, then shows what each credential takes and how to get help paying for it.</p>''', 'short'))
 
 S.append(sec(1, '''<h2>What the postings we screen ask for</h2>
-<p>Every day our system reads employer job postings for the roles our clients want. On November 10, 2026, we counted which credentials those postings mention. Here is one example, from a recent search that included insurance jobs. These counts come from that example only:</p>
+<p>Twice a week our search reads employer job postings for the roles our clients want. On November 10, 2026, we counted which credentials those postings mention. Here is one example, from a recent search that included insurance jobs. These counts come from that example only:</p>
 ''' + table(['Credential', 'Postings that mention it'], [
     ['Property &amp; Casualty (P&amp;C) license', '80 of 976 (8%)'],
     ["Bachelor's degree", '70 of 976 (7%)'],

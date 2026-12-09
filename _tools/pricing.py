@@ -3,6 +3,8 @@
 
     python3 _tools/pricing.py            apply: rewrite every page, script and page builder that says a changed phrase
     python3 _tools/pricing.py --check    report problems and exit 1 if there are any (the site check runs the same thing)
+    python3 _tools/pricing.py --merge _tools/pricing.live-draft.json
+                                         copy a draft's phrases into pricing.json (each phrase line in place), then apply
 
 How it works: _tools/pricing.applied.json records each phrase exactly as the pages say it now, and how many times each file
 says it. When pricing.json changes, apply finds each old sentence (also in its &#39;, &#x27; and \\' forms) and writes the new
@@ -29,8 +31,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG, APPLIED = '_tools/pricing.json', '_tools/pricing.applied.json'
 # Files the tool never reads or writes: itself, the checks (they read pricing.json, and copy_test.js holds deliberately wrong
-# lines to prove its own guard), third-party code, and the billing copy snapshot (written by copy_test.js --update).
-SKIP = re.compile(r'^(_tools/pricing\.|_tools/site-tests/|_tools/billing/|assets/vendor/|\.github/)')
+# lines to prove its own guard), third-party code, the billing copy snapshot (written by copy_test.js --update), and the dated
+# promise records (_tools/PROMISES_*.md quote old and new sentences side by side, as a record, never served).
+SKIP = re.compile(r'^(_tools/pricing\.|_tools/PROMISES_|_tools/site-tests/|_tools/billing/|assets/vendor/|\.github/)')
 TEXT = re.compile(r'\.(html|js|json|py|vtt|xml|webmanifest|txt|md|css|toml)$|^_redirects$')
 
 # What counts as stating a trial length or one of our prices. Pay figures on job cards and guides ("$62,000 a year",
@@ -241,7 +244,27 @@ def problems(cfg, applied, files):
     return out
 
 
+def merge(config_text, draft):
+    """pricing.json text with each phrase in draft['phrases'] put in place of the line that holds that phrase now; the rest of
+    the file (values, by-hand items, layout) is left as it is. A draft key that pricing.json does not have is an error."""
+    for k, v in draft.get('phrases', {}).items():
+        rx = re.compile(r'^(\s*"%s": )"(?:[^"\\]|\\.)*"' % re.escape(k), re.M)
+        if len(rx.findall(config_text)) != 1:
+            raise SystemExit('pricing.json has no single phrase line for %s; add the phrase there first' % k)
+        config_text = rx.sub(lambda m: m.group(1) + json.dumps(v, ensure_ascii=False), config_text)
+    json.loads(config_text)
+    return config_text
+
+
 def main(argv):
+    if '--merge' in argv:
+        with open(os.path.join(ROOT, argv[argv.index('--merge') + 1]), encoding='utf-8') as f:
+            draft = json.load(f)
+        with open(os.path.join(ROOT, CONFIG), encoding='utf-8') as f:
+            text = merge(f.read(), draft)
+        with open(os.path.join(ROOT, CONFIG), 'w', encoding='utf-8') as f:
+            f.write(text)
+        print('Merged %d phrase(s) into %s.' % (len(draft.get('phrases', {})), CONFIG))
     cfg, files = load_config(), load_files()
     applied = load_applied()
     if '--check' in argv:
