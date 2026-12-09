@@ -330,11 +330,51 @@
   function remoteOnly() { var s = arr(V.settingsPick); return s.length === 1 && s[0] === 'Remote'; }
   var DESK = ['it', 'finance', 'sales', 'insurance', 'office', 'legal'];
   function settingsOld() { var s = arr(V.settingsPick); return s.indexOf('Open to all') >= 0 ? ['On site', 'Hybrid', 'Remote'] : s.filter(function (x) { return x !== 'Open to all'; }); }
-  function yearly(n) { return V.payUnit === 'Hourly' ? Math.round(n * 2080) : Math.round(n); }
-  function num(v) { var m = String(v == null ? '' : v).replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)(k)?$/i); if (!m) return NaN; return parseFloat(m[1]) * (m[2] ? 1000 : 1); }
-  function payFloorYear() { var n = num(V.payFloor); if (!(n > 0)) return NaN; var y = yearly(n); return y >= 1000 ? y : NaN; }
+  /* Pay as people type it (r1): "65000", "65k", "$65,000", "65000/yr", "30/hr", "$30 an hour", "30 per hour". A unit typed in the
+     box wins over the Yearly/Hourly toggle (and moves the toggle, see the input handler); with none, the toggle decides. */
+  var PAY_UNIT = /(?:\/|\bper\b|\ban?\b|\bevery\b)?\s*(?:hrs?|hours?|hourly|yrs?|years?|yearly|annual(?:ly)?|annum|salary)\b\.?|\/[hy]\b/g;
+  function payParse(v) {
+    var s = String(v == null ? '' : v).toLowerCase().replace(/\s+/g, ' ').trim(); if (!s) return null;
+    var unit = /\b(?:hrs?|hours?|hourly)\b|\/h\b/.test(s) ? 'Hourly' : /\b(?:yrs?|years?|yearly|annual(?:ly)?|annum|salary)\b|\/y\b/.test(s) ? 'Yearly' : '';
+    var m = s.replace(PAY_UNIT, ' ').replace(/\b(?:usd|dollars?)\b/g, '').replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)(k)?$/);
+    return m ? { n: parseFloat(m[1]) * (m[2] ? 1000 : 1), unit: unit } : null;
+  }
+  function payOf(v) { var p = payParse(v); if (!p || !(p.n > 0)) return null; var u = p.unit || (V.payUnit === 'Hourly' ? 'Hourly' : 'Yearly'); return { n: p.n, unit: u, y: Math.round(u === 'Hourly' ? p.n * 2080 : p.n) }; }
+  function payFloorYear() { var p = payOf(V.payFloor); return p && p.y >= 1000 ? p.y : NaN; }
+  function payTargetYear() { var p = payOf(V.payTarget); return p ? p.y : NaN; }
   function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function money2(n) { return '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function paySaid(p) { return p.unit === 'Hourly' ? money2(p.n) + ' an hour (about ' + money(p.y) + ' a year full-time)' : money(p.n) + ' a year'; }
+  function payLine() { var f = payOf(V.payFloor), t = payOf(V.payTarget); return f && f.y >= 1000 ? 'Understood: ' + paySaid(f) + (t ? '. Aiming for ' + paySaid(t) : '') + '.' : ''; }
+
+  /* Where they live (r1). Kept in the one `city` answer the backend already reads ("Town, ST" or "Town, ST 12345": app.intake
+     takes the state from the first word after the comma), so drafts and finish-later links need no new key. The screen shows it
+     as town, state and ZIP; a typed "Town, ST", "Town ST", "Town, State" or a ZIP is split into those. A ZIP alone fills in its state. */
+  var STATES = [['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'], ['CO', 'Colorado'], ['CT', 'Connecticut'], ['DE', 'Delaware'], ['DC', 'District of Columbia'], ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'], ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'], ['IA', 'Iowa'], ['KS', 'Kansas'], ['KY', 'Kentucky'], ['LA', 'Louisiana'], ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MI', 'Michigan'], ['MN', 'Minnesota'], ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'], ['NE', 'Nebraska'], ['NV', 'Nevada'], ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'], ['NY', 'New York'], ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'], ['OK', 'Oklahoma'], ['OR', 'Oregon'], ['PA', 'Pennsylvania'], ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'], ['TN', 'Tennessee'], ['TX', 'Texas'], ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'], ['WA', 'Washington'], ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming']];
+  var ST_BY = {}; STATES.forEach(function (s) { ST_BY[s[0]] = s[0]; ST_BY[s[1].toLowerCase()] = s[0]; });
+  var ST_LONG = STATES.slice().sort(function (a, b) { return b[1].length - a[1].length; });
+  /* first three ZIP digits -> state (USPS ranges; gaps are left unmapped, so the person picks the state) */
+  var ZIP3 = [[5, 5, 'NY'], [10, 27, 'MA'], [28, 29, 'RI'], [30, 38, 'NH'], [39, 49, 'ME'], [50, 54, 'VT'], [55, 55, 'MA'], [56, 59, 'VT'], [60, 69, 'CT'], [70, 89, 'NJ'], [100, 149, 'NY'], [150, 196, 'PA'], [197, 199, 'DE'], [200, 200, 'DC'], [201, 201, 'VA'], [202, 205, 'DC'], [206, 219, 'MD'], [220, 246, 'VA'], [247, 268, 'WV'], [270, 289, 'NC'], [290, 299, 'SC'], [300, 319, 'GA'], [320, 349, 'FL'], [350, 369, 'AL'], [370, 385, 'TN'], [386, 397, 'MS'], [398, 399, 'GA'], [400, 427, 'KY'], [430, 459, 'OH'], [460, 479, 'IN'], [480, 499, 'MI'], [500, 528, 'IA'], [530, 549, 'WI'], [550, 567, 'MN'], [569, 569, 'DC'], [570, 577, 'SD'], [580, 588, 'ND'], [590, 599, 'MT'], [600, 629, 'IL'], [630, 658, 'MO'], [660, 679, 'KS'], [680, 693, 'NE'], [700, 714, 'LA'], [716, 729, 'AR'], [733, 733, 'TX'], [730, 749, 'OK'], [750, 799, 'TX'], [800, 816, 'CO'], [820, 831, 'WY'], [832, 838, 'ID'], [840, 847, 'UT'], [850, 865, 'AZ'], [885, 885, 'TX'], [870, 884, 'NM'], [889, 898, 'NV'], [900, 961, 'CA'], [967, 968, 'HI'], [970, 979, 'OR'], [980, 994, 'WA'], [995, 999, 'AK']];
+  function zipState(z) { if (!/^\d{5}$/.test(z)) return ''; var n = +z.slice(0, 3); for (var i = 0; i < ZIP3.length; i++) if (n >= ZIP3[i][0] && n <= ZIP3[i][1]) return ZIP3[i][2]; return ''; }
+  function stCode(x) { x = String(x || '').replace(/\./g, '').replace(/\s+/g, ' ').trim(); return x ? (/^[A-Za-z]{2}$/.test(x) ? ST_BY[x.toUpperCase()] || '' : ST_BY[x.toLowerCase()] || '') : ''; }
+  function parseLoc(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), o = { t: '', s: '', z: '' }, m;
+    if ((m = s.match(/(?:^|[\s,])(\d{5})(?:-\d{4})?$/))) { o.z = m[1]; s = s.slice(0, m.index).replace(/[\s,]+$/, ''); }
+    var ci = s.indexOf(',');
+    if (ci >= 0) { o.t = s.slice(0, ci).trim(); var rest = s.slice(ci + 1).trim(); o.s = stCode(rest) || stCode(rest.split(/[\s,]+/)[0]); return o; }
+    var low = s.toLowerCase();
+    for (var i = 0; i < ST_LONG.length; i++) { var n = ' ' + ST_LONG[i][1].toLowerCase(); if (low.length > n.length && low.slice(-n.length) === n) { o.t = s.slice(0, -n.length).trim(); o.s = ST_LONG[i][0]; return o; } }
+    if ((m = s.match(/^(.*\S)\s+([A-Za-z]{2})\.?$/)) && stCode(m[2])) { o.t = m[1]; o.s = stCode(m[2]); return o; }
+    if (/^[A-Z]{2}$/.test(s) && stCode(s)) o.s = s; else o.t = s;
+    return o;
+  }
+  /* loc: what the location fields show now (t as typed, s picked, z as typed); read from D.city again whenever D.city changed elsewhere */
+  var loc = null, locSrc = null;
+  function locRaw() { if (!loc || locSrc !== D.city) { loc = parseLoc(D.city); if (!loc.s) loc.s = zipState(loc.z); locSrc = D.city; } return loc; }
+  function locNow() { var r = locRaw(), p = parseLoc(r.t), z = p.z || String(r.z || '').trim(); return { t: p.t, s: p.s || r.s || zipState(z), z: z }; }
+  function locStr() { var l = locNow(), z = /^\d{5}$/.test(l.z) ? l.z : '', sz = (l.s + ' ' + z).trim(); return l.t ? l.t + (sz ? ', ' + sz : '') : z ? z + (l.s ? ', ' + l.s : '') : ''; }
+  function locMissing() { var l = locNow(), m = []; if (!l.t && !/^\d{5}$/.test(l.z)) m.push('city'); else if (!l.s) m.push('locState'); if (l.z && !/^\d{5}(?:-\d{4})?$/.test(l.z)) m.push('locZip'); return m; }
+  function locSet(k, v) { var r = locRaw(); r[k] = v; D.city = locStr(); locSrc = D.city; }
   /* answers for one field's module (finding 3: each field keeps its own set, so a field you left never leaks into the payload) */
   function modOf(k) { k = k || V.field || '_'; if (!plain(V.mod[k])) V.mod[k] = {}; return V.mod[k]; }
   /* every skill offered for the main field plus the also-open fields (no cap, so adding a field never cuts one) */
@@ -410,18 +450,22 @@
       '<p class="i2-note i2-saves">Your answers save on this phone or computer as you go. Until you tap Send or ask for a finish-later link, the only things this form sends to Steady Path are which screen you are on and the kind of work you pick, with a random ID and no name. Visits to this page are counted as our Privacy page describes.</p>' + resume +
       (PREVIEW ? '<p class="i2-warn"><b>Preview.</b> This version sends nothing. At the end you will see exactly what it would send.</p>' : '');
   }, next: "Let's go", after: '<p class="i2-talk">Want to talk to a person first? Call or text <a href="tel:+17327590008">(732) 759-0008</a>.</p>' });
-  add({ id: 'referred', stop: 0, html: function () { return h('Did someone send you our way?', 'Optional. It helps us thank them.') + inp('referred', 'Their name', 'text', { ph: 'First and last name', ac: 'off' }); }, skip: 1 });
+  add({ id: 'referred', stop: 0, html: function () { return h('Did someone send you our way?', 'Optional. It helps us thank them.') + inp('referred', 'Their name', 'text', { ac: 'off', cap: 'words' }); }, skip: 1 });
 
   add({ id: 'contact', stop: 1, need: ['name', 'email', 'phone'], html: function () {
     /* r46: the phone stays required, because the live API (v1.45 writeIntake_) refuses a submission without one */
     return h('Where should we send your matches?', 'Your email is how you sign in. We call or text only about your search. We never sell your details. Nothing goes to an employer unless you send it yourself.') +
-      inp('name', 'First and last name, as it should appear on your resume', 'text', { ac: 'name', req: 1 }) +
+      inp('name', 'First and last name, as it should appear on your resume', 'text', { ac: 'name', req: 1, cap: 'words' }) +
       inp('email', 'Email you check daily', 'email', { ac: 'email', req: 1, im: 'email' }) +
-      inp('phone', 'Phone', 'tel', { ac: 'tel', req: 1, im: 'tel', ph: '732-555-0123', help: 'Why we ask: so a person can reach you if a question about your search needs a quick answer.' });
+      inp('phone', 'Phone', 'tel', { ac: 'tel', req: 1, im: 'tel', help: 'Why we ask: so a person can reach you if a question about your search needs a quick answer.' });
   } });
   add({ id: 'reach', stop: 1, need: ['contactBy'], html: function () { return h('Best way to reach you?', '') + chips('contactBy', '', O.contactBy, { one: 1 }) + chips('times', 'Best times (optional)', O.times, {}); } });
-  add({ id: 'where', stop: 1, need: ['city'], html: function () {
-    return h('Where do you live?', 'City, state and ZIP. We measure commutes from here.') + inp('city', 'Home city, state, ZIP', 'text', { req: 1, ph: 'Maplewood, NJ 07040', ac: 'address-level2' }) +
+  add({ id: 'where', stop: 1, need: ['city', 'locState', 'locZip'], html: function () {
+    var l = locRaw();
+    return h('Where do you live?', 'Your town and state, or your ZIP. We search for jobs near here.') +
+      '<div class="i2-loc"><div class="q i2-loct" id="q_f_city"><label class="lab" for="f_city">Town or city</label><input id="f_city" data-loc="t" type="text" autocomplete="address-level2" autocapitalize="words" spellcheck="false" value="' + esc(l.t) + '"></div>' +
+      '<div class="q" id="q_f_locState"><label class="lab" for="f_locState">State</label><select id="f_locState" data-loc="s" autocomplete="address-level1"><option value="">Pick one</option>' + STATES.map(function (s) { return '<option value="' + s[0] + '"' + (l.s === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="q" id="q_f_locZip"><label class="lab" for="f_locZip">ZIP</label><input id="f_locZip" data-loc="z" type="text" inputmode="numeric" autocomplete="postal-code" autocapitalize="off" maxlength="10" value="' + esc(l.z) + '"></div></div>' +
       chips('relocating', 'Moving to New Jersey or New York?', O.relocating, { one: 1 }) + (/^Yes/.test(D.relocating || '') ? inp('moveWhen', 'When, and to what town or area?', 'text', { ph: 'March 2027, Jersey City or Hoboken' }) : '');
   } });
   add({ id: 'resume', stop: 1, html: function () {
@@ -444,23 +488,23 @@
         '<p class="i2-reading" role="status"><span class="i2-dots" aria-hidden="true"><i></i><i></i><i></i></span>Still reading your resume…</p>' :
       lostResume() ? h('Check your work details', 'Your answers are saved, but your resume file did not carry over when this page was reloaded or reopened. Tap Back to attach it again, or keep going. Before you send, we will ask you to attach it again or to send without it.') :
       h('Here is what we found', p.title || p.employer || D.jobNowTitle ? 'Check each one. Change anything we got wrong.' : 'We could not read much from that file. Please fill these in.');
-    return lead + '<div class="i2-two">' + inp('jobNowTitle', 'Current or most recent job title', 'text', { ph: 'Business Operations Analyst' }) + inp('jobNowEmployer', 'Employer', 'text', { ph: 'AT&T' }) + '</div>' +
+    return lead + '<div class="i2-two">' + inp('jobNowTitle', 'Current or most recent job title', 'text', { ac: 'organization-title', cap: 'words' }) + inp('jobNowEmployer', 'Employer', 'text', { ac: 'organization', cap: 'words' }) + '</div>' +
       chips('stillThere', 'Still in that job?', O.yesno, { one: 1 }) + (D.stillThere === 'No' ? inp('endedOn', 'Month and year it ended', 'text', { ph: 'September 2026' }) : '') +
-      inp('years', 'Years of work experience', 'text', { im: 'numeric', ph: '8' }) +
+      inp('years', 'Years of work experience', 'text', { im: 'numeric', ac: 'off' }) +
       inp('licenses', 'Licenses and certifications: exact name, state, active or expired', 'area', { help: 'Only ones you hold, written exactly as issued.' }) +
       (V.noResume ? inp('history', 'Your work history: employer, title, dates, what you did', 'area', { ph: 'Comfort Dental, General Dentist, Nov 2024 to Mar 2025…' }) : '');
   } });
-  add({ id: 'edu', stop: 1, need: ['education'], html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', 'Your highest education', O.education, { one: 1, req: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text'); } });
+  add({ id: 'edu', stop: 1, need: ['education'], html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', 'Your highest education', O.education, { one: 1, req: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text', { cap: 'words' }); } });
   add({ id: 'linkedin', stop: 1, html: function () {
-    return h('Your LinkedIn', 'Optional. Recruiters check it, so it should match your resume.') + inp('linkedin', 'LinkedIn profile link', 'url', { ph: 'https://www.linkedin.com/in/…', im: 'url' }) +
+    return h('Your LinkedIn', 'Optional. Recruiters check it, so it should match your resume.') + inp('linkedin', 'LinkedIn profile link', 'url', { ph: 'https://www.linkedin.com/in/…', im: 'url', ac: 'url' }) +
       toggle('linkedinMakeover', 'I am interested in a LinkedIn makeover too', 'Just tells us you are interested. Nothing is added or charged.');
   } });
   add({ id: 'situation', stop: 1, auto: 1, need: ['v2.situation'], html: function () { return h('Which fits you best right now?', 'No judgment. It helps us pitch you the right way.') + cards('v2.situation', O.situation); } });
-  add({ id: 'urgency', stop: 1, need: ['start'], html: function () {
+  add({ id: 'urgency', stop: 1, html: function () {
     var set0 = O.urgency.indexOf(V.urgency) >= 0, u = set0 ? O.urgency.indexOf(V.urgency) : 1;
-    return h('How soon do you need something?', 'Slide to the spot that fits. Optional.') +
+    return h('How soon do you need something?', 'Both questions are optional.') +
       '<div class="q"><label class="lab" for="i2urg">' + esc(set0 ? O.urgency[u] : 'Slide to choose') + '</label><input type="range" id="i2urg" min="0" max="3" step="1" value="' + u + '" data-range="urgency" aria-valuetext="' + esc(set0 ? O.urgency[u] : 'Not chosen') + '"><div class="i2-ends"><span>As soon as possible</span><span>Taking my time</span></div></div>' +
-      chips('start', 'Earliest start date', O.start, { one: 1, req: 1 });
+      chips('start', 'Earliest start date (optional)', O.start, { one: 1 });
   } });
   add({ id: 'auth', stop: 1, need: ['workAuth', 'sponsorship'], html: function () {
     return h('Two questions employers always ask', 'Your answers help us pick jobs that fit.') + chips('workAuth', 'Are you legally authorized to work in the United States?', O.workAuth, { one: 1, req: 1 }) +
@@ -501,15 +545,15 @@
   } });
   add({ id: 'software', stop: 2, html: function () { return h('Software you have really used', 'Not just seen. These go on your resume only if you pick them.') + chips('v2.software', '', O.software, {}) + inp('softwareOther', 'Other software (optional)', 'text'); } });
 
-  add({ id: 'pay', stop: 3, need: ['payFloor'], html: function () {
-    var hr = V.payUnit === 'Hourly', fy = payFloorYear(), ty = (function () { var n = num(V.payTarget); return n > 0 ? yearly(n) : NaN; })();
+  add({ id: 'pay', stop: 3, need: ['v2.payFloor'], html: function () {
+    var hr = V.payUnit === 'Hourly';
     return h('Pay', 'We skip jobs whose posted pay tops out below your floor. If a job doesn\'t post pay, we don\'t send it.') +
       '<div class="i2-seg" role="radiogroup" aria-label="Pay type">' + ['Yearly', 'Hourly'].map(function (u) { var on = (V.payUnit || 'Yearly') === u; return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-unit="' + u + '">' + u + '</button>'; }).join('') + '</div>' +
-      '<div class="i2-two">' + inp('v2.payFloor', hr ? 'Lowest hourly pay you would accept' : 'Lowest yearly pay you would accept', 'text', { req: 1, im: 'decimal', ph: hr ? '28' : '65000', help: hr ? 'Dollars per hour.' : 'Like 65000 or 65k.' }) +
-        inp('v2.payTarget', hr ? 'Hourly pay you are aiming for' : 'Pay you are aiming for', 'text', { im: 'decimal', ph: hr ? '34' : '80000' }) + '</div>' +
-      (hr && fy ? '<p class="i2-note">That is about ' + money(fy) + ' a year full-time' + (ty ? ', aiming for about ' + money(ty) : '') + '.</p>' : '') +
+      '<div class="i2-two">' + inp('v2.payFloor', hr ? 'Lowest hourly pay you would accept' : 'Lowest yearly pay you would accept', 'text', { req: 1, im: 'text', ac: 'off', cap: 'off', help: hr ? 'Like 28 or 28/hr.' : 'Like 65000, 65k or 30/hr.' }) +
+        inp('v2.payTarget', hr ? 'Hourly pay you are aiming for' : 'Pay you are aiming for', 'text', { im: 'text', ac: 'off', cap: 'off' }) + '</div>' +
+      '<p class="i2-note" id="i2payok" aria-live="polite">' + esc(payLine()) + '</p>' +
       '<p class="i2-why"><b>Why we ask:</b> We use this to filter jobs, never to share. Employers do not see it.</p>' +
-      inp('v2.currentPay', 'Current or last pay (optional, for negotiation prep)', 'text', { ph: hr ? '25 an hour' : '72000' });
+      inp('v2.currentPay', 'Current or last pay (optional, for negotiation prep)', 'text', { im: 'text', ac: 'off', cap: 'off' });
   } });
   add({ id: 'setting', stop: 3, need: ['v2.settingsPick'], html: function () {
     return h('Where do you want to work?', 'Pick any that work for you.') + cards('v2.settingsPick', O.settings, { many: 1 }) +
@@ -593,7 +637,7 @@
       '<label class="i2-agree" id="a_agreeTrue"><input type="checkbox" data-b="agreeTrue"' + (D.agreeTrue ? ' checked' : '') + '>Everything I entered is true. I understand nothing goes on a document unless I said it is true, and that I approve every document before it is used.</label>' +
       '<label class="i2-agree" id="a_agreeTrial"><input type="checkbox" data-b="agreeTrial"' + (D.agreeTrial ? ' checked' : '') + '><span>I understand the pilot is free, that I submit all applications myself, and that no job, interview or pay is promised. I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>' +
       '<label class="i2-agree"><input type="checkbox" data-b2="textOk"' + (V.textOk ? ' checked' : '') + '><span>Optional: you may text me about my search at the number I gave. Message and data rates may apply. Reply STOP anytime.</span></label>' +
-      inp('signature', 'Type your name as a signature', 'text', { req: 1, ac: 'off' }) +
+      inp('signature', 'Type your name as a signature', 'text', { req: 1, ac: 'off', cap: 'words' }) +
       '<div class="hp" aria-hidden="true"><label>Website<input tabindex="-1" autocomplete="off" data-k="website"></label></div>';
   }, next: function () { return PREVIEW ? 'See what would be sent' : (busy ? 'Sending…' : 'Send my intake'); } });
 
@@ -611,8 +655,6 @@
     if (ORDER.length !== S.length || ORDER.some(function (o) { return !by[o[0]]; })) return; /* a screen was added or renamed without updating ORDER: keep the old order whole */
     S = ORDER.map(function (o) { by[o[0]].stop = o[1]; return by[o[0]]; });
   })();
-  /* screens that may still appear later, depending on answers not given yet: they count toward "Question N of M" until passed */
-  ['commute', 'confirm', 'rank'].forEach(function (id) { for (var i = 0; i < S.length; i++) if (S[i].id === id) S[i].maybe = 1; });
   /* A saved place (_at) is always written as the screen's index in the OLD order (OLD_IDS), and read back by screen id. So a
      draft saved by this form opens on the same screen in a page still running the older script (a cached copy during an
      update), and a draft saved by the older script opens on the same screen here; the same holds for finish-later links,
@@ -627,12 +669,6 @@
     return 0;
   }
   function curToAt(i) { var k = S[i] ? OLD_IDS.indexOf(S[i].id) : -1; return k < 0 ? 0 : k; }
-  /* "Question N of M": M is every screen this person will see given the answers so far, plus the ones that may still appear. */
-  function counter() {
-    var n = 0, m = 0;
-    for (var i = 1; i < S.length; i++) { var v = visible(i); if (v || (i > cur && S[i].maybe)) m++; if (v && i <= cur) n++; }
-    return { n: n, m: m };
-  }
   cur = atToCur(D._at);
 
   /* ---------------- small builders ---------------- */
@@ -649,7 +685,7 @@
     var ds = [o.help ? id + '_h' : '', o.max ? id + '_n' : ''].filter(String).join(' '), desc = ds ? ' aria-describedby="' + ds + '"' : '';
     var lim = o.max ? ' maxlength="' + o.max + '" data-max="' + o.max + '"' : '';
     var field = type === 'area' ? '<textarea id="' + id + '" data-k="' + k + '"' + desc + lim + (o.req ? ' aria-required="true"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>' + esc(v) + '</textarea>'
-      : '<input id="' + id + '" data-k="' + k + '" type="' + type + '"' + desc + (o.req ? ' aria-required="true"' : '') + (o.im ? ' inputmode="' + o.im + '"' : '') + (o.ac ? ' autocomplete="' + o.ac + '"' : '') + ' value="' + esc(v) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
+      : '<input id="' + id + '" data-k="' + k + '" type="' + type + '"' + desc + (o.req ? ' aria-required="true"' : '') + (o.im ? ' inputmode="' + o.im + '"' : '') + (o.ac ? ' autocomplete="' + o.ac + '"' : '') + ' autocapitalize="' + (o.cap || (type === 'text' ? 'sentences' : 'off')) + '"' + (type !== 'text' || o.cap === 'words' || o.cap === 'off' ? ' spellcheck="false"' : '') + ' value="' + esc(v) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
     var mic = o.voice && SR ? '<button type="button" class="i2-mic" data-mic="' + k + '" aria-label="Speak instead of typing">' + MIC + '<span>Speak</span></button>' : '';
     return '<div class="q" id="q_' + id + '">' + lab + help + field + cnt + mic + '</div>';
   }
@@ -676,18 +712,14 @@
   var MIC = '<svg viewBox="0 0 24 24" class="ic sm" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
   /* ---------------- profile strength ---------------- */
+  /* r1: no longer shown to the client (it counted optional extras, so a complete intake read as 40%). Still sent as
+     v2.profileStrength, which app.intake stores, so the operator keeps the same number. */
   function strength() {
-    var checks = [
-      [!!file || !!String(D.history || '').trim(), 'Add your resume or work history'], [!!String(D.linkedin || '').trim(), 'Add your LinkedIn link'],
-      [titleList().length >= 2, 'Pick at least 2 job titles'], [skillsPicked().length > 0, 'Mark your skills'],
-      [!!String(V.proudestWin || '').trim(), 'Add a proudest win'], [!!String(D.numbers || '').trim(), 'Add a few numbers from your work'],
-      [arr(V.strengths).length >= 3, 'Pick 3 or more strengths'], [arr(V.rank).length > 0, 'Rank what matters most'],
-      [!!String(D.licenses || '').trim() || D.education, 'Add your education or licenses'], [DEAL.every(function (c) { return V.deal[c.k]; }), 'Finish the deal-breaker cards']
-    ];
-    var score = Math.round(100 * checks.filter(function (c) { return c[0]; }).length / checks.length);
-    return { score: score, tips: checks.filter(function (c) { return !c[0]; }).map(function (c) { return c[1]; }).slice(0, 3) };
+    var checks = [!!file || !!String(D.history || '').trim(), !!String(D.linkedin || '').trim(), titleList().length >= 2, skillsPicked().length > 0,
+      !!String(V.proudestWin || '').trim(), !!String(D.numbers || '').trim(), arr(V.strengths).length >= 3, arr(V.rank).length > 0,
+      !!String(D.licenses || '').trim() || !!D.education, DEAL.every(function (c) { return V.deal[c.k]; })];
+    return Math.round(100 * checks.filter(Boolean).length / checks.length);
   }
-  function meter(bare) { var s = strength(); if (bare) s.tips = []; return '<div class="i2-meter"><div class="i2-mrow"><b>Your profile strength</b><span>' + s.score + '%</span></div><div class="i2-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.score + '" aria-label="Profile strength"><i style="width:' + s.score + '%"></i></div>' + (s.tips.length ? '<ul>' + s.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : bare ? '' : '<p>Strong profile. Nice work.</p>') + '</div>'; }
 
   /* ---------------- review ---------------- */
   function review() {
@@ -699,7 +731,7 @@
       [4, 'Your story', [arr(V.strengths).length ? 'Strengths: ' + V.strengths.join(', ') : '', V.proudestWin ? 'Proudest win: ' + V.proudestWin : '', V.whyShare ? 'Why you are looking: ' + V.whyShare : '', V.resumeStyle ? 'Resume style: ' + V.resumeStyle : '']]
     ];
     var jump = { 'You': idx('contact'), 'Your work so far': idx('resume'), 'Your field': idx('field'), 'Your ideal job': idx('pay'), 'Your story': idx('strengths') };
-    return reattach(false) + rows.map(function (r) { return '<div class="i2-rev"><div class="i2-revh"><b>' + esc(r[1]) + '</b><button type="button" class="i2-link" data-jump="' + jump[r[1]] + '" aria-label="Edit ' + esc(r[1]) + '">Edit</button></div><p>' + r[2].filter(Boolean).map(esc).join('<br>') + '</p></div>'; }).join('') + meter();
+    return reattach(false) + rows.map(function (r) { return '<div class="i2-rev"><div class="i2-revh"><b>' + esc(r[1]) + '</b><button type="button" class="i2-link" data-jump="' + jump[r[1]] + '" aria-label="Edit ' + esc(r[1]) + '">Edit</button></div><p>' + r[2].filter(Boolean).map(esc).join('<br>') + '</p></div>'; }).join('');
   }
   /* finding 8: the file itself never survives a reload (only its name does), so say so where it matters */
   function lostResume() { return !file && !!D.resumeName && !V.noResume; }
@@ -727,21 +759,24 @@
     if (k === 'email') return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || '').trim());
     if (k === 'phone') return String(v || '').replace(/\D/g, '').length < 10;
     if (k === 'v2.titles') return titleList().length < 2;
-    if (k === 'payFloor') return !payFloorYear();
+    if (k === 'v2.payFloor') return !payFloorYear();
+    if (k === 'city' || k === 'locState' || k === 'locZip') return locMissing().indexOf(k) >= 0;
     /* r41 (m6): a full name is two words; a signature is at least 2 characters with a letter in it. Nothing stricter. */
     if (k === 'name') return String(v || '').trim().split(/\s+/).filter(String).length < 2;
     if (k === 'signature') { var sg = String(v || '').trim(); return sg.length < 2 || !LETTER.test(sg); }
-    if (k === 'city' || k === 'v2.whyShare' || k === 'gapWords' || k === 'v2.proudestWin') return blank(v);
+    if (k === 'v2.whyShare' || k === 'gapWords' || k === 'v2.proudestWin') return blank(v);
     if (k === 'education') return O.education.indexOf(v) < 0;
     return Array.isArray(v) ? !v.length : !v;
   }
   var LETTER = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your city, state and ZIP', start: 'your earliest start date', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', payFloor: 'the lowest pay you would accept', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking, for your applications and interviews', gapWords: 'how you want the gap described, in your own words' };
+  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your town and state, or your ZIP', locState: 'your state, so we search in the right place', locZip: 'a 5-digit ZIP, or leave it blank', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking, for your applications and interviews', gapWords: 'how you want the gap described, in your own words' };
 
+  /* pay that was typed but cannot be read gets an example, not "please add" */
+  function labelOf(k) { if (k === 'v2.payFloor') return blank(V.payFloor) ? 'the lowest pay you would accept' : 'a pay we can read, like 65000, 65k or 30/hr'; return LABEL[k] || k; }
   function stopOf(i) { return S[Math.min(Math.max(i, 0), S.length - 1)].stop; }
   /* Focus (finding 4): after a full render, focus goes to the new question (or to an error); after an in-place render(false),
      it goes back to the control that was used, found again by its data attributes. */
-  var FKEYS = [['card', 'v'], ['c', 'value'], ['style', 'v'], ['tile'], ['also'], ['title'], ['strength'], ['unit'], ['toggle'], ['swap'], ['skill'], ['k'], ['own'], ['untag', 'i'], ['dealAns'], ['act'], ['nav'], ['b'], ['b2'], ['range'], ['mic'], ['add'], ['jump']];
+  var FKEYS = [['card', 'v'], ['c', 'value'], ['style', 'v'], ['tile'], ['also'], ['title'], ['strength'], ['unit'], ['toggle'], ['swap'], ['skill'], ['k'], ['own'], ['untag', 'i'], ['dealAns'], ['act'], ['nav'], ['b'], ['b2'], ['loc'], ['range'], ['mic'], ['add'], ['jump']];
   function attrName(k) { return 'data-' + k.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }); }
   function focusSel(el) {
     if (!el || el === document.body || !ROOT.contains(el)) return null;
@@ -790,16 +825,16 @@
     var s = S[cur], st = s.stop, ae = document.activeElement, keep = focus === false ? focusSel(ae) : null, had = focus === false && ae && ROOT.contains(ae) && ae !== ROOT;
     var caret = null; try { if (keep && ae.selectionStart != null) caret = [ae.selectionStart, ae.selectionEnd]; } catch (e) {}
     var cls = msgKind === 'err' ? 'i2-err' : 'i2-info', role = msgKind === 'err' ? 'alert' : 'status';
-    var cn = counter();
     if (addedAt !== cur) addedAt = -1; /* the line shows only on the screen the draft opened at, until the person moves on */
-    var html = pathbar(st) + (s.bare ? '' : '<p class="i2-count" id="i2count">Question ' + cn.n + ' of ' + cn.m + '</p>') + '<div class="i2-card-wrap"><section class="i2-sheet' + (s.bare ? ' bare' : '') + '" data-screen="' + s.id + '" aria-labelledby="i2title i2q">' +
+    /* r1: no "Question N of M" (its total grew as answers opened screens); the five named stops never change */
+    var html = pathbar(st) + '<div class="i2-card-wrap"><section class="i2-sheet' + (s.bare ? ' bare' : '') + '" data-screen="' + s.id + '" aria-labelledby="i2title i2q">' +
       '<p class="i2-step" id="i2title">' + (s.bare ? 'Welcome' : 'Stop ' + (st + 1) + ' of 5: ' + esc(STOPS[st])) + '</p>' +
       (msg ? '<div class="' + cls + '" id="i2msg" role="' + role + '" tabindex="-1">' + msg + '</div>' : '') +
       (addedAt === cur ? '<p class="i2-note i2-added">We added a question since you started.</p>' : '') +
       s.html() + nav(s) + (s.after || '') + '</section></div>';
     ROOT.innerHTML = html;
     var q = ROOT.querySelector('.i2-sheet .i2-h'); if (q) { q.id = 'i2q'; q.setAttribute('tabindex', '-1'); }
-    markBad();
+    markBad(); keyHints();
     if (focus !== false) focusFirst();
     else if (had) {
       var n = null; try { n = keep ? ROOT.querySelector(keep) : null; } catch (e) { n = null; }
@@ -809,6 +844,14 @@
     var deck = document.getElementById('i2card'); if (deck) bindDeck(deck);
     var rank = document.getElementById('i2rank'); if (rank) bindRank(rank);
     ievent(s.id, st);
+  }
+  /* the one-line fields of this screen in order (r1): Enter moves to the next; the last one says Go (Send on the last screen) */
+  function typeFields() { return [].slice.call(ROOT.querySelectorAll('.i2-sheet input[data-k], .i2-sheet input[data-loc], .i2-sheet select[data-loc]')).filter(function (el) { return !el.closest('.hp') && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'range'; }); }
+  function keyHints() {
+    var fs = typeFields().filter(function (el) { return el.tagName === 'INPUT'; }), all = typeFields();
+    fs.forEach(function (el) { el.setAttribute('enterkeyhint', all.indexOf(el) < all.length - 1 ? 'next' : S[cur].id === 'confirmSend' ? 'send' : 'go'); });
+    [].slice.call(ROOT.querySelectorAll('[data-own]')).forEach(function (el) { el.setAttribute('enterkeyhint', 'done'); el.setAttribute('autocapitalize', 'words'); });
+    var le = document.getElementById('i2lateremail'); if (le) { le.setAttribute('enterkeyhint', 'send'); le.setAttribute('autocapitalize', 'off'); }
   }
   function nav(s) {
     var back = nextIdx(cur, -1) >= 0 ? '<button type="button" class="btn ghost" data-nav="back">Back</button>' : '<span></span>';
@@ -844,11 +887,12 @@
   function markBad() { bad.forEach(function (k) { var id = idOf(k), el = document.getElementById(id) || document.getElementById('g_' + id) || document.getElementById('a_' + k); if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'i2msg'); el.classList.add('bad'); } }); }
   /* finding 2 and 15: question pay that looks typed in the wrong box, with words that fit the box the person is in */
   function payQuestion() {
-    var hr = V.payUnit === 'Hourly', n = num(V.payFloor), y = payFloorYear(), t = num(V.payTarget), ty = t > 0 ? yearly(t) : NaN;
+    var f = payOf(V.payFloor), g = payOf(V.payTarget); if (!f) return '';
+    var hr = f.unit === 'Hourly', n = f.n, y = f.y, t = g && g.unit === 'Hourly' ? g.n : NaN, ty = g ? g.y : NaN;
     if (hr && n > 200) return 'Is ' + money2(n) + ' an hour right? That works out to about ' + money(y) + ' a year. If you meant yearly pay, tap Yearly. If it is right, tap Continue again.';
     if (!hr && y > 1000000) return 'Is ' + money(y) + ' a year right? That is over a million dollars a year. If it is right, tap Continue again.';
     if (y < 20000) return hr ? 'Is ' + money2(n) + ' an hour right? That is about ' + money(y) + ' a year full-time. If it is right, tap Continue again.' : 'Is ' + money(y) + ' a year right? If you meant hourly pay, tap Hourly. If it is right, tap Continue again.';
-    if (hr && t > 200) return 'Is ' + money2(t) + ' an hour right for the pay you are aiming for? That is about ' + money(ty) + ' a year. If it is right, tap Continue again.';
+    if (t > 200) return 'Is ' + money2(t) + ' an hour right for the pay you are aiming for? That is about ' + money(ty) + ' a year. If it is right, tap Continue again.';
     if (!hr && ty > 1000000) return 'Is ' + money(ty) + ' a year right for the pay you are aiming for? If it is right, tap Continue again.';
     return '';
   }
@@ -864,7 +908,7 @@
          required (an older draft or finish-later link) are asked for instead of being sent without them */
       if (S[cur].id === 'confirmSend' && backToMissing(0, cur)) return;
       var s = S[cur], m = needOf(s);
-      if (m.length) { bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(function (k) { return LABEL[k] || k; }).join(', ') + '.'; render(); return; }
+      if (m.length) { bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(labelOf).join(', ') + '.'; render(); return; }
       if (s.id === 'pay') { var pq = payQuestion(), pk = (V.payUnit || 'Yearly') + '|' + V.payFloor + '|' + V.payTarget; if (pq && payOk !== pk) { payOk = pk; bad = []; msgKind = 'info'; msg = esc(pq); render(); return; } }
       if (s.id === 'confirm' && parsing) { msgKind = 'info'; msg = 'Still reading your resume. One moment, and the boxes fill in.'; render(); return; }
       /* the one resume gate: after the required answers are checked, so "Submit without it" really sends */
@@ -884,7 +928,7 @@
     for (var i = from; i < to; i++) {
       if (!visible(i)) continue;
       var m = needOf(S[i]);
-      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(function (k) { return LABEL[k] || k; }).join(', ') + '.'; laterOpen = false; laterMsg = ''; save(); render(); return true; }
+      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(labelOf).join(', ') + '.'; laterOpen = false; laterMsg = ''; save(); render(); return true; }
     }
     return false;
   }
@@ -902,7 +946,7 @@
 
   /* ---------------- payload: every old key, plus v2 ---------------- */
   function payload() {
-    var f = fieldsAll(), y = payFloorYear(), tgt = (function () { var n = num(V.payTarget); return n > 0 ? yearly(n) : NaN; })();
+    var f = fieldsAll(), y = payFloorYear(), tgt = payTargetYear(), pf = payOf(V.payFloor);
     var oldNotWant = uniq(DEAL.filter(function (c) { return V.deal[c.k] === 'no' && c.old; }).map(function (c) { return c.old; }));
     var otherDeal = DEAL.filter(function (c) { return V.deal[c.k] === 'no' && !c.old; }).map(function (c) { return c.k.toLowerCase(); });
     var et = arr(V.empTypes);
@@ -910,7 +954,7 @@
     var mustSkills = skillsPicked('must'), haveSkills = skillsPicked();
     var b = {
       action: 'intake', website: D.website || '',
-      name: String(D.name || '').trim(), phone: String(D.phone || '').trim(), email: String(D.email || '').trim(), city: String(D.city || '').trim(),
+      name: String(D.name || '').trim(), phone: String(D.phone || '').trim(), email: String(D.email || '').trim(), city: locStr(),
       relocating: D.relocating || '', moveWhen: [D.moveWhen, V.relocateAreas].filter(Boolean).join('; '),
       workAuth: D.workAuth || '', sponsorship: D.sponsorship || '', linkedin: String(D.linkedin || '').trim(), contactBy: D.contactBy || '', times: arr(D.times),
       types: typesOld(), titles: titleList().join('\n'),
@@ -932,12 +976,12 @@
     b.v2 = {
       version: '3', situation: V.situation || '', urgency: V.urgency || '', field: V.field ? F[V.field].t : '', alsoOpen: arr(V.alsoOpen).map(function (k) { return F[k].t; }),
       seniority: V.seniority || '', yearsExperience: String(D.years || ''), mustSkills: mustSkills, skills: haveSkills,
-      payType: V.payUnit || 'Yearly', payFloorEntered: String(V.payFloor || ''), payTarget: tgt ? String(tgt) : '', currentPay: String(V.currentPay || ''),
+      payType: pf ? pf.unit : V.payUnit || 'Yearly', payFloorEntered: String(V.payFloor || ''), payTarget: tgt ? String(tgt) : '', currentPay: String(V.currentPay || ''),
       travel: V.travel || '', commuteMinutes: remoteOnly() || !commuteSet() ? '' : String(V.commuteMin), employmentTypes: et, topPriorities: arr(V.rank), companyTypes: arr(V.companyTypes),
       dreamCompanies: arr(V.dream), dealBreakers: dealList(), workStyle: STYLE.map(function (p, i) { return V.style[i] || ''; }).filter(Boolean),
       strengths: arr(V.strengths), proudestWin: V.proudestWin || '', whyShare: String(V.whyShare || '').trim().slice(0, WHY_MAX), whyLooking: V.whyLooking || '', accommodations: V.accommodations || '',
       resumeStyle: V.resumeStyle || '', coverTone: V.coverTone || '', textOk: !!V.textOk, linkedinMakeover: !!V.linkedinMakeover, resumePlan: file ? 'attached' : V.noResume ? 'build' : 'later', needsResumeBuild: !file && !!V.noResume, resumeAttached: !!file, /* r41 (B1): true only when a file is really in this page to send; a name alone is not a resume. v1.48: resumePlan tells "No resume? No problem" (build: we build it) from Skip for now or Submit without it (later: they upload it from the portal) */
-      profileStrength: strength().score, fieldAnswers: modAnswers()
+      profileStrength: strength(), fieldAnswers: modAnswers()
     };
     return b;
   }
@@ -970,12 +1014,11 @@
        link stays only where the device could not keep it. Apps Script: unchanged. */
     var tokenUrl = token && !(BACKEND.kind === 'supabase' && (function () { try { return localStorage.getItem('sp_token') === token; } catch (e) { return false; } })()) ? token : '';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "No resume? No problem" path) */
-    ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><h2 class="i2-h" id="i2title" tabindex="-1">You\'re all set.</h2>' +
+    ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2><p class="i2-p">We will email you a sign-in link now, and again when your first matches are ready.</p>' +
       (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume.' + (token ? '' : ' If the portal asks you to sign in, use the email you gave on this form.') + '</div>' : '') +
-      '<ol class="i2-next"><li><b>' + (noRes ? 'We go through your answers' : 'We go through your answers and resume') + '</b> within 1 business day.</li><li><b>We email you any questions</b> and the job titles we suggest. You tell us which ones to keep.</li><li><b>Your search starts once the titles are agreed.</b> Matches that pass our automated checks then show up in your portal, each with pay and a link to the posting.</li></ol>' +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
-      '<div class="i2-ctas">' + (preview ? '' : '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>') + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' + meter(true) + /* r41 (m7): the score only, no to-do list, once the form is sent */
+      '<div class="i2-ctas">' + (preview ? '' : '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>') + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' +
       (preview ? '<details class="i2-sent" open><summary>Preview: what this would send</summary><p class="i2-note">Every field the current form sends is here with the same name. The new answers are under "v2". The resume file itself is attached only when it is really sent.</p><pre>' + esc(JSON.stringify(sent, null, 2)) + '</pre><button type="button" class="btn ghost" data-act="restart">Start the preview over</button></details>' : '') +
       '</section></div>';
     try { document.getElementById('i2title').focus({ preventScroll: true }); } catch (e) {}
@@ -1012,6 +1055,12 @@
   ROOT.addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'i2file') { onFile(t.files && t.files[0]); return; }
+    if (t.dataset.loc) {
+      if (t.dataset.loc === 's') { locSet('s', t.value); clearBad('locState'); }
+      /* updated in place, not redrawn, so a tap on Continue that caused this change still lands */
+      else if (t.dataset.loc === 't') { var ln = locNow(); if (ln.t !== locRaw().t) { loc = { t: ln.t, s: ln.s, z: ln.z }; t.value = ln.t; var se = document.getElementById('f_locState'), ze = document.getElementById('f_locZip'); if (se) se.value = ln.s; if (ze) ze.value = ln.z; if (ln.s) clearBad('locState'); } }
+      save(); return;
+    }
     if (t.dataset.c) {
       var k = t.dataset.c; if (t.type === 'checkbox') { var a = arr(get(k)).slice(); if (t.checked) { if (a.indexOf(t.value) < 0) a.push(t.value); } else a = a.filter(function (x) { return x !== t.value; }); set(k, a); } else set(k, t.value);
       buzz(); clearBad(k); save();
@@ -1027,7 +1076,21 @@
   });
   ROOT.addEventListener('input', function (e) {
     var t = e.target;
-    if (t.dataset.k) { set(t.dataset.k, t.value); clearBad(t.dataset.k); if (t.dataset.max) { var cn = document.getElementById(t.id + '_n'); if (cn) cn.textContent = charCount(t.value, +t.dataset.max); } if (t.dataset.k === 'v2.payFloor' || t.dataset.k === 'v2.payTarget') payOk = ''; save(); return; }
+    if (t.dataset.loc) {
+      var lk = t.dataset.loc; locSet(lk, t.value); clearBad(lk === 't' ? 'city' : lk === 'z' ? 'locZip' : 'locState');
+      /* a full ZIP with no state picked yet: show the state it belongs to (the person can change it) */
+      if (lk === 'z' && /^\d{5}$/.test(t.value.trim()) && !locRaw().s) { var zs = zipState(t.value.trim()), sel = document.getElementById('f_locState'); if (zs) { locSet('s', zs); clearBad('locState'); if (sel) sel.value = zs; } }
+      save(); return;
+    }
+    if (t.dataset.k) { set(t.dataset.k, t.value); clearBad(t.dataset.k); if (t.dataset.max) { var cn = document.getElementById(t.id + '_n'); if (cn) cn.textContent = charCount(t.value, +t.dataset.max); }
+      if (t.dataset.k === 'v2.payFloor' || t.dataset.k === 'v2.payTarget') {
+        payOk = '';
+        /* a unit typed in the lowest-pay box ("30/hr", "65000/yr") moves the Yearly/Hourly toggle to match */
+        var pp = t.dataset.k === 'v2.payFloor' ? payParse(t.value) : null;
+        if (pp && pp.unit && pp.unit !== (V.payUnit || 'Yearly')) { V.payUnit = pp.unit; save(); render(false); return; }
+        var pl = document.getElementById('i2payok'); if (pl) pl.textContent = payLine();
+      }
+      save(); return; }
     if (t.dataset.range) { var v = +t.value; if (t.dataset.range === 'urgency') V.urgency = O.urgency[v]; else V.commuteMin = v; save();
       var lab = t.dataset.range === 'urgency' ? O.urgency[v] : (v >= 120 ? 'Any distance' : v + ' minutes each way'); t.setAttribute('aria-valuetext', lab); var l = ROOT.querySelector('label[for="' + t.id + '"]'); if (l) l.textContent = lab; }
   });
@@ -1036,7 +1099,12 @@
     if (t.id === 'i2lateremail' && e.key === 'Enter') { e.preventDefault(); sendLater(); return; }
     if (t.dataset && t.dataset.own != null && e.key === 'Enter') { e.preventDefault(); addOwnVal(t.dataset.own); return; }
     if (t.id === 'i2card' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); answerDeal(e.key === 'ArrowLeft' ? 'no' : 'ok'); return; }
-    if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox' && t.type !== 'radio' && t.type !== 'file' && !t.dataset.own) { e.preventDefault(); go(1); }
+    if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox' && t.type !== 'radio' && t.type !== 'file' && !t.dataset.own) {
+      e.preventDefault();
+      var fs = typeFields(), at = fs.indexOf(t);
+      if (at >= 0 && at < fs.length - 1) { try { fs[at + 1].focus(); } catch (er) {} return; }
+      go(1);
+    }
   });
   ROOT.addEventListener('click', function (e) {
     var b = e.target.closest('button, [data-nav]'); if (!b || !ROOT.contains(b)) return;
@@ -1164,8 +1232,8 @@
 
   /* start: never past the first screen with a missing required answer, never straight onto Confirm (at most the review), and a
      hidden screen falls back to the nearest earlier one, not to the welcome (finding 8) */
-  /* questions that became required on Dec 9, 2026 (C16): an older draft taken back to one of them is told why, once */
-  var ADDED_REQ = ['education', 'v2.whyShare', 'v2.proudestWin', 'gapWords'], addedAt = -1;
+  /* questions that became required on Dec 9, 2026 (C16; the state in r1): an older draft taken back to one of them is told why, once */
+  var ADDED_REQ = ['education', 'v2.whyShare', 'v2.proudestWin', 'gapWords', 'locState'], addedAt = -1;
   function startAt() {
     if (!(cur >= 0) || cur >= S.length) cur = 0;
     cur = Math.min(cur, idx('review'));

@@ -120,7 +120,7 @@ def test_done_screen_says_what_happens_next_without_a_score(open_page):
     cont(page)
     page.click('#i2nores [data-act="sendnoresume"]')
     page.wait_for_timeout(500)
-    done = page.inner_text('#i2 .i2-done').split('Preview: what this would send')[0]
+    done = ' '.join(page.inner_text('#i2 .i2-done').split('Preview: what this would send')[0].split())
     assert 'You are in. We will email you a sign-in link now, and again when your first matches are ready.' in done, done
     assert '%' not in done and 'strength' not in done.lower(), done
     assert not re.search(r'\b(business )?days?\b', done), 'the done screen promises a number of days: ' + done
@@ -132,15 +132,16 @@ def test_no_question_counter_only_named_stops(open_page):
     page = start(open_page)
     cont(page)  # welcome -> first question
     seen = []
-    for tap in range(3):
+    for step in range(2):  # the first question, then (one tap) the field question
         text = visible_text(page)
         assert not re.search(r'Question \d+ of \d+', text), 'a question counter is back: ' + text[:200]
         seen.append(page.inner_text('#i2title'))
-        page.locator('#i2 [data-card], #i2 [data-tile]').first.click()
-        page.wait_for_timeout(500)
-        if screen_id(page) == 'field':
-            cont(page)
-    assert all(re.match(r'Stop [1-5] of 5: \w', s) for s in seen), seen
+        page.locator('#i2 [data-card]').first.click() if step == 0 else None
+        page.wait_for_timeout(600)
+    page.locator('#i2 [data-tile="clinical"]').click()  # a field with 4 more screens: nothing on screen may grow
+    page.wait_for_timeout(300)
+    assert not re.search(r'Question \d+ of \d+', visible_text(page))
+    assert all(re.match(r'Stop [1-5] of 5: \w', s, re.I) for s in seen), seen
     for sid in ('field', 'mod0', 'titles', 'confirmSend'):
         at(page, sid)
         assert not re.search(r'Question \d+ of \d+', visible_text(page)), sid

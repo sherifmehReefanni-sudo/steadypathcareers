@@ -68,23 +68,31 @@
     var ORG = /\b(inc|llc|corp|corporation|company|co\.|group|dental|hospital|bank|university|college|network|health|associates|services|school|agency|center|clinic|partners|systems|solutions|usa|international)\b/i;
     var PLACE = /^[A-Z][A-Za-z.]+(?: [A-Z][A-Za-z.]+)*,\s*[A-Z]{2}\b/;
     var HEAD = /^[A-Z][A-Z &/]{3,}$/;
-    for (var j = 0; j < stopAt; j++) {
-      if (!inJobs(j)) continue;
-      var m = lines[j].match(RANGE); if (!m) continue;
-      var a = yearOf(m[1]), cur = /present|current|now|today/i.test(m[2]), b = cur ? nowY : yearOf(m[2]);
-      if (!(a > 1960) || !(b >= a)) continue;
-      /* pieces: the text on the date line, then up to two lines above it (never reaching back into the previous job) */
-      var cand = [lines[j].replace(RANGE, '')];
-      for (var up = 1; up <= 2; up++) { var L = lines[j - up]; if (L == null || j - up <= prevJ || secOf[j - up] === 'head' || !inJobs(j - up) || RANGE.test(L) || /^[-•·*]/.test(L) || HEAD.test(L) || L.length > 90) break; cand.unshift(L); }
-      prevJ = j;
+    var CONTACT = /@|\d{3}\D{0,2}\d{3}\D\d{4}/;
+    function piecesOf(cand) {
       var pieces = [];
       cand.forEach(function (c) { c = c.replace(/^[\s|,•·:\u2013\u2014-]+|[\s|,•·:\u2013\u2014-]+$/g, ''); if (!c) return;
         var at = c.split(/\s+at\s+/); if (at.length === 2) { pieces.push(at[0]); pieces.push(at[1].split(/\s*[|•·]\s*/)[0]); return; }
         var seg = c.split(/\s*[|•·]\s*/); seg.forEach(function (x, n) { if (n === 0 || !PLACE.test(x)) pieces.push(x); });
       });
       pieces = pieces.map(function (x) { return x.trim(); }).filter(function (x) { return x && !PLACE.test(x) && !/@|\d{3}.\d{3}.\d{4}/.test(x); });
-      /* "Title, Employer" on one line */
-      if (pieces.length === 1 && pieces[0].indexOf(',') > 0) { var cm = pieces[0].split(/,\s*/); if (ROLE.test(cm[0])) pieces = [cm[0], cm.slice(1).join(', ')]; }
+      /* "Title, Employer" (or "Employer, Title" when only the second part names a role) on one line */
+      if (pieces.length === 1 && pieces[0].indexOf(',') > 0) { var cm = pieces[0].split(/,\s*/); pieces = !ROLE.test(cm[0]) && ROLE.test(cm[1]) ? [cm[1], [cm[0]].concat(cm.slice(2)).join(', ')] : [cm[0], cm.slice(1).join(', ')]; }
+      return pieces;
+    }
+    for (var j = 0; j < stopAt; j++) {
+      if (!inJobs(j)) continue;
+      var m = lines[j].match(RANGE); if (!m) continue;
+      var a = yearOf(m[1]), cur = /present|current|now|today/i.test(m[2]), b = cur ? nowY : yearOf(m[2]);
+      if (!(a > 1960) || !(b >= a)) continue;
+      /* pieces: the text on the date line; only when that line does not hold both a title and an employer, up to two lines above
+         it too (never reaching back into the previous job, and never into the name and contact lines at the top: a line with an
+         email or phone number ends the look upward). r1: "Title, Employer, dates" on one line under the name and contact lines
+         used to read the client's own name as the employer. */
+      var own = piecesOf([lines[j].replace(RANGE, '')]), cand = [lines[j].replace(RANGE, '')];
+      for (var up = 1; up <= 2 && own.length < 2; up++) { var L = lines[j - up]; if (L == null || j - up <= prevJ || secOf[j - up] === 'head' || !inJobs(j - up) || RANGE.test(L) || /^[-•·*]/.test(L) || HEAD.test(L) || L.length > 90 || CONTACT.test(L)) break; cand.unshift(L); }
+      prevJ = j;
+      var pieces = own.length >= 2 ? own : piecesOf(cand);
       var ttl = pieces.filter(function (x) { return ROLE.test(x) && !ORG.test(x.replace(/\bassociates\b/i, '')); })[0] || pieces.filter(function (x) { return ROLE.test(x); })[0] || '';
       var emp = pieces.filter(function (x) { return x !== ttl; })[0] || '';
       if (!ttl && pieces.length) { ttl = pieces[0]; emp = pieces[1] || ''; }
