@@ -1,0 +1,298 @@
+"""Site hygiene (Dec 9, 2026 fix round): privacy of session replay, security headers, what gets published, cache stamps,
+timers that stop when nobody is looking, and phone-size polish found in review.
+The file checks need no browser; the rest open pages the same way the other checks do."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import pytest
+
+from conftest import ROOT, html_files, sitemap_paths
+
+FILES = html_files()
+REL = lambda f: os.path.relpath(f, ROOT).replace(os.sep, '/')
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
+        return f.read()
+
+
+# ---------- 1. Session replay (Microsoft Clarity) never loads where a visitor types ----------
+# A field a visitor can type into: any textarea or select, and any input except buttons, boxes and hidden ones. That covers
+# pay, salary, name, email and phone fields, and also the inline-script templates that build fields at run time.
+FIELD = re.compile(r'<(textarea|select)\b|<input\b(?![^>]*\btype=["\']?(?:button|submit|reset|hidden|checkbox|radio|file|range|color|image)\b)', re.I)
+PERSONAL = re.compile(r'pay|salary|wage|name|e-?mail|phone|tel\b', re.I)
+
+
+def clarity(html):
+    return 'clarity.ms' in html
+
+
+@pytest.mark.parametrize('file', FILES, ids=[REL(f) for f in FILES])
+def test_no_session_replay_where_visitors_type(file):
+    html = open(file, encoding='utf-8').read()
+    if not clarity(html):
+        return
+    fields = [m.group(0) for m in FIELD.finditer(html)]
+    assert not fields, ('%s loads Microsoft Clarity (session replay) but has %d field(s) a visitor types into (pay, salary, name, '
+                        'email, phone or other text), for example %r. Remove Clarity from this page.' % (REL(file), len(fields), fields[0]))
+
+
+def test_no_session_replay_on_404():
+    """404.html is served for every mistyped URL, so a mangled emailed link (with a key in it) would be recorded"""
+    assert not clarity(read('404.html')), '404.html loads Microsoft Clarity'
+
+
+def test_field_rule_catches_personal_fields():
+    """the rule above must see the kinds of fields it is meant for (a guard against the regex quietly matching nothing)"""
+    for sample in ['<input id="mine" type="text" placeholder="For example: 55,000">', '<input type="email" name="email">',
+                   '<input type=tel id=phone>', '<textarea id="oText">', '<select id="fSt">', '<input id="name">']:
+        assert FIELD.search(sample), sample
+    for sample in ['<input type="checkbox">', '<input type="radio" name="x">', '<input type="hidden" name="salary">']:
+        assert not FIELD.search(sample), sample
+    assert PERSONAL.search('placeholder="salary"')
+
+
+def test_free_page_builder_keeps_clarity_off_tools():
+    """_tools/build-free.py writes /free/ pages; any page it writes with a field must not get Clarity either"""
+    src = read('_tools/build-free.py')
+    if 'clarity.ms' in src:
+        for out in ['free/index.html', 'free/laid-off-72-hours/index.html', 'free/follow-up-scripts/index.html']:
+            assert not FIELD.search(read(out)), out
+
+
+# ---------- 3. Security headers (Cloudflare Pages _headers file) ----------
+def parse_headers(text):
+    """Cloudflare Pages _headers: a URL pattern line, then indented 'Name: value' lines; # starts a comment"""
+    rules, cur = [], None
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        if line[0] in ' \t':
+            assert cur is not None, 'header line before any URL pattern: %r' % line
+            name, _, value = line.strip().partition(':')
+            assert value.strip(), 'header without a value: %r' % line
+            cur[1].append((name.strip(), value.strip()))
+        else:
+            cur = (line.strip(), [])
+            rules.append(cur)
+    return rules
+
+
+def test_security_headers_file():
+    path = os.path.join(ROOT, '_headers')
+    assert os.path.isfile(path), 'no _headers file at the site root'
+    text = read('_headers')
+    assert all(len(l) <= 2000 for l in text.splitlines()), 'Cloudflare limits each _headers line to 2,000 characters'
+    rules = parse_headers(text)
+    assert len(rules) <= 100, 'Cloudflare allows at most 100 header rules'
+    every = dict((n.lower(), v) for p, hs in rules if p == '/*' for n, v in hs)
+    assert every.get('x-content-type-options') == 'nosniff'
+    assert every.get('referrer-policy') == 'strict-origin-when-cross-origin'
+    pp = every.get('permissions-policy', '')
+    for feat in ('camera=()', 'microphone=()', 'geolocation=()'):
+        assert feat in pp, 'Permissions-Policy does not deny %s' % feat
+    assert every.get('x-frame-options') == 'DENY', 'pages (the portal above all) can be framed by another site'
+    csp = every.get('content-security-policy', '')
+    assert csp == "frame-ancestors 'none'", ('only frame-ancestors belongs in the site-wide CSP this round (a full policy needs '
+                                              'the portal inline scripts moved first; see _tools/CSP_PLAN.md), got %r' % csp)
+
+
+def test_security_headers_are_served(open_page, base_url):
+    page = open_page(None)
+    for path in ['/', '/portal/', '/pay/']:
+        r = page.context.request.get(base_url + path, max_redirects=0)
+        h = {k.lower(): v for k, v in r.headers.items()}
+        assert h.get('x-frame-options') == 'DENY', '%s can be framed' % path
+        assert h.get('x-content-type-options') == 'nosniff', path
+
+
+# ---------- 4. What is published: the build step leaves repo-only files out ----------
+def test_build_output_leaves_out_internal_files():
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, 'dist')
+        subprocess.run(['bash', os.path.join(ROOT, '_tools', 'build-dist.sh'), out], check=True, cwd=ROOT)
+        top = set(os.listdir(out))
+        for gone in ['_tools', '.github', '.git', 'AGENTS.md', 'CLAUDE.md']:
+            assert gone not in top, '%s would be published' % gone
+        assert not [n for n in top if n.startswith('.')], 'a dot-file would be published: %s' % sorted(top)
+        for keep in ['_headers', '_redirects', 'sw.js', 'robots.txt', 'sitemap.xml', '404.html', 'offline.html',
+                     'manifest.webmanifest', 'favicon.ico', 'assets', 'img', 'media']:
+            assert keep in top, '%s is missing from the published folder' % keep
+        for path in sitemap_paths() + ['/portal/', '/answer/', '/start/v2/', '/delete-account/', '/pay/', '/intake/']:
+            f = os.path.join(out, path.lstrip('/'), 'index.html') if path.endswith('/') else os.path.join(out, path.lstrip('/'))
+            assert os.path.isfile(f), '%s is missing from the published folder' % path
+        # everything else in the repo is published byte for byte
+        for d, dirs, files in os.walk(ROOT):
+            dirs[:] = [x for x in dirs if not x.startswith('.') and not (d == ROOT and x == '_tools')]
+            for name in files:
+                rel = os.path.relpath(os.path.join(d, name), ROOT)
+                if d == ROOT and (name.startswith('.') or name.endswith('.md')):
+                    continue
+                assert os.path.isfile(os.path.join(out, rel)), '%s is missing from the published folder' % rel
+
+
+# ---------- service worker: every precached stamped asset matches what the pages ask for ----------
+def test_precache_stamps_match_pages():
+    sw = read('sw.js')
+    stamped = dict(re.findall(r"'(/assets/[\w.-]+)\?v=([\w.-]+)'", sw))
+    bad = []
+    for f in FILES:
+        for asset, v in re.findall(r'(/assets/[\w.-]+)\?v=([\w.-]+)', open(f, encoding='utf-8').read()):
+            if asset in stamped and stamped[asset] != v:
+                bad.append('%s asks for %s?v=%s, sw.js precaches ?v=%s' % (REL(f), asset, v, stamped[asset]))
+    assert not bad, '\n'.join(bad)
+
+
+# ---------- 5. Dead weight ----------
+def test_services_loads_illustration_library_only_when_near():
+    html = read('services/index.html')
+    assert not re.search(r'^\s*import\s[^;]*hairline\.js', html, re.M), '/services/ imports hairline.js on load'
+
+
+def test_services_illustration_library_waits(open_page):
+    page = open_page(None, width=390, height=844)
+    got = []
+    page.on('request', lambda r: got.append(r.url) if 'hairline.js' in r.url else None)
+    page.goto(page.base + '/services/', wait_until='load')
+    page.wait_for_timeout(400)
+    assert not got, 'hairline.js (214 KB) loaded before its illustration came near the screen'
+    page.locator('#hl-drawer').scroll_into_view_if_needed()
+    page.wait_for_timeout(1200)
+    assert got, 'hairline.js never loaded when its illustration was on screen'
+    assert page.locator('#hl-drawer svg').count(), 'the drawer illustration did not draw'
+
+
+# ---------- 2. Timers stop when the tab is hidden or the hero is off screen ----------
+def _hide(page, hidden):
+    page.evaluate("""h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+                           Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' });
+                           document.dispatchEvent(new Event('visibilitychange')); }""", hidden)
+
+
+def test_home_shooting_star_timer_stops_when_hidden(open_page):
+    page = open_page(None)
+    page.emulate_media(reduced_motion='no-preference', color_scheme='dark')
+    page.goto(page.base + '/', wait_until='load')
+    page.wait_for_timeout(600)
+    st = lambda: page.evaluate('window.__spSky && window.__spSky.state()')
+    assert st()['shootTimer'], 'shooting-star timer did not start with the hero on screen'
+    _hide(page, True)
+    assert not st()['shootTimer'], 'shooting-star timer keeps running in a hidden tab'
+    _hide(page, False)
+    page.wait_for_timeout(100)
+    assert st()['shootTimer'], 'shooting-star timer did not start again when the tab came back'
+    page.evaluate("document.querySelector('#fields, footer').scrollIntoView()")
+    page.wait_for_timeout(500)
+    assert not st()['shootTimer'], 'shooting-star timer keeps running with the hero off screen'
+
+
+def test_home_tickers_pause_when_hidden(open_page):
+    page = open_page(None)
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(page.base + '/', wait_until='load')
+    page.locator('#tk1').scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+    paused = lambda: page.evaluate("[...document.querySelectorAll('.ticker div')].map(d => getComputedStyle(d).animationPlayState)")
+    assert set(paused()) == {'running'}, 'tickers do not move on screen'
+    _hide(page, True)
+    assert set(paused()) == {'paused'}, 'tickers keep moving in a hidden tab'
+    _hide(page, False)
+    assert set(paused()) == {'running'}, 'tickers did not start again'
+    page.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(500)
+    assert set(paused()) == {'paused'}, 'tickers keep moving off screen'
+
+
+def test_home_tickers_still_under_reduced_motion(open_page):
+    page = open_page('/')  # the checks open pages with reduced motion
+    names = page.evaluate("[...document.querySelectorAll('.ticker div')].map(d => getComputedStyle(d).animationName)")
+    assert names and set(names) == {'none'}, 'tickers move although the visitor asked for reduced motion'
+
+
+# ---------- 7. Phone polish ----------
+def test_level_up_tables_say_they_scroll(open_page):
+    page = open_page('/level-up/', width=390, height=844)
+    info = page.evaluate("""[...document.querySelectorAll('.tw')].map(t => ({over: t.scrollWidth > t.clientWidth + 1,
+        hint: !!(t.previousElementSibling && t.previousElementSibling.classList.contains('tw-hint') && t.previousElementSibling.offsetHeight)}))""")
+    assert any(i['over'] for i in info), 'no Level up table is wider than a phone; this check needs a new example'
+    for i in info:
+        assert i['hint'] == i['over'], 'a table that scrolls sideways has no visible hint (or one that fits shows a hint)'
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.wait_for_timeout(300)
+    hints = page.evaluate("[...document.querySelectorAll('.tw-hint')].filter(h => h.offsetHeight).length")
+    over = page.evaluate("[...document.querySelectorAll('.tw')].filter(t => t.scrollWidth > t.clientWidth + 1).length")
+    assert hints == over, 'scroll hints do not follow the table width on a wide screen'
+
+
+def _tap_height(page, sel):
+    """how tall the tappable area of each element is: probe up and down from its middle with elementFromPoint"""
+    return page.evaluate("""sel => [...document.querySelectorAll(sel)].slice(0, 12).map(a => {
+        a.scrollIntoView({block: 'center'}); const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const hit = dy => { const e = document.elementFromPoint(x, y + dy); return !!e && (e === a || a.contains(e)); };
+        let up = 0, dn = 0; while (up < 40 && hit(-(up + 1))) up++; while (dn < 40 && hit(dn + 1)) dn++; return up + dn + 1; })""", sel)
+
+
+def test_footnote_links_are_easy_to_tap(open_page):
+    page = open_page('/free/laid-off-72-hours/', width=390, height=844)
+    hs = _tap_height(page, 'sup.fn a')
+    assert hs and min(hs) >= 44, 'footnote links have tap areas of %s px (need 44)' % hs
+
+
+def test_support_links_are_easy_to_tap(open_page):
+    page = open_page('/support/', width=390, height=844)
+    hs = _tap_height(page, 'main li a')
+    assert hs and min(hs) >= 44, 'support links have tap areas of %s px (need 44)' % hs
+
+
+def test_trail_circles_not_clipped_on_phone(open_page):
+    """the dotted left rail: its circles (drawn 25% bigger, with a 3px ring, once reached) must sit fully inside the screen and
+    clear of the section headings, or the rail is not shown at phone width"""
+    page = open_page('/about/', width=390, height=844)
+    marks = page.evaluate("""[...document.querySelectorAll('.trail .mark')].filter(c => c.ownerSVGElement.getClientRects().length
+        && getComputedStyle(c.ownerSVGElement).visibility !== 'hidden' && getComputedStyle(c.ownerSVGElement).display !== 'none').map(c => {
+        const r = c.getBoundingClientRect(), cx = (r.left + r.right) / 2, rad = (+c.getAttribute('r') * 1.25) + 1.5 * 1.25;
+        return [cx - rad, cx + rad]; })""")
+    h2 = page.evaluate("Math.min(...[...document.querySelectorAll('main h2')].map(h => h.getBoundingClientRect().left))")
+    for lo, hi in marks:
+        assert lo >= 1 and hi <= h2 - 2, 'trail circle spans %.1f to %.1f px; screen starts at 0, headings at %.1f' % (lo, hi, h2)
+
+
+def test_video_caption_readable(open_page):
+    page = open_page('/', width=390, height=844)
+    page.locator('#sLen').scroll_into_view_if_needed()
+    bg = page.evaluate("getComputedStyle(document.getElementById('sLen')).backgroundColor")
+    m = re.match(r'rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)', bg)
+    assert m and float(m.group(4) or 1) >= 0.7, 'the video length caption has no solid backing (%s)' % bg
+
+    def lum(c):
+        c = [x / 255 for x in c]
+        c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
+        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+    a = float(m.group(4) or 1)
+    worst = [int(m.group(i)) * a + 255 * (1 - a) for i in (1, 2, 3)]  # backing over a white poster
+    fg = [int(x) for x in re.findall(r'\d+', page.evaluate("getComputedStyle(document.getElementById('sLen')).color"))[:3]]
+    ratio = (max(lum(fg), lum(worst)) + .05) / (min(lum(fg), lum(worst)) + .05)
+    assert ratio >= 4.5, 'video caption contrast %.2f' % ratio
+
+
+@pytest.mark.parametrize('path', ['/about/', '/sample/', '/how-we-check/'])
+def test_dark_mode_illustrations_not_bright(open_page, path):
+    page = open_page(None, width=390, height=844)
+    page.emulate_media(color_scheme='dark')
+    page.goto(page.base + path, wait_until='load')
+    page.wait_for_timeout(300)
+    bright = page.evaluate("""[...document.querySelectorAll('svg.ill [fill]')].filter(e => {
+        const f = getComputedStyle(e).fill.match(/\\d+/g); if (!f) return false; const r = e.getBBox ? e.getBBox() : {width: 0, height: 0};
+        return r.width * r.height > 2500 && (+f[0] + +f[1] + +f[2]) / 3 > 225; }).length""")
+    assert bright == 0, '%s: %d large cream or white shapes in dark mode' % (path, bright)
+
+
+# ---------- 8. Level up never points at one client ----------
+def test_level_up_does_not_name_a_client_search():
+    for rel in ['level-up/index.html', '_tools/build-levelup.py']:
+        assert "client's search" not in read(rel), rel
+    assert 'example' in read('level-up/index.html').split('Postings that mention it')[0][-900:], 'the counts are not labeled as an example'
