@@ -139,7 +139,7 @@ def test_one_invented_history_across_documents():
     for p, t in texts.items():
         assert 'Jordan Sample' in t, p
     for p in ['/sample/review/resume/', '/sample/review/base-resume/']:
-        for fact in ['Harbor Lantern Physical Therapy', 'Gullwing Freight Services', 'Copperleaf Family Dental', 'Eastshore Community College',
+        for fact in ['Harbor Lantern Physical Therapy', 'Gullwing Freight Services', 'Copperleaf Family Dental', 'Pinebarrow Community College',
                      'March 2021 to present', 'June 2018 to February 2021', 'August 2015 to May 2018', 'jordan.sample@example.com', '555-0100']:
             assert fact in texts[p], '%s is missing %s' % (p, fact)
     for p in ['/sample/review/resume/', '/sample/review/cover-letter/', '/sample/review/interview-prep/']:
