@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlparse
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 import server
 
@@ -84,7 +84,10 @@ def open_page(browser, base_url):
             if not allowed(req.method, req.url):
                 page.blocked.append('%s %s' % (req.method, req.url[:120]))
                 return r.abort()
-            resp = r.fetch(max_redirects=0)
+            try:
+                resp = r.fetch(max_redirects=0)
+            except PlaywrightError:  # a late request (a lazy image) from a page whose test already closed its context
+                return
             url, hop = req.url, resp
             for _ in range(6):  # walk the redirect chain before the browser sees it
                 if not 300 <= hop.status < 400:
