@@ -675,6 +675,8 @@ body.deck-lock { overflow: hidden; }
 .da-home { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .da-home p { margin: 6px 0 0; }
 .da-home .btn { min-height: 44px; }
+.da .fp-count.over, .da-dlg .fp-count.over { color: var(--bad); }
+.da [aria-invalid="true"], .da-dlg [aria-invalid="true"] { border-color: var(--bad); }
 /* a card opened by a link scrolls in with a little room above it, not flush with the screen edge (the page is longer with the answers card) */
 #ruH, #daSH { scroll-margin-top: 16px; }
 .pf-req ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -1136,9 +1138,9 @@ function pump(id) {
       /* C16: a Yes answer may carry ready; when it lists answers the client still owes, the toast says so and one sheet asks for them */
       var ask = it.a === 'yes' && typeof daNeedList === 'function' && daNeedList(d.ready).length > 0;
       if (it.a === 'yes' && typeof daReadyOf === 'function' && daReadyOf(d.ready)) S.data.ready = d.ready;
+      var sheet = ask && daAfterYes(id, it.opts.keepalive); /* the sheet opened now: it says the Yes is saved, so no toast repeats it */
       if (it.opts.keepalive) toast('Saved.'); /* app switch inside the undo window: the card stays answered, say it saved */
-      else if (!it.opts.quiet) toast(it.a === 'yes' ? (ask ? DA_YES_TOAST : 'Saved. Your documents are being prepared.') : it.a === 'q' ? (it.note ? 'Sent. We have your question.' : 'Saved as Question.') : it.a === 'no' ? (it.note ? 'Sent. Thank you.' : 'Moved to Passed.') : 'Answer cleared.');
-      if (ask) daAfterYes(id, it.opts.keepalive);
+      else if (!it.opts.quiet && !sheet) toast(it.a === 'yes' ? (ask ? DA_YES_TOAST : 'Saved. Your documents are being prepared.') : it.a === 'q' ? (it.note ? 'Sent. We have your question.' : 'Saved as Question.') : it.a === 'no' ? (it.note ? 'Sent. Thank you.' : 'Moved to Passed.') : 'Answer cleared.');
     } else fail(d && d.error);
     render();
   }).catch(function () { if (seq !== q.seq) return; q.busy = false; fail('network'); render(); });
@@ -3783,6 +3785,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261119resume"></script>
-<script src="../assets/portal-app.js?v=sp-20261209c16"></script>
+<script src="../assets/portal-app.js?v=sp-20261209c16b"></script>
 </body>
 </html>

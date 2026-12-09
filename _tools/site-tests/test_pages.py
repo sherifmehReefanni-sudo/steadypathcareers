@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from conftest import ROOT, sitemap_paths
+from conftest import ROOT, sitemap_paths, visible_text
 
 PAGES = sitemap_paths() + ['/portal/', '/start/v2/', '/offline.html']
 
@@ -55,3 +55,11 @@ def test_internal_files_hidden(open_page, base_url, path):
         start = f.read(200).strip()[:80]
     code, _, body = _status(open_page, base_url, path)
     assert not (code == 200 and start in body), '%s is publicly readable' % path
+
+
+def test_privacy_says_where_to_change_document_answers(open_page):
+    """C16 fix round item 4: the portal can change these answers now"""
+    page = open_page('/privacy/')
+    text = visible_text(page)
+    assert 'You can see and change these answers any time in your portal under Search settings, or by emailing hello@steadypathcareers.com.' in text
+    assert 'Once the portal update is live' not in text

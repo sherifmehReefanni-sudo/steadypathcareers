@@ -52,7 +52,7 @@
   ];
   var STYLE = [['Working on a team', 'Working on my own'], ['Fast-paced', 'Steady pace'], ['Clear structure', 'Flexible and open'], ['Facing people', 'Behind the scenes']];
   var OWN_MAX = 10;
-  var WHY_MAX = 300; /* the reason for looking a client lets us share with employers: the screen, drafts and the payload all keep at most this */
+  var WHY_MAX = 300; /* the reason for looking used in the client's own applications and interview prep: the screen, drafts and the payload all keep at most this */
   var STRENGTHS = ['Communication', 'Problem solving', 'Teamwork', 'Leadership', 'Training others', 'Organization', 'Customer care', 'Attention to detail', 'Adapting to change', 'Time management', 'Calm under pressure', 'Learning new systems fast'];
 
   /* Fields: tile, the old "Type of work" values it stands for, suggested titles, skills, extra strengths, and its module screens.
@@ -406,7 +406,7 @@
   add({ id: 'welcome', stop: 0, bare: 1, html: function () {
     var resume = D._saved && D.name ? '<p class="i2-note">Welcome back, ' + esc(String(D.name).split(' ')[0]) + '. Your answers are saved on this device, so you can pick up where you left off.</p>' : '';
     return '<div class="i2-hi"><img class="i2-face i2-mark" src="' + esc(MARK) + '" alt="" width="88" height="88" decoding="async"><div><p class="i2-k">Steady Path Careers</p><h2 class="i2-h">Hi, welcome.</h2><p class="i2-p">About 15 minutes. Most of it is tapping. You can stop anytime and pick up later.</p></div></div>' +
-      '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 14 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>Your answers are never sold or shared with employers.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 1 business day and email you. Matches show up in your portal.</span></li></ul>' +
+      '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 14 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never sell your answers. Nothing goes to an employer unless you send it yourself.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 1 business day and email you. Matches show up in your portal.</span></li></ul>' +
       '<p class="i2-note i2-saves">Your answers save on this phone or computer as you go. Until you tap Send or ask for a finish-later link, the only things this form sends to Steady Path are which screen you are on and the kind of work you pick, with a random ID and no name. Visits to this page are counted as our Privacy page describes.</p>' + resume +
       (PREVIEW ? '<p class="i2-warn"><b>Preview.</b> This version sends nothing. At the end you will see exactly what it would send.</p>' : '');
   }, next: "Let's go", after: '<p class="i2-talk">Want to talk to a person first? Call or text <a href="tel:+17327590008">(732) 759-0008</a>.</p>' });
@@ -414,7 +414,7 @@
 
   add({ id: 'contact', stop: 1, need: ['name', 'email', 'phone'], html: function () {
     /* r46: the phone stays required, because the live API (v1.45 writeIntake_) refuses a submission without one */
-    return h('Where should we send your matches?', 'Your email is how you sign in. We call or text only about your search. We never sell your details or share them with employers.') +
+    return h('Where should we send your matches?', 'Your email is how you sign in. We call or text only about your search. We never sell your details. Nothing goes to an employer unless you send it yourself.') +
       inp('name', 'First and last name, as it should appear on your resume', 'text', { ac: 'name', req: 1 }) +
       inp('email', 'Email you check daily', 'email', { ac: 'email', req: 1, im: 'email' }) +
       inp('phone', 'Phone', 'tel', { ac: 'tel', req: 1, im: 'tel', ph: '732-555-0123', help: 'Why we ask: so a person can reach you if a question about your search needs a quick answer.' });
@@ -450,7 +450,7 @@
       inp('licenses', 'Licenses and certifications: exact name, state, active or expired', 'area', { help: 'Only ones you hold, written exactly as issued.' }) +
       (V.noResume ? inp('history', 'Your work history: employer, title, dates, what you did', 'area', { ph: 'Comfort Dental, General Dentist, Nov 2024 to Mar 2025…' }) : '');
   } });
-  add({ id: 'edu', stop: 1, need: ['education'], html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', '', O.education, { one: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text'); } });
+  add({ id: 'edu', stop: 1, need: ['education'], html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', 'Your highest education', O.education, { one: 1, req: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text'); } });
   add({ id: 'linkedin', stop: 1, html: function () {
     return h('Your LinkedIn', 'Optional. Recruiters check it, so it should match your resume.') + inp('linkedin', 'LinkedIn profile link', 'url', { ph: 'https://www.linkedin.com/in/…', im: 'url' }) +
       toggle('linkedinMakeover', 'I am interested in a LinkedIn makeover too', 'Just tells us you are interested. Nothing is added or charged.');
@@ -574,12 +574,12 @@
   /* the public answer first (used only in application answers and interview prep), then the private box (never used on documents) */
   add({ id: 'why', stop: 4, need: ['v2.whyShare'], html: function () {
     return h('Why are you looking for a new job?', 'Employers often ask this. Write one or two sentences we can use in your applications and interview prep. Keep it short and positive.') +
-      inp('v2.whyShare', 'What we can tell employers', 'area', { req: 1, max: WHY_MAX }) +
+      inp('v2.whyShare', 'Your answer for applications and interviews', 'area', { req: 1, max: WHY_MAX }) +
       inp('v2.whyLooking', 'Anything else about why you are looking? (private, optional)', 'area', { help: 'Only Steady Path Careers sees this. It is never used on your documents or shared with employers.' });
   } });
   add({ id: 'know', stop: 4, need: function () { return D.gaps === 'Yes' ? ['gapWords'] : []; }, html: function () {
     return h('Anything we should know?', 'All optional, except how to describe a gap if you have one. Each question says who sees your answer.') +
-      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1, help: 'Employers do not see this answer.' }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { req: 1, help: 'This is the wording Steady Path Careers uses if an employer or an application asks about the gap. We use your words, not ours.' }) : '') +
+      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1, help: 'Employers do not see this answer.' }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { req: 1, help: 'Steady Path Careers uses your words in your documents and suggested answers when a gap comes up. We use your words, not ours.' }) : '') +
       inp('v2.accommodations', 'Anything we should plan around? (private, optional)', 'text', { help: 'Private. Only Steady Path Careers sees this, and it is never used on your documents or shared with employers. For example: schedule needs or a workplace accommodation.' }) +
       inp('neverMention', 'Anything you do NOT want mentioned anywhere', 'area', { help: 'Employers never see this. It is a hard rule: every document is checked against it.' }) +
       chips('privateSearch', 'Should your search stay private?', O.privateSearch, { one: 1, help: 'Private means we search job postings only, never public job-board profiles.' }) +
@@ -653,7 +653,8 @@
     var mic = o.voice && SR ? '<button type="button" class="i2-mic" data-mic="' + k + '" aria-label="Speak instead of typing">' + MIC + '<span>Speak</span></button>' : '';
     return '<div class="q" id="q_' + id + '">' + lab + help + field + cnt + mic + '</div>';
   }
-  function charCount(v, max) { return String(v == null ? '' : v).length + ' of ' + max + ' characters'; }
+  /* never "350 of 300": a longer value is shown whole and the person is asked to shorten it */
+  function charCount(v, max) { var n = String(v == null ? '' : v).length; return n > max ? 'This is ' + (n - max) + ' characters over the limit of ' + max + '. Please shorten it before sending.' : n + ' of ' + max + ' characters'; }
   function blank(v) { return !String(v == null ? '' : v).trim(); }
   function chips(k, label, opts, o) {
     o = o || {}; var v = get(k), id = idOf(k), one = !!o.one;
@@ -735,7 +736,7 @@
     return Array.isArray(v) ? !v.length : !v;
   }
   var LETTER = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your city, state and ZIP', start: 'your earliest start date', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', payFloor: 'the lowest pay you would accept', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking that we can tell employers', gapWords: 'how you want the gap described, in your own words' };
+  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your city, state and ZIP', start: 'your earliest start date', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', payFloor: 'the lowest pay you would accept', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking, for your applications and interviews', gapWords: 'how you want the gap described, in your own words' };
 
   function stopOf(i) { return S[Math.min(Math.max(i, 0), S.length - 1)].stop; }
   /* Focus (finding 4): after a full render, focus goes to the new question (or to an error); after an in-place render(false),
@@ -790,9 +791,11 @@
     var caret = null; try { if (keep && ae.selectionStart != null) caret = [ae.selectionStart, ae.selectionEnd]; } catch (e) {}
     var cls = msgKind === 'err' ? 'i2-err' : 'i2-info', role = msgKind === 'err' ? 'alert' : 'status';
     var cn = counter();
+    if (addedAt !== cur) addedAt = -1; /* the line shows only on the screen the draft opened at, until the person moves on */
     var html = pathbar(st) + (s.bare ? '' : '<p class="i2-count" id="i2count">Question ' + cn.n + ' of ' + cn.m + '</p>') + '<div class="i2-card-wrap"><section class="i2-sheet' + (s.bare ? ' bare' : '') + '" data-screen="' + s.id + '" aria-labelledby="i2title i2q">' +
       '<p class="i2-step" id="i2title">' + (s.bare ? 'Welcome' : 'Stop ' + (st + 1) + ' of 5: ' + esc(STOPS[st])) + '</p>' +
       (msg ? '<div class="' + cls + '" id="i2msg" role="' + role + '" tabindex="-1">' + msg + '</div>' : '') +
+      (addedAt === cur ? '<p class="i2-note i2-added">We added a question since you started.</p>' : '') +
       s.html() + nav(s) + (s.after || '') + '</section></div>';
     ROOT.innerHTML = html;
     var q = ROOT.querySelector('.i2-sheet .i2-h'); if (q) { q.id = 'i2q'; q.setAttribute('tabindex', '-1'); }
@@ -1161,10 +1164,13 @@
 
   /* start: never past the first screen with a missing required answer, never straight onto Confirm (at most the review), and a
      hidden screen falls back to the nearest earlier one, not to the welcome (finding 8) */
+  /* questions that became required on Dec 9, 2026 (C16): an older draft taken back to one of them is told why, once */
+  var ADDED_REQ = ['education', 'v2.whyShare', 'v2.proudestWin', 'gapWords'], addedAt = -1;
   function startAt() {
     if (!(cur >= 0) || cur >= S.length) cur = 0;
     cur = Math.min(cur, idx('review'));
-    for (var i = 0; i < cur; i++) if (visible(i) && needOf(S[i]).length) { cur = i; break; }
+    addedAt = -1;
+    for (var i = 0; i < cur; i++) if (visible(i) && needOf(S[i]).length) { if (needOf(S[i]).some(function (k) { return ADDED_REQ.indexOf(k) >= 0; })) addedAt = i; cur = i; break; }
     while (cur > 0 && !visible(cur)) cur--;
   }
   function useState(st) { D = st; V = D.v2; fixMod(); file = null; parsed = null; parsing = false; readOk = false; noFileOk = false; askNoRes = false; cur = atToCur(D._at); startAt(); }

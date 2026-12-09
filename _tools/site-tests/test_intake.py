@@ -1,7 +1,7 @@
 """The intake form (/start/) opens, shows the honest price, and a person can move forward and back.
 Nothing is ever submitted: the conftest blocks every POST, so no intake, funnel ping or "finish later" email can go out.
 
-Dec 9, 2026 (plan C16, WP5): the "why" screen asks first for a short reason we can tell employers (required, 300 characters at
+Dec 9, 2026 (plan C16, WP5): the "why" screen asks first for a short answer for applications and interviews (required, 300 characters at
 most), then a private box (optional, never used on documents). Education, a proudest win OR numbers, and the gap wording when
 there is a gap are required. Send checks every screen before it, so an older draft is taken to the first answer it is missing.
 The payload carries v2.whyShare and version 3. The send checks run in the form's preview mode, which never calls the backend."""
@@ -122,7 +122,7 @@ def test_why_screen_public_answer_first_and_required(open_page):
     boxes = page.locator('#i2 textarea')
     assert boxes.count() == 2 and boxes.nth(0).get_attribute('data-k') == 'v2.whyShare' and boxes.nth(1).get_attribute('data-k') == 'v2.whyLooking', 'public question must come first'
     pub = page.locator('#i2 [data-k="v2.whyShare"]')
-    assert page.inner_text('label[for="f_v2_whyShare"]').startswith('What we can tell employers')
+    assert page.inner_text('label[for="f_v2_whyShare"]').startswith('Your answer for applications and interviews')
     assert pub.get_attribute('aria-required') == 'true' and pub.get_attribute('maxlength') == '300'
     assert page.inner_text('label[for="f_v2_whyLooking"]') == 'Anything else about why you are looking? (private, optional)'
     assert 'Only Steady Path Careers sees this. It is never used on your documents or shared with employers.' in text
@@ -132,7 +132,7 @@ def test_why_screen_public_answer_first_and_required(open_page):
     assert box and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'the new box runs off a phone screen'
 
     cont(page)  # nothing typed: stays, with a message
-    assert screen_id(page) == 'why' and 'Please add a sentence or two on why you are looking that we can tell employers.' in visible_text(page)
+    assert screen_id(page) == 'why' and 'Please add a sentence or two on why you are looking, for your applications and interviews.' in visible_text(page)
     assert pub.get_attribute('aria-invalid') == 'true'
     page.fill('#i2 [data-k="v2.whyShare"]', '   ')  # spaces are not an answer
     cont(page)
@@ -150,6 +150,10 @@ def test_why_screen_public_answer_first_and_required(open_page):
 def test_education_win_and_gap_wording_are_required(open_page):
     page = start(open_page)
     at(page, 'edu')
+    # the same required marker and group label as the other required questions (fix round item 12)
+    assert page.locator('#l_f_education .req').count() == 1, 'education has no required marker'
+    assert page.get_attribute('#g_f_education', 'aria-labelledby') == 'l_f_education'
+    assert 'We added a question since you started.' not in visible_text(page), 'a fresh form says a question was added'
     cont(page)
     assert screen_id(page) == 'edu' and 'Prefer not to show' in page.inner_text('#i2msg')
     page.locator('#i2 [data-c="education"][value="Prefer not to show"]').check()
@@ -192,6 +196,7 @@ def test_old_draft_is_walked_back_on_send(open_page):
     """answers saved before the new questions: Send goes to the first missing answer (education, then the reason), never sends"""
     page = start(open_page, old_draft(), preview=True)
     assert screen_id(page) == 'edu', 'an old draft should open at the first answer it is missing'
+    assert visible_text(page).count('We added a question since you started.') == 1, 'no line saying the question is new'
     at(page, 'confirmSend')
     sign(page)
     cont(page)
@@ -222,6 +227,7 @@ def test_finish_later_link_with_an_old_draft_opens_and_asks_for_the_new_answers(
     page.wait_for_timeout(600)
     assert 'Your emailed answers are here' in visible_text(page)
     assert screen_id(page) == 'edu', 'the old draft did not open at the first new required answer'
+    assert 'We added a question since you started.' in visible_text(page)
     p = page.evaluate('window.__i2payload()')
     assert p['name'] == 'Sam Sample' and p['titles'] == 'Office Manager\nExecutive Assistant' and p['payFloor'] == '65000', p
     assert p['v2']['whyLooking'] == 'My team is moving to another state.' and p['v2']['whyShare'] == '' and p['v2']['version'] == '3'
@@ -245,6 +251,20 @@ def test_know_screen_says_truthfully_who_sees_each_answer(open_page):
     page.wait_for_timeout(200)
     text = visible_text(page)
     assert 'Employers never see these' not in text, 'the gap wording is used on documents, so the screen must not say employers never see these answers'
-    assert 'This is the wording Steady Path Careers uses if an employer or an application asks about the gap.' in text
+    assert 'Steady Path Careers uses your words in your documents and suggested answers when a gap comes up.' in text
     assert page.inner_text('label[for="f_v2_accommodations"]') == 'Anything we should plan around? (private, optional)'
     assert 'it is never used on your documents or shared with employers' in text
+
+
+def test_welcome_and_contact_say_who_sends_to_employers(open_page):
+    """fix round items 2 and 3: no screen says answers are never shared with employers while one answer is written for them"""
+    page = start(open_page)
+    text = visible_text(page)
+    assert 'We never sell your answers. Nothing goes to an employer unless you send it yourself.' in text
+    assert 'never sold or shared with employers' not in text
+    at(page, 'contact')
+    assert 'share them with employers' not in visible_text(page)
+    at(page, 'know')
+    page.locator('#i2 [data-c="gaps"][value="Yes"]').check()
+    page.wait_for_timeout(200)
+    assert 'Steady Path Careers uses your words in your documents and suggested answers when a gap comes up. We use your words, not ours.' in visible_text(page)

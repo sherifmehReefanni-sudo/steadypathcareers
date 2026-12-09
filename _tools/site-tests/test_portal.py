@@ -156,7 +156,7 @@ def conftest_root():
 def test_c16_yes_opens_one_sheet_with_only_missing_fields(open_page):
     page = open_page('/portal/?demo=1&v=jobs', width=390, height=844, wait=1000)
     say_yes(page)
-    assert NEW_YES_TOAST in toast_text(page)
+    assert NEW_YES_TOAST not in toast_text(page), 'a toast repeats what the sheet says (fix round item 11)'
     dlg = page.locator('.da-dlg[role="dialog"][aria-modal="true"]')
     assert dlg.count() == 1
     assert DA_TITLE in dlg.inner_text()
@@ -300,4 +300,155 @@ def test_c16_home_refreshes_on_open_and_return_never_on_a_timer(open_page):
     page.wait_for_timeout(300)
     assert len(actions(page, 'me')) == 3, 'coming back to the tab did not refresh the card'
     assert not page.locator('[data-dahome]').count(), 'the card stayed after the answers came in'
+    no_post(page)
+
+
+# ---------------- C16 fix round (Dec 9, 2026): review findings ----------------
+def open_sheet_from_home(page):
+    page.evaluate("go('home')"); page.wait_for_timeout(300)
+    page.click('[data-daopen]'); page.wait_for_timeout(200)
+    assert page.locator('.da-dlg').count() == 1
+
+
+def test_c16_typed_answers_survive_closing_the_sheet(open_page):
+    """Finding 1: Not now, Escape and a tap on the backdrop keep what was typed (in memory only) until a save succeeds."""
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    ls_before = page.evaluate('JSON.stringify(Object.keys(localStorage).sort())')
+    open_sheet_from_home(page)
+    page.fill('#daq-why', 'typed before Not now')
+    page.select_option('#daq-start', 'Within 2 weeks')
+    page.click('.da-dlg [data-daclose]'); page.wait_for_timeout(200)
+    assert not page.locator('.da-dlg').count()
+    open_sheet_from_home(page)
+    assert page.input_value('#daq-why') == 'typed before Not now', 'Not now threw the typed answer away'
+    assert page.input_value('#daq-start') == 'Within 2 weeks'
+    page.fill('#daq-why', 'typed before Escape')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    open_sheet_from_home(page)
+    assert page.input_value('#daq-why') == 'typed before Escape', 'Escape threw the typed answer away'
+    page.fill('#daq-why', 'typed before the backdrop')
+    page.mouse.click(4, 4); page.wait_for_timeout(200)  # the backdrop, outside the sheet
+    assert not page.locator('.da-dlg').count(), 'a tap on the backdrop did not close the sheet'
+    open_sheet_from_home(page)
+    assert page.input_value('#daq-why') == 'typed before the backdrop', 'a tap on the backdrop threw the typed answer away'
+    assert page.evaluate('JSON.stringify(Object.keys(localStorage).sort())') == ls_before, 'typed answers went to localStorage'
+    assert 'typed before' not in page.evaluate('location.href')
+    # a successful save clears them
+    page.click('[data-dasave="q"]'); page.wait_for_timeout(500)
+    assert not page.locator('.da-dlg').count()
+    assert page.evaluate('JSON.stringify(S.da.dq)') == '{}', 'typed answers kept after a successful save'
+    no_post(page)
+
+
+def test_c16_sheet_waits_until_the_yes_is_saved(open_page):
+    """Finding 8: while the Yes request is still pending there is no sheet; it opens once the Yes is confirmed."""
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    page.evaluate("""() => { var o = demoApi; window.__rel = null; demoApi = function (b) { if (b.action === 'answer') { S.demoLog.push(JSON.parse(JSON.stringify(b)));
+        return new Promise(function (res) { window.__rel = function () { res({ ok: true, job: b.job, answer: 'Yes', ready: daDemoReady() }); }; }); } return o(b); }; }""")
+    page.evaluate('answer("J-101", "yes")'); page.wait_for_timeout(600)
+    assert page.evaluate('typeof window.__rel') == 'function', 'the Yes was not sent'
+    page.evaluate('render()'); page.wait_for_timeout(100)  # any redraw while the Yes is pending (a tab change, a toast) must not show it
+    assert not page.locator('.da-dlg').count() and not page.evaluate('S.da.open'), 'the sheet showed before the Yes was saved'
+    page.evaluate('window.__rel()'); page.wait_for_timeout(300)
+    assert page.locator('.da-dlg').count() == 1, 'the sheet did not open after the Yes was saved'
+    no_post(page)
+
+
+PWN = '</textarea><i id="pwn1">x</i>"><i id="pwn2">y</i> 5 < 6 & 7'
+
+
+def test_c16_answers_from_the_api_show_as_text(open_page):
+    """Finding 8: a < (or a closing tag, or a quote) in a docAnswers value is text in every box, never markup."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    page.evaluate("""v => { ['why', 'school', 'win', 'software'].forEach(function (k) { S.data.docAnswers[k] = v; }); render(); }""", PWN)
+    page.wait_for_timeout(200)
+    assert not page.locator('#pwn1, #pwn2').count(), 'a docAnswers value was drawn as markup'
+    for k in ('why', 'school', 'win', 'software'):
+        assert page.input_value('#das-' + k) == PWN, k
+    no_post(page)
+
+
+def test_c16_stored_value_outside_the_options_is_kept(open_page):
+    """Finding 9: a stored answer that is not one of today's options shows as the chosen value, not Not answered, and is kept."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    odd = "Bachelor's <in progress>"
+    page.evaluate("v => { S.data.docAnswers.education = v; render(); }", odd)
+    page.wait_for_timeout(200)
+    assert page.input_value('#das-education') == odd, 'the stored value is not shown as chosen'
+    assert page.evaluate("document.querySelector('#das-education').selectedOptions[0].textContent") == odd
+    page.fill('#das-why', 'A new reason.')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(500)
+    assert actions(page, 'docAnswers')[-1]['answers'] == {'why': 'A new reason.'}, 'the unknown stored value was sent or cleared'
+    no_post(page)
+
+
+def test_c16_overridden_fields_get_one_quiet_line(open_page):
+    """Finding 7: keys in overridden get one line under the field; nothing else from that list is ever shown."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    line = 'Steady Path Careers set this answer for your documents. Your change is saved, and we will review it.'
+    reply = page.evaluate('daDemoApi({ answers: {} })')
+    reply['overridden'] = ['why', '<i id="pwn3">z</i>', 'notAField', 'why']
+    stub(page, 'docAnswers', reply)
+    page.fill('#das-why', 'Changed by me.')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(400)
+    assert page.locator('section.da').inner_text().count(line) == 1
+    assert page.locator('#das-why-o').inner_text() == line
+    assert 'das-why-o' in (page.get_attribute('#das-why', 'aria-describedby') or '')
+    assert not page.locator('#pwn3').count() and 'notAField' not in page.locator('section.da').inner_text()
+    no_post(page)
+
+
+def test_c16_yes_line_only_after_a_yes_and_one_toast(open_page):
+    """Findings 10 and 11: the sheet says the Yes is saved only when a Yes opened it; no second toast when it opens."""
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    say_yes(page)
+    assert 'Your Yes is saved.' in page.locator('.da-dlg').inner_text()
+    assert NEW_YES_TOAST not in toast_text(page), 'a toast repeats what the sheet says'
+    page.click('.da-dlg [data-daclose]'); page.wait_for_timeout(200)
+    open_sheet_from_home(page)
+    assert 'Your Yes is saved.' not in page.locator('.da-dlg').inner_text(), 'the Yes line shows when Home opened the sheet'
+    no_post(page)
+
+
+def test_c16_one_or_a_few_answers(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    stub(page, 'answer', {'ok': True, 'answer': 'Yes', 'ready': {'ok': False, 'needs': ['why'], 'waiting': ''}})
+    say_yes(page)
+    assert 'Steady Path Careers needs one more answer.' in page.locator('.da-dlg').inner_text()
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    say_yes(page)
+    assert 'Steady Path Careers needs a few more answers.' in page.locator('.da-dlg').inner_text()
+    no_post(page)
+
+
+def test_c16_bad_answers_names_the_field(open_page):
+    """Finding 12: a bad answers error points at the field to fill, never at trying again in a minute."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    stub(page, 'docAnswers', {'ok': False, 'error': 'bad answers', 'field': 'workAuth'})
+    page.select_option('#das-workAuth', '')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
+    err = page.locator('#das-workAuth-e').inner_text()
+    assert 'try again in a minute' not in err and 'Please' in err
+    # the sheet: the server names a field the sheet did not show; it is added, marked and focused
+    open_sheet_from_home(page)
+    stub(page, 'docAnswers', {'ok': False, 'error': 'bad answers', 'field': 'workAuth'})
+    page.fill('#daq-why', 'A reason.')
+    page.click('[data-dasave="q"]'); page.wait_for_timeout(300)
+    assert page.locator('#daq-workAuth-e').count() == 1, 'the field the server named is not shown'
+    assert page.evaluate('document.activeElement.id') == 'daq-workAuth'
+    assert 'try again in a minute' not in page.locator('.da-dlg').inner_text()
+    no_post(page)
+
+
+def test_c16_old_over_limit_value_is_marked(open_page):
+    """Finding 12: a stored answer over the limit shows whole, is marked, and asks to be shortened; the counter never says 350 of 300."""
+    page = open_page('/portal/?demo=1&v=prefs', wait=1000)
+    page.evaluate("v => { S.data.docAnswers.why = v; render(); }", 'x' * 350)
+    page.wait_for_timeout(200)
+    assert page.input_value('#das-why') == 'x' * 350
+    n = page.locator('#das-why-n').inner_text()
+    assert '350 of 300' not in n and 'shorten' in n, n
+    assert page.get_attribute('#das-why', 'aria-invalid') == 'true'
+    page.fill('#das-why', 'x' * 280)
+    assert page.locator('#das-why-n').inner_text() == '280 of 300'
     no_post(page)
