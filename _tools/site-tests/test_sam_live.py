@@ -1,8 +1,10 @@
 """Sam live (Dec 9, 2026): the rigged Sam in img/sam/live/, assets/sam-live.css and assets/sam-live.js.
 
 The motion rule (owner decision, Dec 9): Sam moves when something happens or when he gives a direction, and is still while
-the person reads, types or decides. Each move lasts at most 2.4 s (raised from 1.6 s for the acting pass, Dec 9), then
-one blink by default (at most 3), then he is still. Never a loop; the optional idle stops itself after 30 s.
+the person reads, types or decides. Each move lasts at most 1.6 s, then one blink by default (at most 3), then he is still.
+Never a loop. (A longer "expressive" timing set, up to 2.4 s, exists only behind a build flag while the owner decides;
+_tools/sam/test/test_same_look.js holds it to 2.4 s. The shipped CSS is checked here against 1.6 s.) The optional idle
+is off by default and runs at most 30 s on screen.
 These checks hold the files to that rule, and the rigged drawing to the approved look.
 
 Sam is not on any live page yet, so these pages are made up here and served from the repo under http://sam.test/ by the
@@ -21,9 +23,9 @@ from conftest import ROOT
 
 ORIGIN = 'http://sam.test'
 POSES = ['wave', 'point', 'cheer', 'hold', 'think', 'check', 'rest']
-MOVES = {'wave': 2000, 'blink': 400, 'tilt': 1400, 'point': 1700, 'point-left': 1900, 'cheer': 2200, 'tick': 2200,
-         'scout': 2400, 'think': 2400, 'settle': 1600}
-MAX_MOVE_MS = 2400
+MOVES = {'wave': 1600, 'blink': 400, 'tilt': 1400, 'point': 1600, 'point-left': 1600, 'cheer': 1600, 'tick': 1600,
+         'scout': 1600, 'think': 1600, 'settle': 1600}
+MAX_MOVE_MS = 1600  # the owner's rule (DECISIONS_2026-12-09 item 4); never raise this without his written yes
 OWN = {'wave': 'wave', 'blink': 'wave', 'tilt': 'think', 'point': 'point', 'point-left': 'point', 'cheer': 'cheer',
        'tick': 'hold', 'scout': 'check', 'think': 'think', 'settle': 'rest'}
 
@@ -146,9 +148,20 @@ def test_rigged_pose_at_rest_draws_the_approved_still(sam_page, pose, scale):
     page = sam_page('<span class="sam-live" id="s" data-pose="%s" style="width:320px">%s</span>' % (pose, live),
                     reduced=True, width=400, height=600, scale=scale)
     shots = {}
-    # the first screenshot of a page can differ from later ones (raster warm-up), so one is taken and thrown away
-    for label, svg in (('warm-up', still), ('still', still), ('rigged svg', live), ('still again', still)):
-        page.evaluate('(t) => { const s = document.getElementById("s"); s.innerHTML = t; s.querySelector("svg").style.display = "block"; }', svg)
+    # the first renders of a page can differ from later ones (raster warm-up, sometimes for two inserts at 1x), so the
+    # still is inserted and shot again until two inserts in a row match; that settled render is the reference
+    put = '(t) => { const s = document.getElementById("s"); s.innerHTML = t; s.querySelector("svg").style.display = "block"; }'
+    prev = None
+    for _ in range(6):
+        page.evaluate(put, still)
+        cur = page.locator('#s').screenshot()
+        if prev is not None and shot_diff(page, prev, cur)['any'] == 0:
+            break
+        prev = cur
+    shots['still'] = cur
+    for label, svg in (('rigged svg', live), ('still again', still)):
+        page.evaluate(put, svg)
+        page.locator('#s').screenshot()  # warm-up for the new content
         shots[label] = page.locator('#s').screenshot()
     # back to the still <img> fallback, then let sam-live.js fetch and inline img/sam/live/sam-<pose>.svg itself
     page.evaluate('(p) => { const s = document.getElementById("s"); s.innerHTML = "<img alt=\'\' style=\'display:block\' src=\'/" + p + "\'>"; s._sam = 0; SamLive.scan(); }', still_file(pose))
@@ -178,7 +191,7 @@ def test_the_approved_stills_are_untouched():
 
 def test_every_move_ends_in_time_then_blinks_then_stops(sam_page):
     """Every move on its own pose, all at once (also two or more Sams on one page): each move's clock ends within its
-    duration (at most 2.4 s), then at most data-blinks blinks (here 1), then no animation is left at all, and every
+    duration (at most 1.6 s), then at most data-blinks blinks (here 1), then no animation is left at all, and every
     part is back at its still transform."""
     body = ''.join(span(OWN[m], ' data-blinks="1" data-m="%s"' % m) for m in MOVES)
     page = sam_page(body, height=2000)
@@ -520,9 +533,19 @@ def test_idle_is_off_by_default_and_stops_itself(sam_page):
         page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
         page.wait_for_timeout(150)
     assert phases == [['m-wave'], ['m-blinks'], ['m-idle']], phases
-    # out of view: it stops
-    page.evaluate('() => { document.body.insertAdjacentHTML("afterbegin", "<div style=\'height:3000px\'></div>"); }')
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=3000)
+    # out of view: it pauses, and back in view it carries on where it was (never a fresh 30 s)
+    page.wait_for_timeout(600)
+    clock = '() => document.getAnimations().find(a => a.animationName === "sam-k").currentTime'
+    page.evaluate('() => { const d = document.createElement("div"); d.id = "push"; d.style.height = "3000px"; document.body.prepend(d); }')
+    page.wait_for_function('() => /sam-hold/.test(document.getElementById("a").className)', timeout=3000)
+    assert page.evaluate(RUNNING) == 0, 'the idle ran off screen'
+    t_out = page.evaluate(clock)
+    page.wait_for_timeout(700)
+    assert page.evaluate(clock) == t_out, 'the idle moved on while off screen'
+    page.evaluate('() => document.getElementById("push").remove()')
+    page.wait_for_function('() => !/sam-hold/.test(document.getElementById("a").className)', timeout=3000)
+    t_back = page.evaluate(clock)
+    assert t_back >= t_out, 'the idle restarted on re-entry (%s after %s)' % (t_back, t_out)
     assert not page.errors
     calm = sam_page(span('wave', ' data-idle="on"'), reduced=True)
     calm.wait_for_timeout(600)
@@ -540,3 +563,45 @@ def test_rig_json_gives_head_part_pivots_in_figure_units():
                 assert abs(fx - (160 + (x - 160) * 1.3)) < 0.01 and abs(fy - (166 + (y - 166) * 1.3)) < 0.01, (pose, g)
             else:
                 assert (fx, fy) == (x, y), (pose, g)
+
+
+def test_shipped_moves_keep_the_16_second_rule():
+    """the CSS the site loads: every move's clock is at most 1.6 s (the owner's rule)"""
+    css = read('assets/sam-live.css')
+    durs = {m: int(ms) for m, ms in re.findall(r'\.sam-live\.m-([a-z-]+)\{animation:sam-k (\d+)ms linear\}', css) if m != 'idle'}
+    assert set(durs) == set(MOVES), durs
+    assert all(d <= MAX_MOVE_MS for d in durs.values()), durs
+    assert durs == MOVES, durs
+
+
+MOUTH_FRAMES = '''(m) => { const el = document.querySelector('.sam-live'); SamLive.play(el, m);
+  const an = document.getAnimations(), dur = parseFloat(getComputedStyle(el).animationDuration) * 1000, bad = [];
+  for (let t = 0; t <= dur; t += 1000 / 30) {
+    an.forEach(a => { a.pause(); a.currentTime = t; });
+    const ops = [...el.querySelectorAll('.s-m0, .s-mSmile, .s-mBig, .s-mO, .s-mSide')].map(g => +getComputedStyle(g).opacity);
+    const on = ops.filter(o => o > 0);
+    if (on.length !== 1 || on[0] !== 1) bad.push([Math.round(t), ops]);
+  }
+  an.forEach(a => a.cancel()); SamLive.stop(el); return bad; }'''
+
+
+@pytest.mark.parametrize('move', sorted(MOVES))
+def test_exactly_one_mouth_at_every_frame(sam_page, move):
+    """mouth changes are hard cuts: at every frame at 30 fps exactly one mouth shows, fully (no double or grey mouth)"""
+    page = sam_page(span(OWN[move]))
+    page.wait_for_function(IN_VIEW)
+    assert page.evaluate(MOUTH_FRAMES, move) == []
+
+
+def test_scout_hand_stays_under_the_binoculars(sam_page):
+    """through the whole scout, at 30 fps, the hand keeps its place under the binoculars' right lens within 2 units"""
+    page = sam_page(span('check', width=320))
+    page.wait_for_function(IN_VIEW)
+    drift = page.evaluate('''() => { const el = document.querySelector('.sam-live'), k = 320 / el.getBoundingClientRect().width;
+      const c = (s) => { const r = el.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const off = () => { const l = c('.s-bino circle:nth-of-type(2)'), h = c('.s-handR circle'); return [h[0] - l[0], h[1] - l[1]]; };
+      const rest = off(); SamLive.play(el, 'scout'); const an = document.getAnimations(); let worst = 0;
+      for (let t = 0; t <= 1600; t += 1000 / 30) { an.forEach(a => { a.pause(); a.currentTime = t; });
+        const o = off(); worst = Math.max(worst, Math.abs(o[0] - rest[0]) * k, Math.abs(o[1] - rest[1]) * k); }
+      return worst; }''')
+    assert drift < 2.0, 'the hand moved %.2f units away from its place under the binoculars' % drift

@@ -28,8 +28,11 @@ es.forEach(function (e) {
 var el = e.target;
 if (!el.isConnected) { el._io.disconnect(); el._io = null; el._sam = 3; clear(el); return; }
 el._in = e.isIntersecting;
-if (!el._in) { if (el._m && el._m !== 'blinks' && el._m !== 'idle') el._next = el._m; clear(el); }
-else if (el._next) play(el, el._next);
+if (!el._in) {
+if (el._m === 'idle') el.classList.add('sam-hold');
+else { if (el._m && el._m !== 'blinks') el._next = el._m; clear(el); }
+} else if (el._next) play(el, el._next);
+else if (el._m === 'idle') el.classList.toggle('sam-hold', d.hidden);
 else idle(el);
 });
 }
@@ -86,7 +89,7 @@ return true;
 function scan(root) { [].forEach.call((root || d).querySelectorAll('.sam-live'), up); }
 d.addEventListener('visibilitychange', function () {
 each(function (el) {
-el.classList.toggle('sam-hold', d.hidden && !!el._m);
+el.classList.toggle('sam-hold', !!el._m && (d.hidden || !el._in));
 if (!d.hidden && el._in && el._next) play(el, el._next);
 else if (!d.hidden) idle(el);
 });

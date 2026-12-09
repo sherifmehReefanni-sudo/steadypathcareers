@@ -20,6 +20,15 @@ only, never a second source: do not edit them and do not draw from them.
 | `demo.html` | Every pose and move on one page. Open it from disk; the site does not serve `/_tools`. |
 | `APP_PORT.md` | How the app reads the same rig. |
 
+## Owner choices
+
+- **Move length.** The site ships the default set, every move within 1.6 s (the owner's rule). An expressive set (the
+  same acting at up to 2.4 s) is built only with `SAM_TIMING=expressive node _tools/sam/build.js` and is pending the
+  owner's answer. `demo.html` shows both side by side.
+- **Idle** (`data-idle="on"`) is **off by default** and is the owner's choice to turn on for a given place. When on, it
+  starts when Sam appears, with no event, which departs from the rule that he is still while the person reads; it runs
+  at most 30 s of on-screen time per appearance or move (paused, never restarted, while off screen), then he is still.
+
 ## Pending owner approval
 
 - **5-row checklist**, pending owner approval (`img/sam/live/sam-hold-5.svg`, `data-pose="hold" data-rows="5"`): new art for intake progress.

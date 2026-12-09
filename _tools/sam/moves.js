@@ -1,16 +1,24 @@
-/* Sam's moves (v2, the acting pass, Dec 9, 2026): the one place their timing, size and expression live. build.js turns
-   this into assets/sam-live.css (site) and img/sam/live/sam-rig.json (app), so a wave is the same wave everywhere.
+/* Sam's moves (v3, Dec 9, 2026): the one place their timing, size and expression live. build.js turns this into
+   assets/sam-live.css (site) and img/sam/live/sam-rig.json (app), so a wave is the same wave everywhere.
 
-   Motion rule (owner decision, Dec 9, 2026): Sam moves when something happens or when he gives a direction; he is still
-   while the person reads, types or decides. A move lasts at most 2.4 s and starts and ends on the approved still pose,
-   then one blink (data-blinks, 0 to 3), then he is still. Nothing loops. The optional idle (data-idle="on") stops itself.
+   Motion rule (owner decision, DECISIONS_2026-12-09 item 4): Sam moves when something happens or when he gives a
+   direction; he is still while the person reads, types or decides. Each move lasts at most 1.6 s, then at most 3 blinks
+   (one by default), then he is still. Never an endless loop.
+
+   TWO TIMING SETS, ONE SOURCE, while the owner decides whether he wants longer moves:
+   - DEFAULT (what the site ships): MOVES, every move within 1.6 s, as the rule says. Moves written longer than 1.6 s are
+     retimed to fit by scaling all their key times (the poses, order and expression stay the same).
+   - EXPRESSIVE (pending the owner's answer, not shipped): MOVES_EXPRESSIVE, the same moves at their written lengths, up
+     to 2.4 s. Built only with  SAM_TIMING=expressive node _tools/sam/build.js ; demo.html shows both side by side.
+   The optional idle (data-idle="on") is off by default and stops itself.
 
    Acting (the owner asked for more life): the whole body takes part. Each gesture has an anticipation (a small opposite
    move, 80 to 200 ms), the main action, an overshoot and settle, and follow-through: the hand lags the forearm and the
    forearm the upper arm by about 60 ms, the hair and bow tie lag the head. The eyes lead (they move 100 to 150 ms before
    the head and return last). The torso leans toward the gesture and the knees give a little (the upper body dips while
    the legs shorten from the hips, feet planted). The face acts with the body: brows, mouth (cross-fades between drawn
-   shapes, 140 ms), lids (half, closed, blinks at natural points) and the happy squint (lower lids rise).
+   shapes switched with a hard cut, never two at once, at moments hidden by motion), lids (half, closed, blinks at
+   natural points) and the happy squint (lower lids rise).
 
    Tracks are written in milliseconds: group -> [[ms, { r, x, y, sx, sy, d, o }], ...], first at 0 and last at dur, both
    the still pose. r: degrees clockwise about the group's pivot; x, y: art units in the group's own space (head parts
@@ -18,21 +26,21 @@
    field is the still value (opacity: 1, or 0 for the extra mouths). Sides are the viewer's. */
 const NECK = [160, 190];
 const SHOULDER_R = [192, 190];
-const MAX_MOVE_MS = 2400;
-const FADE = 140;
+const MAX_MOVE_MS = 1600; /* the owner's rule; the expressive set (pending his answer) may run to EXPRESSIVE_MAX_MS */
+const EXPRESSIVE_MAX_MS = 2400;
 
 /* turn a group about another point than its own pivot: the same turn about its pivot plus an offset */
 function about(pivot, centre, r, extra = {}) {
   const a = (r * Math.PI) / 180, vx = pivot[0] - centre[0], vy = pivot[1] - centre[1];
   return Object.assign({ r, x: +(vx * Math.cos(a) - vy * Math.sin(a) - vx).toFixed(2), y: +(vx * Math.sin(a) + vy * Math.cos(a) - vy).toFixed(2) }, extra);
 }
-/* mouth cross-fades: seq [[ms, state], ...] from the approved mouth (m0) and back to it */
+/* mouth changes: seq [[ms, state], ...] from the approved mouth (m0) and back to it. Each change is a hard cut (the
+   build gives mouth tracks step-end timing), so exactly one mouth shows at every moment: no overlap, no grey half-mouth */
 function mouth(seq, dur) {
   const tr = {}, states = new Set(['m0', ...seq.map((s) => s[1])]);
   for (const S of states) {
-    let cur = 'm0';
     const pts = [[0, { o: S === 'm0' ? 1 : 0 }]];
-    for (const [t, st] of seq) { pts.push([t, { o: cur === S ? 1 : 0 }], [t + FADE, { o: st === S ? 1 : 0 }]); cur = st; }
+    for (const [t, st] of seq) pts.push([t, { o: st === S ? 1 : 0 }]);
     pts.push([dur, { o: S === 'm0' ? 1 : 0 }]);
     tr[S] = pts;
   }
@@ -71,7 +79,7 @@ function TICKS(n) {
   return t;
 }
 
-const MOVES = {
+const MOVES_EXPRESSIVE = {
   /* a friendly wave: dips, the arm rises with the shoulder, the forearm rocks with the hand trailing, he leans in,
      brows lift, the smile grows, a blink at the top of the wave */
   wave: move(2000, 'wave', Object.assign({
@@ -176,6 +184,11 @@ const MOVES = {
     head: [[0, {}], [160, { r: 1.5 }], [720, { r: -5 }], [1360, { r: 5 }], [1480, { r: 4.4 }], [1560, { r: 4.8 }], [1950, { r: 4.6 }], [2360, {}], [2400, {}]],
     bino: [[0, {}], [160, { r: 1.5 }], [720, { r: -5 }], [1360, { r: 5 }], [1480, { r: 4.4 }], [1560, { r: 4.8 }], [1950, { r: 4.6 }], [2360, {}], [2400, {}]],
     armR: [[0, {}], [160, about(SHOULDER_R, NECK, 1.5)], [720, about(SHOULDER_R, NECK, -5)], [1360, about(SHOULDER_R, NECK, 5)], [1480, about(SHOULDER_R, NECK, 4.4)], [1560, about(SHOULDER_R, NECK, 4.8)], [1950, about(SHOULDER_R, NECK, 4.6)], [2360, {}], [2400, {}]],
+    /* the whole assembly turns about the neck, which swings the hand sideways under the barrel by about 4 units at the
+       widest points; the forearm turns back a little so the hand stays under the binoculars on screen */
+    foreR: [[0, {}], [160, { r: 1 }], [720, { r: -3.8 }], [1360, { r: 4.4 }], [1480, { r: 3.8 }], [1560, { r: 4.2 }], [1950, { r: 4 }], [2360, {}], [2400, {}]],
+    /* what a turn cannot cancel (about 2.5 units along the arm) the hand takes up by sliding over the wrist */
+    handR: [[0, {}], [160, { y: 0.6 }], [720, { x: -0.8, y: -2.8 }], [1360, { x: -0.1, y: 2.5 }], [1480, { y: 2.2 }], [1560, { y: 2.4 }], [1950, { y: 2.3 }], [2360, {}], [2400, {}]],
     hair: [[0, {}], [780, { r: 1.4 }], [1420, { r: -1.4 }], [1640, { r: 0.4 }], [2400, {}]],
     bow: [[0, {}], [800, { r: 1.6 }], [1440, { r: -1.6 }], [1660, { r: 0.4 }], [2400, {}]],
     upper: [[0, {}], [720, { r: -1 }], [1360, { r: 1.2 }], [1480, { r: 1.2, y: 1.2 }], [1620, { r: 1 }], [2350, {}], [2400, {}]],
@@ -209,6 +222,17 @@ const MOVES = {
   }, knees([[0, {}], [500, { y: 1.5 }], [1000, {}], [1600, {}]]), mouth([[380, 'mSmile'], [1300, 'm0']], 1600))),
 };
 
+/* DEFAULT set: every move within MAX_MOVE_MS. A longer move keeps its keyframes in the same order and proportion, its
+   times scaled to fit (blinks and mouth cuts scale with it, so they stay on the same beats). */
+function fit(def, max) {
+  if (def.dur <= max) return def;
+  const k = max / def.dur, sc = (ms) => Math.round(ms * k);
+  const tracks = {};
+  for (const [g, tr] of Object.entries(def.tracks)) tracks[g] = tr.map(([ms, v]) => [sc(ms), v]);
+  return { dur: max, for: def.for, tracks };
+}
+const MOVES = Object.fromEntries(Object.entries(MOVES_EXPRESSIVE).map(([m, d]) => [m, fit(d, MAX_MOVE_MS)]));
+
 /* the blink after a move: one by default, at most 3, one per cycle near its end */
 const BLINKS = { cycle: 1800, max: 3, default: 1, track: [[0, { sy: 0 }], [1476, { sy: 0 }], [1548, { sy: 1 }], [1656, { sy: 0 }], [1800, { sy: 0 }]] };
 
@@ -224,4 +248,4 @@ const IDLE = {
 
 const EASE = 'cubic-bezier(.45,0,.25,1)';
 
-module.exports = { MOVES, BLINKS, IDLE, EASE, MAX_MOVE_MS };
+module.exports = { MOVES, MOVES_EXPRESSIVE, BLINKS, IDLE, EASE, MAX_MOVE_MS, EXPRESSIVE_MAX_MS };

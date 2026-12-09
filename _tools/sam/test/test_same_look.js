@@ -64,5 +64,16 @@ for (const [rel, text] of Object.entries(out)) {
   check(fs.existsSync(f) && fs.readFileSync(f, 'utf8') === text, `${rel} is not what build.js writes (run node _tools/sam/build.js)`);
 }
 
+// 5. the timing sets: the default (shipped) set keeps the owner's 1.6 s rule; the expressive set (behind
+//    SAM_TIMING=expressive, pending his answer) stays within 2.4 s; both have the same moves
+const M = require('../moves.js');
+check(M.MAX_MOVE_MS === 1600, 'MAX_MOVE_MS is not the owner\'s 1.6 s');
+check(Object.values(M.MOVES).every((d) => d.dur <= 1600), 'a default move is longer than 1.6 s');
+check(Object.values(M.MOVES_EXPRESSIVE).every((d) => d.dur <= M.EXPRESSIVE_MAX_MS) && M.EXPRESSIVE_MAX_MS === 2400, 'an expressive move is longer than 2.4 s');
+check(Object.keys(M.MOVES).join() === Object.keys(M.MOVES_EXPRESSIVE).join(), 'the two timing sets have different moves');
+const B = require('../build.js');
+const clocks = (css) => [...css.matchAll(/\.m-([a-z-]+)\{animation:sam-k (\d+)ms/g)].filter((x) => x[1] !== 'idle').map((x) => +x[2]);
+check(Math.max(...clocks(B.css(M.MOVES))) <= 1600, 'default CSS has a move over 1.6 s');
+check(Math.max(...clocks(B.css(M.MOVES_EXPRESSIVE))) <= 2400, 'expressive CSS has a move over 2.4 s');
 console.log(bad ? `FAIL: ${bad} of ${n} checks failed` : `PASS: all ${n} checks (rig off identical to the approved generator in ${combos} drawings; built files current)`);
 process.exit(bad ? 1 : 0);

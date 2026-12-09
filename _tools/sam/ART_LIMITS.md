@@ -8,7 +8,7 @@ An honest note for the owner (Dec 9, 2026), after the acting pass.
   checked pixel by pixel. Nothing drifts off-model, because nothing is redrawn by hand.
 - **Small, fast and safe.** About 6 KB of CSS and script for the whole library, and 2.5 KB per Sam. It runs only while
   he is in view, never in a hidden tab, and never for people who turn motion off.
-- **Clear, short acting.** Gestures with a wind-up, overshoot and settle, a hand that trails the arm, eyes that look
+- **Clear, short acting, within the 1.6 s rule.** Gestures with a wind-up, overshoot and settle, a hand that trails the arm, eyes that look
   first, a body that leans and gives at the knees. Brows, lids, a happy squint and five mouths that change with the
   gesture. That is enough for a guide who waves, points, cheers, checks things off and thinks.
 
@@ -17,8 +17,9 @@ An honest note for the owner (Dec 9, 2026), after the acting pass.
 - **He only faces front.** Each part is a flat shape seen from the front. He can tilt and lean a few degrees but cannot
   turn his head or body: there is no side or three-quarter drawing to turn into.
 - **Hands are circles.** No fingers, so no real point, thumbs-up, open palm or grip. A "point" is the whole arm.
-- **Faces change by swapping and fading.** Mouths cross-fade over 140 ms rather than morphing. A drawn animator would
-  shape the in-between mouths, so speech-like or subtle expressions are out of reach here.
+- **Faces change by swapping.** Mouths switch with a hard cut (timed on a moment of motion) rather than morphing; a
+  fade would show two mouths at once. A drawn animator would shape the in-between mouths, so speech-like or subtle
+  expressions are out of reach here.
 - **Limbs bend at fixed joints.** Sleeves are stiff tubes with one elbow; there is no cloth, squash or stretch. Bends past
   about 25 degrees at the elbow stay clean (the outline sits under the upper sleeve), but large poses look rigid.
 - **No walking, sitting or props changing hands.** Legs only give at the knees. He cannot walk across a screen, sit down,

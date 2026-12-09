@@ -7,8 +7,9 @@
    plays a move when something real happens; it upgrades the span first if needed and waits while Sam is off screen or
    the tab is hidden. data-move plays once when he first comes into view. A move ends in the still pose, then
    data-blinks blinks (default 1, at most 3), then he is still. Decorative unless data-label="..." names him.
-   IDLE (optional, off by default): data-idle="on" adds a faint breath and irregular blinks while he is in view, for
-   30 s after he appears or after his last move, then he is still until the next move (CSS animations, no timers).
+   IDLE (optional, off by default, the owner's choice): data-idle="on" adds a faint breath and irregular blinks, at most
+   30 s of on-screen time per appearance or move: it pauses (does not restart) while he is out of view or the tab is
+   hidden, resumes where it was, and once used up he is still until the next move (CSS animations, no timers).
    No timers: CSS animations run the moves; the end of the span's clock animation (sam-k) moves him on.
    Out of view: a running move resets and plays when he is back. Hidden tab: paused. Reduced motion: never moves.
    No list of elements is kept: each Sam has its own observer, dropped when he leaves the page.
@@ -42,8 +43,11 @@
       var el = e.target;
       if (!el.isConnected) { el._io.disconnect(); el._io = null; el._sam = 3; clear(el); return; }
       el._in = e.isIntersecting;
-      if (!el._in) { if (el._m && el._m !== 'blinks' && el._m !== 'idle') el._next = el._m; clear(el); }
-      else if (el._next) play(el, el._next);
+      if (!el._in) {
+        if (el._m === 'idle') el.classList.add('sam-hold');
+        else { if (el._m && el._m !== 'blinks') el._next = el._m; clear(el); }
+      } else if (el._next) play(el, el._next);
+      else if (el._m === 'idle') el.classList.toggle('sam-hold', d.hidden);
       else idle(el);
     });
   }
@@ -101,7 +105,7 @@
   function scan(root) { [].forEach.call((root || d).querySelectorAll('.sam-live'), up); }
   d.addEventListener('visibilitychange', function () {
     each(function (el) {
-      el.classList.toggle('sam-hold', d.hidden && !!el._m);
+      el.classList.toggle('sam-hold', !!el._m && (d.hidden || !el._in));
       if (!d.hidden && el._in && el._next) play(el, el._next);
       else if (!d.hidden) idle(el);
     });
