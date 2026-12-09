@@ -73,6 +73,8 @@ def open_page(browser, base_url):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block',
                                   reduced_motion='reduce', locale='en-US', timezone_id='America/New_York')
         contexts.append(ctx)
+        closed = []
+        ctx.on('close', lambda _: closed.append(True))
         page = ctx.new_page()
         page.blocked, page.errors, page.base = [], [], base_url
 
@@ -86,8 +88,11 @@ def open_page(browser, base_url):
                 return r.abort()
             try:
                 resp = r.fetch(max_redirects=0)
-            except PlaywrightError:  # a late request (a lazy image) from a page whose test already closed its context
-                return
+            except PlaywrightError:
+                # ignored only for a late request (a lazy image) from a page or context its test has already closed
+                if closed or page.is_closed():
+                    return
+                raise
             url, hop = req.url, resp
             for _ in range(6):  # walk the redirect chain before the browser sees it
                 if not 300 <= hop.status < 400:

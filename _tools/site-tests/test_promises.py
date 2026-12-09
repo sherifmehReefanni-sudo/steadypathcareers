@@ -14,49 +14,81 @@ import subprocess
 from conftest import ROOT
 
 RULES = {
-    'within about an hour': r'about an hour|within an hour|within the hour',
+    'within about an hour': r'about an hour|within an hour|within the hour|within minutes|within 24 hours|in 24 hours',
     'same day': r'same[- ]day',
-    'runs every day': r'every day|including weekends|weekends and holidays|seven days a week|24/7|around the clock',
-    'automated answer': r'automated answer|answered automatically|instant(?:ly)? (?:answer|reply)|holding reply',
+    'instantly': r'\binstantly\b|\binstant (?:answers?|repl\w+|results?|matches|documents?|access)\b',
+    'runs every day': r'every day|including weekends|weekends and holidays|seven days a week|24/7|around the clock'
+                      r'|(?:search|service|system)\w*[^.]{0,30}\bruns? daily|\bruns daily',
+    'automated answer': r'automated answer|answered automatically|holding reply',
     'documents within 1 business day at most': r'business day at most',
     'setup within 1 business day': r'(?:set ?up|go through your answers|review your answers)[^.]{0,80}within (?:1|one) business day'
                                    r'|within (?:1|one) business day[^.]{0,60}(?:set ?up|your search|search starts|first matches)',
-    'matches without "aim for"': r'(?<!aim for )\b5 to 10 (?:matches |jobs |new jobs )?(?:a|per|each) week',
+    'number of matches a week': r'(?<!aim for )(?<!to )(?<![$\d,.])\b(?:\d+ (?:to \d+ )?(?:matches|jobs|new jobs|openings|postings)|\d+ to \d+)'
+                                r' (?:a|per|each|every) week',
     'guarantee': r'guarantee',
 }
-NEGATION = re.compile(r"\b(?:no|not|never|can't|cannot|doesn't|don't|isn't|no one|wary|nothing)\b", re.I)
 
-# (file, rule, text that must be in the matched sentence)
+# An exception covers one exact sentence (as sentence() cuts it) in one file, for one rule.
+# (file, rule, exact sentence)
 ALLOWED = [
-    ('index.html', 'runs every day', 'Checked again every day'),             # the daily posting recheck (owner wording)
+    ('index.html', 'runs every day', 'Checked again every day'),                 # h3 of the daily posting recheck (owner wording)
     ('index.html', 'guarantee', 'Need a guaranteed job or a guaranteed salary'),  # "Not a fit if you" list
-    ('index.html', 'guarantee', 'Can you guarantee me a job?'),              # FAQ question; the answer says no one can
+    ('index.html', 'guarantee', 'Can you guarantee me a job?'),                  # FAQ question; the answer says no one can
     ('questions/index.html', 'guarantee', 'Can you guarantee me a job?'),
     ('guides/fake-job-postings/index.html', 'guarantee', 'They guarantee you the job'),  # a scam sign, not our promise
-    ('services/index.html', 'same day', 'auth approved the same day'),       # invented example interview story
-    ('free/follow-up-scripts/index.html', 'same day', ''),                   # advice: send a thank-you the same day
-    ('_tools/build-free.py', 'same day', ''),                                # builds the follow-up scripts page
-    ('assets/data/followup-scripts.json', 'same day', ''),                   # portal copy of the same advice
-    ('assets/portal-app.js', 'same day', 'thank-you'),                       # follow-up advice in the portal
-    ('assets/intake2.js', 'runs every day', 'Weekends and holidays'),       # intake question about the client's own schedule
-    ('assets/intake2.js', 'guarantee', 'Guaranteed base pay'),               # intake answer choices: what the client wants in a job
-    ('assets/intake2.js', 'guarantee', 'a guaranteed daily rate'),
-    ('assets/portal-app.js', 'same day', 'Send it the same day. Swap in the interviewer'),  # thank-you note advice
+    ('services/index.html', 'same day', 'Result: auth approved the same day, patient kept the appointment.'),  # invented example
+    ('sample/review/base-resume/index.html', 'runs every day',
+     'Updated shipments in the logistics tracking software every day during the final year in the role.'),  # sample resume line
+    ('sample/review/interview-prep/index.html', 'runs every day',
+     'At Gullwing Freight Services you used the logistics tracking software every day during your final year there.'),
+    ('sample/review/jobs/2/index.html', 'runs every day',
+     'Update our logistics software with shipment and project status every day.'),  # sample job duty
+    # follow-up advice (free tool, its builder, the portal copy): when the client should send a thank-you note
+    ('free/follow-up-scripts/index.html', 'same day', 'Same-day thank-you after an interview'),
+    ('free/follow-up-scripts/index.html', 'same day', 'The same day, within a few hours.'),
+    ('_tools/build-free.py', 'same day', 'Same-day thank-you after an interview'),
+    ('_tools/build-free.py', 'same day', 'The same day, within a few hours.'),
+    ('assets/data/followup-scripts.json', 'same day', 'Same-day thank-you after an interview'),
+    ('assets/data/followup-scripts.json', 'same day', 'The same day, within a few hours.'),
+    ('assets/portal-app.js', 'same day', 'Send it the same day.'),
+    ('assets/portal-app.js', 'same day', 'Practice the questions they are likely to ask, and send a thank-you note the same day.'),
+    ('assets/portal-app.js', 'same day', 'follow-up a week, a thank-you the same day as an interview, a nudge five business days after it.'),
+    # answer choices about the client's own job wishes and schedule
+    ('assets/intake2.js', 'runs every day', 'Weekends and holidays'),
+    ('assets/intake2.js', 'guarantee', 'Guaranteed base pay (not commission or production only)'),
+    ('assets/intake2.js', 'guarantee', 'A mentor, free parking, a guaranteed daily rate'),
+    ('assets/portal-app.js', 'guarantee', 'Guaranteed base pay (not commission or production only)'),
+    # sentences that say nothing is guaranteed
+    ('level-up/index.html', 'guarantee', 'No credential guarantees a job.'),
+    ('_tools/build-levelup.py', 'guarantee', 'No credential guarantees a job.'),
+    ('assets/data/training-finder.json', 'guarantee', 'Eligibility does not guarantee acceptance...\\'),
+    ('guides/reverse-recruiter/index.html', 'guarantee', 'And one rule from the FTC that applies to every kind of job help: be wary of '
+                                                         'anyone who promises you a job or guarantees results.'),
+    ('portal/index.html', 'guarantee', 'No job, interview or pay is guaranteed.'),
+    ('questions/index.html', 'guarantee', "There's no guarantee an employer will move, and the decision is always yours."),
+    ('services/index.html', 'guarantee', "The decision is always yours, and there's no guarantee an employer will move."),
 ]
-# Old wording in files this branch does not own. TODO: delete each entry when the branch named fixes it.
+# Old wording in files this branch does not own, or held on another branch. TODO: delete each entry when the branch named lands.
+# (file, rule, exact sentence, TODO)
 KNOWN = [
-    ('portal/index.html', 'within about an hour', 'usually within about an hour, and within 1 business day at most',
-     'portal builder: documents wording to "usually arrive within 1 to 2 business days of your Yes"'),
-    ('portal/index.html', 'documents within 1 business day at most', 'usually within about an hour, and within 1 business day at most',
+    ('portal/index.html', 'within about an hour', 'For each Yes, a resume and cover letter for that job are drafted automatically, '
+     'usually within about an hour, and within 1 business day at most, and checked against your own resume.',
+     'portal builder: use "usually arrive within 1 to 2 business days of your Yes"'),
+    ('portal/index.html', 'documents within 1 business day at most', 'For each Yes, a resume and cover letter for that job are drafted '
+     'automatically, usually within about an hour, and within 1 business day at most, and checked against your own resume.',
      'portal builder, same line'),
-    ('assets/intake2.js', 'setup within 1 business day', 'we go through your answers within 1 business day',
+    ('assets/intake2.js', 'setup within 1 business day',
+     'What happens next: we go through your answers within 1 business day and email you.',
      'intake builder: setup is "within 2 business days"'),
-    ('assets/intake2.js', 'setup within 1 business day', "We go through your answers and resume') + '</b> within 1 business day",
+    ('assets/intake2.js', 'setup within 1 business day',
+     "We go through your answers' : 'We go through your answers and resume') + '</b> within 1 business day.",
      'intake builder, done screen'),
-    ('terms/index.html', 'automated answer', 'get a holding reply, and a person answers within 1 business day',
-     'branch r2-terms-held (needs the owner\'s yes and a client email first)'),
+    ('terms/index.html', 'automated answer', 'Questions about pay numbers, accepting or declining an offer, legal matters, immigration, '
+     'benefits, unemployment or tax rules, discrimination, complaints, billing, health or personal matters get a holding reply, and a '
+     'person answers within 1 business day.',
+     "branch r2-terms-held (needs the owner's yes and a client email first)"),
 ]
-TEXT = re.compile(r'\.(html|js|json)$')
+TEXT = re.compile(r'\.(html|js|json|vtt)$')
 SKIP = re.compile(r'^(_tools/(?!build-)|assets/vendor/|\.github/|pay/data\.json|testimonials\.json|manifest\.webmanifest)')
 
 
@@ -70,10 +102,18 @@ def files():
     return out
 
 
+# a sentence ends at . ? ! followed by a space, a tag, a line break, a double quote, or a single quote that is not an apostrophe
+BOUND = re.compile(r"[.?!](?= )|[<>\n\"]|(?<![A-Za-z])'|'(?![A-Za-z])")
+
+
 def sentence(text, a, b):
-    s = max(text.rfind('. ', 0, a), text.rfind('>', 0, a))
-    e = min([x for x in (text.find('. ', b), text.find('<', b), b + 200) if x != -1])
-    return text[s + 1:e + 1]
+    """the sentence around text[a:b], cut at the nearest sentence end, tag, line break or quote on each side"""
+    s = 0
+    for m in BOUND.finditer(text, max(0, a - 600), a):
+        s = m.end()
+    m = BOUND.search(text, b)
+    e = m.start() + (1 if m and text[m.start()] in '.?!' else 0) if m else len(text)
+    return text[s:e].strip()
 
 
 def problems(found_files):
@@ -82,15 +122,10 @@ def problems(found_files):
         text = html.unescape(raw)
         for rule, rx in RULES.items():
             for m in re.finditer(rx, text, re.I):
-                around = text[max(0, m.start() - 200):m.end() + 200]
                 sent = sentence(text, m.start(), m.end())
-                if rule == 'guarantee' and NEGATION.search(sent):
+                if (path, rule, sent) in {(f, r, t) for f, r, t in ALLOWED} | {(f, r, t) for f, r, t, _ in KNOWN}:
                     continue
-                if any(f == path and r == rule and t in around for f, r, t in ALLOWED):
-                    continue
-                if any(f == path and r == rule and t in around for f, r, t, _ in KNOWN):
-                    continue
-                out.append('%s:%d [%s] %r' % (path, raw.count('\n', 0, m.start()) + 1, rule, sent.strip()[:160]))
+                out.append('%s:%d [%s] %r' % (path, raw.count('\n', 0, m.start()) + 1, rule, sent[:200]))
     return out
 
 
@@ -111,17 +146,33 @@ MUTATIONS = [
     '<p class="when">Within 1 business day</p><h3>We set up your search</h3>',
     'Questions in your portal get an automated answer.',
     'Documents arrive within 1 business day at most.',
+    'Your documents arrive within minutes.',
+    'A person replies within 24 hours.',
+    'Matches arrive instantly.',
+    'Your search runs daily.',
+    'You get 8 matches every week.',
+    'No stale postings, guaranteed.',
+    'Checked again every day, so your search never stops.',
+    'There is no catch: we guarantee interviews.',
 ]
 
 
 def test_guard_catches_each_bad_promise():
     base = files()
+    before = len(problems(base))
     for bad in MUTATIONS:
         for page in ('index.html', 'about/index.html', 'questions/index.html'):
             mutated = dict(base, **{page: base[page].replace('</main>', '<p>%s</p></main>' % bad, 1)})
             assert mutated[page] != base[page]
-            found = '\n'.join(problems(mutated))
-            assert page + ':' in found, 'not caught on %s: %s' % (page, bad)
+            assert len(problems(mutated)) > before, 'not caught on %s: %s' % (page, bad)
+    # the captions of the recorded welcome video are read too
+    vtt = 'media/welcome-r55.vtt'
+    assert vtt in base
+    mutated = dict(base, **{vtt: base[vtt] + '\n00:01:10.000 --> 00:01:12.000\nYour documents arrive within about an hour.\n'})
+    assert len(problems(mutated)) > before
+    # an exception covers its exact sentence only: the same words inside a longer sentence are caught
+    mutated = dict(base, **{'index.html': base['index.html'].replace('Checked again every day', 'Checked again every day, all year', 1)})
+    assert len(problems(mutated)) > before
 
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
