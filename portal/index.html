@@ -667,6 +667,16 @@ body.deck-lock { overflow: hidden; }
 .pf-form textarea, .pf-panel textarea, .urg textarea, .urg select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--bdx-cfd6e3); border-radius: 10px; font: inherit; background: var(--surface); box-sizing: border-box; resize: vertical; }
 .urg select { min-height: 44px; }
 .pf .err, .urg .err { color: var(--bad); font-weight: 700; font-size: 14px; margin: 4px 0 0; }
+/* C16: the answers sheet uses the portal dialog (.fx-dlg) with the settings form fields (.logbox); the Home card is a plain card */
+.da-dlg p { margin: 0; }
+.da-dlg .err { color: var(--bad); font-weight: 700; font-size: 14px; margin: 4px 0 0; }
+.da-dlg .fp-hint, .da .fp-hint { margin: 0; }
+.da-res { display: grid; gap: 8px; justify-items: start; }
+.da-home { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.da-home p { margin: 6px 0 0; }
+.da-home .btn { min-height: 44px; }
+/* a card opened by a link scrolls in with a little room above it, not flush with the screen edge (the page is longer with the answers card) */
+#ruH, #daSH { scroll-margin-top: 16px; }
 .pf-req ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pf-req li { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
 .pf-req li:first-child { border-top: 0; }
@@ -805,13 +815,16 @@ body.deck-lock { overflow: hidden; }
 window.SP_DEMO = function () {
   var iso = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   var gd = function (id) { return 'https://docs.google.com/document/d/' + id + '/edit'; };
-  return {
+  /* C16: with the backend change the demo client has answers for documents (three still missing) and Standard answers in the
+     marked form; &c16=0 shows the demo exactly as it was before (no ready, no docAnswers, the old Standard answers) */
+  var c16 = !S.daDemoOff && typeof daDemoMe === 'function', da = c16 ? daDemoMe() : null;
+  var d = {
     ok: true, notify: true,
     prefs: { roles: ['Associate Dentist', 'General Dentist'], payFloor: '190000', commute: 'Up to 45 minutes', setting: 'On site', contact: 'Email', status: 'active' }, requests: [], /* round 4 */
     fit: typeof fitDemoData === 'function' ? fitDemoData(!!S.fxDemoDone, null, S.fxDemoDeep ? FIT_DEMO_ANS2 : null) : undefined, /* r27: Find Your Fit preview; ?fxdone=1 starts with results; r35: &fxdeep=1 all 60 */
     week: { weekOf: iso(-2), read: 64, sent: 7, noPay: 21, area: 14, closed: 9, other: 13, sample: true }, /* r42: sample weekly counts, shown with a Sample label; the live API (v1.45) has no such field, so real clients see no weekly line */
     lastMatchCheck: S.mcDemoDate || '', /* r35: weekly match check-in; &mcdate=YYYY-MM-DD hides the card for 7 days from then */
-    client: { id: 'C-DEMO', name: 'Jordan T.', firstName: 'Jordan', stage: 'Trial', startDate: iso(-8), trialEnds: iso(9), payFloor: '$190,000', lastTouch: iso(-1), lastFeedback: '', home: 'Hicksville, NY', std: 'Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
+    client: { id: 'C-DEMO', name: 'Jordan T.', firstName: 'Jordan', stage: 'Trial', startDate: iso(-8), trialEnds: iso(9), payFloor: '$190,000', lastTouch: iso(-1), lastFeedback: '', home: 'Hicksville, NY', std: c16 ? '[Intake answers, updated ' + iso(-8) + ']\nAuthorized to work in the US: Yes\nNeeds visa sponsorship: No\nHighest education: Doctorate\n[Background for documents]\nLicenses and certifications: NY dental license, active\nSoftware: Dentrix, Eaglesoft\n[End of intake answers]\nNY dental license: Yes, active' : 'Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
       weeklyNote: 'Good week, Jordan. Example Dental Arts has your tailored resume and cover letter ready, so you can apply whenever you like. Your question about loan repayment at Sample Community Dental has an answer on that job. Two new Nassau County openings came in on Monday.' },
     /* round 25: Plan & billing preview. The demo client lives in NY; ?region=nj previews the New Jersey screen with its buy buttons. */
     billing: { status: '', region: /[?&]region=nj(&|$)/i.test(location.search) ? 'NJ' : 'NY', consented: false, paidThrough: '', hiredDate: '', email: 'jordan@example.com' },
@@ -845,6 +858,8 @@ window.SP_DEMO = function () {
         prepBrief: 'Demo Shore Dental is a family practice with two dentists and four hygienists, open six days a week. They moved to digital scanners last year and want someone who is comfortable with kids.\nThe owner, Dr. Lee, plans to cut back to three days, so the new dentist would take over many of her family patients.' }
     ]
   };
+  if (da) { d.ready = da.ready; d.docAnswers = da.docAnswers; }
+  return d;
 };
 </script>
 <style>
@@ -948,6 +963,7 @@ function linkKeyDrop() { try { sessionStorage.removeItem('sp_linkkey'); } catch 
     S.demo = true; S.token = 'demo'; if (q.get('v') || q.get('view')) S.view = q.get('v') || q.get('view');
     if (q.get('review')) { S.wantReview = q.get('review'); if (!(q.get('v') || q.get('view'))) S.view = 'jobs'; } /* r42: a review link is about a job, so it opens over Jobs, as for a real client */
     if (q.get('resume') === '1') S.wantResume = true; /* v1.48: as for a real client, so the site checks can open it */
+    if (q.get('c16') === '0') S.daDemoOff = true; /* C16: the demo as it is with a backend that sends no ready or docAnswers */
     if (q.get('rvload')) S.rvDemoLoad = true; /* r36: &rvload=1 shows the reader's loading message in the demo (screenshots) */
     if (q.get('t') || q.get('review')) { q.delete('t'); q.delete('review'); history.replaceState({}, '', location.pathname + '?' + q.toString()); }
     return;
@@ -980,7 +996,8 @@ function demoApi(b) {
   if (b.action === 'me') r = window.SP_DEMO();
   else if (typeof fitDemoApi === 'function' && fitDemoApi(b)) r = fitDemoApi(b); /* r27 */
   else if (b.action === 'resumeUpload' && typeof ruDemoApi === 'function') r = ruDemoApi(b); /* v1.47 */
-  else if (b.action === 'answer') r = { ok: true, job: b.job, answer: { yes: 'Yes', no: 'No', q: 'Question' }[b.a] || '' };
+  else if (b.action === 'answer') { r = { ok: true, job: b.job, answer: { yes: 'Yes', no: 'No', q: 'Question' }[b.a] || '' }; if (b.a === 'yes' && !S.daDemoOff && typeof daDemoReady === 'function') r.ready = daDemoReady(); } /* C16 */
+  else if (b.action === 'docAnswers' && !S.daDemoOff && typeof daDemoApi === 'function') r = daDemoApi(b); /* C16 */
   else if (b.action === 'app') r = b.id ? { ok: true, id: b.id } : { ok: true, id: 'A-D' + (++demoN) };
   else if (b.action === 'redeem') r = { ok: true, t: 'demo' };
   else if (b.action === 'board') r = { ok: true, id: b.id || 'A-D' + (++demoN), stage: b.stage, status: b.closedAs || { submitted: 'Applied', interview: 'Interview scheduled', offer: 'Offer', hired: 'Hired' }[b.stage] || '' }; /* round 18 */
@@ -1116,8 +1133,12 @@ function pump(id) {
       if (!S.deferred[id]) { j.answer = d.answer || ''; if (it.note !== undefined) j.note = it.note; }
       j.answeredOn = d.answer ? todayISO() : '';
       S.justSaved = id;
+      /* C16: a Yes answer may carry ready; when it lists answers the client still owes, the toast says so and one sheet asks for them */
+      var ask = it.a === 'yes' && typeof daNeedList === 'function' && daNeedList(d.ready).length > 0;
+      if (it.a === 'yes' && typeof daReadyOf === 'function' && daReadyOf(d.ready)) S.data.ready = d.ready;
       if (it.opts.keepalive) toast('Saved.'); /* app switch inside the undo window: the card stays answered, say it saved */
-      else if (!it.opts.quiet) toast(it.a === 'yes' ? 'Saved. Your documents are being prepared.' : it.a === 'q' ? (it.note ? 'Sent. We have your question.' : 'Saved as Question.') : it.a === 'no' ? (it.note ? 'Sent. Thank you.' : 'Moved to Passed.') : 'Answer cleared.');
+      else if (!it.opts.quiet) toast(it.a === 'yes' ? (ask ? DA_YES_TOAST : 'Saved. Your documents are being prepared.') : it.a === 'q' ? (it.note ? 'Sent. We have your question.' : 'Saved as Question.') : it.a === 'no' ? (it.note ? 'Sent. Thank you.' : 'Moved to Passed.') : 'Answer cleared.');
+      if (ask) daAfterYes(id, it.opts.keepalive);
     } else fail(d && d.error);
     render();
   }).catch(function () { if (seq !== q.seq) return; q.busy = false; fail('network'); render(); });
@@ -1848,8 +1869,18 @@ function docKind(n) {
   if (/\binterview\s+prep\b/i.test(n)) return 'prep';
   return '';
 }
-/* "Label: answer", one per line (colon then a space, so times like 4:30 stay whole). Max 12. */
-function qaLines(t) { return String(t || '').split(/\r?\n/).map(function (l) { var m = l.match(/^\s*([^:]{1,60}?):\s+(.+?)\s*$/); return m ? [m[1].trim(), m[2]] : null; }).filter(Boolean).slice(0, 12); }
+/* "Label: answer", one per line (colon then a space, so times like 4:30 stay whole). Max 12. C16: in Standard answers the lines
+   from [Background for documents] to [End of intake answers] are for documents, not for forms, so they are left out; every
+   line that is a bracket marker on its own is skipped. Text without markers reads exactly as before. */
+function qaLines(t) {
+  var bg = false;
+  return String(t || '').split(/\r?\n/).map(function (l) {
+    var mk = l.match(/^\s*\[([^\]]*)\]\s*$/);
+    if (mk) { if (/^background for documents$/i.test(mk[1].trim())) bg = true; else if (/^end of intake answers$/i.test(mk[1].trim())) bg = false; return null; }
+    if (bg) return null;
+    var m = l.match(/^\s*([^:]{1,60}?):\s+(.+?)\s*$/); return m ? [m[1].trim(), m[2]] : null;
+  }).filter(Boolean).slice(0, 12);
+}
 function kitChecks(id) { try { var v = JSON.parse(lsGet('sp_kit_' + id) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 /* steps 2 and 3 say "file" when that document may not be a PDF: it offers a frozen Word copy too, or only an Open link (kitSteps) */
 var KIT_STEPS = ['Open the posting', 'Upload your resume PDF', 'Upload your cover letter PDF', 'Paste your ready answers', 'Submit, then come back here'];
@@ -2458,8 +2489,10 @@ function drawView() {
   if (S.view === 'billing' && !billOn()) S.view = 'home'; /* round 25: no billing object from the API, no billing screen (r42: Home) */
   if (S.view !== 'feedback' || S.flow || S.deck) S.fbHelp = false; /* r36: Help mode ends as soon as any other screen is shown, however it was reached */
   var html = S.deck ? vDeck() : S.flow ? (S.flow.kind === 'apply' ? vApply : vReview)() : ({ home: vHome, jobs: vJobs, docs: vDocs, apps: vApps, iv: vIv, more: vMore, 'delete': vDelete, practice: typeof vPractice === 'function' ? vPractice : vHome, fu: typeof vFu === 'function' ? vFu : vHome, offer: typeof vOffer === 'function' ? vOffer : vHome, training: typeof vTraining === 'function' ? vTraining : vHome, feedback: vFeedback, prefs: vPrefs, prep: vPrep, fit: vFit, billing: vBilling }[S.view] || vHome)();
+  var daOn = typeof daSheetOn === 'function' && daSheetOn(); if (daOn) html += daSheet(); /* C16: the answers sheet, over any screen but the deck and the review and apply screens */
   var cur = !S.deck && S.flow && S.flow.kind === 'review' ? app.querySelector('.rv[data-rv]') : null;
   if (cur && cur.getAttribute('data-rv') === S.flow.job && cur.getAttribute('data-sig') === S.rvSig) patchLive(app, html); else app.innerHTML = html;
+  if (daOn) [].forEach.call(app.children, function (el) { if (!el.matches('.da-dlg, .fx-dlgbg')) el.setAttribute('inert', ''); });
   rvLoadWatch(); /* r36 */
   if (!S.deck) window.scrollTo(0, y);
   jlAfter(jls);
@@ -2513,6 +2546,7 @@ function go(view, help) {
     else if (!here) { history.pushState({ sp: 1, depth: S.hist + 1, flow: null, view: view, help: !!help }, '', location.href); S.hist++; }
   } catch (e) {}
   S.flowBase = null; S.fxSig = null; S.fxHn = 0;
+  if (typeof daLeave === 'function') daLeave(view); /* C16: Home refreshes its answers card when it opens */
   S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); }
 function signOut(msg) {
   if (typeof r44Wipe === 'function') { r44TimerStop(); r44Wipe(); } /* r44: stop the practice timer and remove what the tools kept on this device (again at the end) */
@@ -2642,6 +2676,7 @@ function deckClose(fromPop) {
   S.focusTo = '[data-deck]'; render();
   var fe = document.activeElement; if (!fe || fe === document.body || !fe.closest('#app')) { var h = document.querySelector('.ptitle h1'); if (h) h.focus({ preventScroll: true }); }
   window.scrollTo(0, y);
+  if (typeof daPending === 'function') daPending(); /* C16: a Yes in the deck that needs answers opens the sheet now */
 }
 function deckCur() { var D = S.deck; return D && D.i < D.ids.length ? jobById(D.ids[D.i]) : null; }
 function deckDecide(a, note) {
@@ -3013,6 +3048,7 @@ function vPrefs() {
     '<div class="pf-r"><dt>Search status</dt><dd>' + (st ? '<span class="pill ' + (P.status === 'active' ? 'ok' : P.status === 'paused' ? 'attn' : 'info') + '">' + st + '</span>' : dash) + '</dd></div></dl>' +
     (F.edit ? pfForm(P) : '<div class="pf-row"><button class="btn gold" data-pfedit="open">Request a change</button>' + (/^(active|paused)$/.test(P.status) && !F.pause ? '<button class="btn ghost" data-pfpause="open">' + (P.status === 'paused' ? 'Ask to resume my search' : 'Ask to pause my search') + '</button>' : '') + '</div>') +
     pausePanel + '</section>' + (typeof ruCard === 'function' ? ruCard() : '') + /* v1.47: Your resume (assets/portal-app.js) */
+    (typeof daCard === 'function' ? daCard() : '') + /* C16: Your answers for documents (assets/portal-app.js), only when the API sends them */
     '<section class="card" aria-labelledby="pfDataH"><h2 id="pfDataH" class="pf-h">Your data</h2><p class="psub">Download a copy of what is in your portal: your jobs, documents with their links, applications and your own notes. It is made on this device; nothing is sent anywhere.</p>' + legalLinks() +
     '<div class="pf-row"><button class="btn" data-export="json">Download my data (JSON)</button><button class="btn ghost" data-export="csv">Download applications (CSV)</button></div>' +
     (F.del ? del : '<p style="margin:14px 0 0"><button class="linkbtn pf-delbtn" data-pfdel="open">Ask to delete my data</button></p>') + '</section>' +
@@ -3057,7 +3093,7 @@ function saveFile(name, mime, text) {
 }
 function exportData() {
   var d = S.data || {}, c = d.client || {}, jobs = (d.jobs || []).concat(d.closed || []);
-  return {
+  var out = {
     exported: new Date().toISOString(), from: 'Steady Path Careers client portal',
     client: { name: c.name || '', firstName: c.firstName || '', startDate: c.startDate || '', freePilotEnds: c.trialEnds || '', home: c.home || '', standardAnswers: c.std || '' },
     searchSettings: d.prefs ? prefsOf() : null,
@@ -3066,6 +3102,8 @@ function exportData() {
     applications: (d.apps || []).map(function (x) { return { id: x.id, jobId: x.jobId || '', company: x.company || '', role: x.role || '', type: x.type || '', applied: x.applied || '', status: x.status || '', interviewDate: x.interview || '', interviewTime: x.ivTime || '', nextAction: x.nextAction || '', followUpOn: x.followUpOn || '', contact: x.contact || '', yourNotes: x.myNotes || '' }; }),
     requests: d.requests || []
   };
+  if (d.docAnswers && typeof d.docAnswers === 'object') out.answersForDocuments = d.docAnswers; /* C16, only when the API sends them */
+  return out;
 }
 function csvCell(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; } /* leading = + - @ would run as a formula in a spreadsheet */
 function appsCsv() {
@@ -3745,6 +3783,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261119resume"></script>
-<script src="../assets/portal-app.js?v=sp-20261124word3"></script>
+<script src="../assets/portal-app.js?v=sp-20261209c16"></script>
 </body>
 </html>
