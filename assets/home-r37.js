@@ -143,7 +143,7 @@
       var c = top(); if (!c) return;
       var name = c.querySelector('.jt').textContent;
       c.classList.add(yes ? 'out-yes' : 'out-no'); c.style.transform = '';
-      note.textContent = yes ? 'Yes to ' + name + '. In your portal, a tailored resume and cover letter would be ready usually within about an hour, and within 1 business day at most.'
+      note.textContent = yes ? 'Yes to ' + name + '. Your tailored resume and cover letter would usually arrive in your portal within 1 to 2 business days.'
         : 'Passed on ' + name + '. In your portal you can tell us why.';
       var last = !top(), had = cards.parentNode.contains(document.activeElement);
       if (last) bYes.disabled = bNo.disabled = true;
@@ -151,7 +151,7 @@
         c.remove();
         if (!last) { bindDrag(); return; }
         var d = document.createElement('div'); d.className = 'deck-done';
-        d.innerHTML = '<p><b>That\'s the idea.</b><br>Yours would be real openings, 5 to 10 a week.</p><button type="button">Show the samples again</button>';
+        d.innerHTML = '<p><b>That\'s the idea.</b><br>Yours would be real openings. We aim for 5 to 10 a week.</p><button type="button">Show the samples again</button>';
         var again = d.querySelector('button');
         again.onclick = function () { build(); cards.focus(); };
         cards.appendChild(d);
