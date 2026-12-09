@@ -101,7 +101,7 @@ def test_thank_you_without_a_resume_says_how(open_page):
     assert 'Your search starts once you upload your resume.' in note, note
     assert 'tap Upload my resume on the Home screen' in note and 'Your search settings, under Your resume' in note, note
     assert 'use the email you gave on this form' in note, 'no sign-in hint without a token: ' + note
-    assert 'Check your email for your sign-in link. We will email you again when your first matches are ready.' in visible_text(page)  # r1: the done screen's one line on what happens next
+    assert 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)  # r1: the done screen's one line on what happens next
     assert not posts(page), 'preview mode sent something'
 
 
@@ -115,7 +115,7 @@ def test_thank_you_unchanged_with_a_file_or_no_resume_path(open_page):
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(600)
     assert not page.locator('#i2nores').count(), 'asked about a resume that is attached'
-    assert not page.locator('#i2upl').count() and 'Check your email for your sign-in link. We will email you again when your first matches are ready.' in visible_text(page)
+    assert not page.locator('#i2upl').count() and 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)
 
     page = intake(open_page, preview=True)
     at(page, 'resume')
@@ -127,7 +127,7 @@ def test_thank_you_unchanged_with_a_file_or_no_resume_path(open_page):
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(600)
     assert not page.locator('#i2nores').count(), 'the No resume path got the upload confirm'
-    assert not page.locator('#i2upl').count() and 'Check your email for your sign-in link. We will email you again when your first matches are ready.' in visible_text(page)
+    assert not page.locator('#i2upl').count() and 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)
 
 
 # ---------------- portal Home ----------------
