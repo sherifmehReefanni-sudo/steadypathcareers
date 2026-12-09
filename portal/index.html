@@ -636,7 +636,7 @@ body.deck-lock { overflow: hidden; }
   .jc .ans3 button svg { display: none; }
 }
 </style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p3">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p4">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
 /* the account menu can hang below a short header; keep the header content (and its menu) above main, which is z-index 1 */
@@ -953,7 +953,20 @@ var LINKKEY_MS = 30 * 60000;
 function linkKeySave(k) { try { sessionStorage.setItem('sp_linkkey', JSON.stringify({ k: k, at: Date.now() })); } catch (e) {} }
 function linkKeyRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_linkkey') || 'null'); if (o && o.k && Date.now() - o.at < LINKKEY_MS) return String(o.k); sessionStorage.removeItem('sp_linkkey'); } catch (e) {} return null; }
 var FROMAPP_MS = 24 * 3600000;
-function fromAppKept() { try { var v = localStorage.getItem('sp_fromapp'); if (v == null) return false; var t = /^\d{13}$/.test(v) ? +v : 0; if (t && Date.now() - t < FROMAPP_MS && t <= Date.now() + 60000) return true; localStorage.removeItem('sp_fromapp'); } catch (e) {} return false; } /* older than 24 hours, or not a time: removed */
+/* r1 re-review: fail closed. Under 24 hours old: on. Older: removed, off. In the future (the clock moved back) or not a time at all:
+   treated as a fresh flag, stamped now. True when the flag could be written and read back, so it will outlive a reload. */
+function fromAppStamp() { try { var n = String(Date.now()); localStorage.setItem('sp_fromapp', n); return localStorage.getItem('sp_fromapp') === n; } catch (e) { return false; } }
+function fromAppKept() {
+  try {
+    var v = localStorage.getItem('sp_fromapp'); if (v == null) return false;
+    var t = /^\d{13}$/.test(v) ? +v : NaN, now = Date.now();
+    if (t <= now + 60000 && now - t >= FROMAPP_MS) { localStorage.removeItem('sp_fromapp'); return false; }
+    if (!(t <= now + 60000)) fromAppStamp();
+    return true;
+  } catch (e) { return false; }
+}
+/* the site's logo: a link home, but for a visitor from the app plain text (the home page shows prices and sign-up) */
+function brandOut(inner) { return S.fromApp ? '<span class="brand">' + inner + '</span>' : '<a class="brand" href="/">' + inner + '</a>'; }
 function linkKeyDrop() { try { sessionStorage.removeItem('sp_linkkey'); } catch (e) {} }
 /* r1 (review B5.2): the "type the 6-digit code" step survives a reload or a discarded tab. Only the fact that a code was asked for,
    for which email and when, is kept (this tab only, 30 minutes, like the email's link). Never the code. Cleared on sign-in. */
@@ -969,7 +982,8 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
      24 hours (a reload, or the emailed sign-in link opened here a minute later): one non-personal flag, sp_fromapp, holding only
      the time it was set. Nothing else is stored. Without storage it holds for this page visit. The parameter leaves the address bar. */
   S.fromApp = fromAppKept();
-  if (q.has('from')) { if (q.get('from') === 'app') { S.fromApp = true; try { localStorage.setItem('sp_fromapp', String(Date.now())); } catch (e) {} } q.delete('from'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
+  /* storage blocked or full: from=app stays in the portal's own address (and its links), so a reload keeps the guard */
+  if (q.has('from')) { if (q.get('from') === 'app') { S.fromApp = true; S.fromAppUrl = !fromAppStamp(); } if (!S.fromAppUrl) { q.delete('from'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} } }
   if (q.get('demo') === '1') {
     S.demo = true; S.token = 'demo'; if (q.get('v') || q.get('view')) S.view = q.get('v') || q.get('view');
     if (q.get('review')) { S.wantReview = q.get('review'); if (!(q.get('v') || q.get('view'))) S.view = 'jobs'; } /* r42: a review link is about a job, so it opens over Jobs, as for a real client */
@@ -1174,7 +1188,7 @@ function redeemLink() {
   }).catch(function (e) { try { console.error('Portal: could not check the sign-in link.', e); } catch (x) {} S.linkBusy = false; S.linkMsg = 'We couldn\'t reach the server. Please check your connection and tap the button again.'; S.focusTo = '#linkGo'; render(); });
 }
 function vLink() {
-  return '<div class="login errscr"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '</div>' +
+  return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
     '<div class="box"><h2 id="linkH" tabindex="-1">Open your portal</h2><p class="psub" style="margin:0">Tap the button to finish signing in on this device. The link works once.</p>' +
     (S.linkMsg ? '<div class="warn lmsg" role="alert">' + esc(S.linkMsg) + '</div>' : '') +
     '<button class="btn gold" id="linkGo" data-redeemlink style="width:100%;min-height:48px"' + (S.linkBusy ? ' aria-disabled="true"' : '') + '>' + (S.linkBusy ? 'Opening your portal…' : 'Continue to my portal') + '</button>' +
@@ -1373,7 +1387,7 @@ function shell(active, title, sub) {
   var cl = S.data.client, first = cl.firstName || String(cl.name || '').split(' ')[0] || 'You';
   var cur = navOf(active);
   var tabs = TABS.map(function (t) { return '<button data-go="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + IC[t[0]] + t[1] + tabMark(t[0]) + '</button>'; }).join('');
-  return '<header class="sky"><div class="wrap"><div class="ptop' + (S.demo ? ' isdemo' : '') + '"><a class="brand" href="/"><span>' + SP.LOGO + '</span><span class="bname">Steady Path</span></a>' + (S.demo ? '<span class="demo-badge">Demo</span>' : '') +
+  return '<header class="sky"><div class="wrap"><div class="ptop' + (S.demo ? ' isdemo' : '') + '">' + (S.fromApp ? '<a class="brand" href="' + r44Href('home') + '" data-r44go="home">' : '<a class="brand" href="/">') + '<span>' + SP.LOGO + '</span><span class="bname">Steady Path</span></a>' + (S.demo ? '<span class="demo-badge">Demo</span>' : '') +
     '<nav class="ptabs" aria-label="Portal">' + tabs + '</nav>' +
     '<button type="button" class="phelp" data-help' + (S.view === 'feedback' && S.fbHelp ? ' aria-current="page"' : '') + ' aria-label="Help"><span class="ph-t">Help</span><span class="ph-i" aria-hidden="true">?</span></button>' + SP.themeBtn() + '<div class="acct"><button data-menu aria-haspopup="true" aria-expanded="' + !!S.menu + '" aria-label="Account menu for ' + esc(first) + '"><span class="av" aria-hidden="true">' + esc(first.charAt(0).toUpperCase()) + '</span><span class="nm">' + esc(first) + '</span></button>' +
     (S.menu ? '<div class="menu" role="menu" aria-label="Account"><button role="menuitem" data-go="prefs">Your search settings</button><button role="menuitem" data-go="feedback">Give feedback</button>' + (typeof fitOn === 'function' && fitOn() ? '<button role="menuitem" data-go="fit">' + esc(FIT_NAME) + '</button>' : '') + (billOn() ? '<button role="menuitem" data-go="billing">Plan &amp; billing</button>' : '') + '<button role="menuitem" data-signout>Sign out on this device</button><p class="mhelp" role="none"><b>Need help?</b> ' + helpHtml() + '</p><div class="mlegal" role="none"><a role="menuitem" href="/privacy/">Privacy policy</a><a role="menuitem" href="/terms/">Terms</a></div></div>' : '') + '</div></div>' +
@@ -1388,7 +1402,7 @@ function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-
 
 /* ---- sign in ---- */
 function vSignin() {
-  return '<div class="login"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '<h1>Your next job, one honest step at a time.</h1><p>Real openings. Posted pay. Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
+  return '<div class="login"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '<h1>Your next job, one honest step at a time.</h1><p>Real openings. Posted pay. Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
     '<div class="box"><div><h2>Welcome back</h2><p class="tag">Sign in with your email.</p></div>' +
     (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'If ' + esc(S.sent) + ' is on file, a new link and code are on the way. Use the newest email. Check spam too.' : 'If that address is on file, a link and code are on the way. Check spam too.') + ' We sent it to ' + esc(S.sent) + '. The link works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
       '<div class="codebox"><label for="code">Or type the 6-digit code from that email</label>' + (S.codeErr ? '<div class="warn" role="alert">' + esc(S.codeErr) + '</div>' : '') +
@@ -1398,7 +1412,7 @@ function vSignin() {
       '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button> · <button type="button" class="linkbtn" data-changeemail>Wrong address? Change it</button></p>' :
       '<p class="psub">We\'ll email you a sign-in link and a code. Each works once. No password to remember.</p>' + (S.err ? '<div class="warn" role="alert">' + esc(S.err) + '</div>' : '') +
       '<form id="linkForm"><input type="email" id="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" value="' + esc(S.lastEmail || '') + '"><button class="btn gold" id="linkBtn" type="submit" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>') +
-    '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine"><a href="/app/">Get the app</a> for your phone. No app store needed.</p>') + '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
+    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine"><a href="/app/">Get the app</a> for your phone. No app store needed.</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
 }
 
 /* ---- feedback ---- */
@@ -1522,7 +1536,7 @@ function flowStep(d) {
   if (wa.length || (!d.jobs.length && needN())) return { k: 'answers', t: wa.length ? 'Your documents for ' + coName(wa[0]) + (wa.length > 1 ? ' and ' + (wa.length - 1) + ' more' : '') + ' need your answers' : 'A few quick answers for your documents', s: waitLine(), act: answerBtn('btn gold', 'nx') };
   var rp = jobs.filter(replyNew)[0];
   if (rp) return { k: 'reply', t: 'Steady Path answered your question about ' + coName(rp), s: 'Read the answer, then decide on this job.', act: '<button class="btn gold" data-seereply="' + esc(rp.id) + '">Read the answer</button>' };
-  if (c.wait) return { k: 'answer', t: c.wait === 1 ? '1 new job to answer' : c.wait + ' new jobs to answer', s: 'Say Yes to the ones you want. For each Yes, a resume and cover letter for that job are drafted automatically, usually within about an hour, and within 1 business day at most, and checked against your own resume.',
+  if (c.wait) return { k: 'answer', t: c.wait === 1 ? '1 new job to answer' : c.wait + ' new jobs to answer', s: 'Say Yes to the ones you want. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.',
     act: deckButton(c) || '<button class="btn gold" data-first>Answer ' + (c.wait === 1 ? 'it' : 'them') + ' now</button>' };
   var r = yes.filter(function (j) { return st[j.id].review.length; })[0];
   if (r) { var w = docWords(st[r.id].review); return { k: 'review', t: 'Read your ' + w + ' for ' + coName(r), s: (st[r.id].review.length > 1 ? 'They are' : 'It is') + ' ready. Read ' + (st[r.id].review.length > 1 ? 'them' : 'it') + ', then approve ' + (st[r.id].review.length > 1 ? 'them' : 'it') + ' or ask for a change.', act: '<button class="btn gold" data-review="' + esc(r.id) + '">Read ' + (st[r.id].review.length > 1 ? 'them' : 'it') + ' now</button>' }; }
@@ -2636,11 +2650,11 @@ function drawView() {
    that could not be built get different words; the real error is in the console. */
 function vError() {
   /* round 18: offline. Nothing about the client is kept on the device, so there is nothing to show until the connection is back. */
-  if (S.errKind === 'offline') return '<div class="login errscr"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '</div>' +
+  if (S.errKind === 'offline') return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
     '<div class="box" role="alert"><h2 id="errH" tabindex="-1">You\'re offline.</h2><p class="psub" style="margin:0">Your portal needs a connection to show your jobs and save your answers. It opens again as soon as you are back online.</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button></div><p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p></div></div>';
   var net = S.errKind !== 'render';
-  return '<div class="login errscr"><div class="say"><a class="brand" href="/"><span>' + SP.LOGO + '</span>Steady Path Careers</a>' + SP.themeBtn() + '</div>' +
+  return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
     '<div class="box" role="alert"><h2 id="errH" tabindex="-1">' + (net ? 'We couldn\'t reach your portal.' : 'Something went wrong opening your portal.') + '</h2>' +
     '<p class="psub" style="margin:0">' + (net ? 'Please check your connection and try again.' : 'Please try again. If it keeps happening, sign in again or email hello@steadypathcareers.com.') + '</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button><button class="btn ghost" data-reauth>Sign in again</button></div>' +
@@ -3171,7 +3185,7 @@ function vPrefs() {
     '<section class="card" aria-labelledby="pfDataH"><h2 id="pfDataH" class="pf-h">Your data</h2><p class="psub">Download a copy of what is in your portal: your jobs, documents with their links, applications and your own notes. It is made on this device; nothing is sent anywhere.</p>' + legalLinks() +
     '<div class="pf-row"><button class="btn" data-export="json">Download my data (JSON)</button><button class="btn ghost" data-export="csv">Download applications (CSV)</button></div>' +
     /* r1 (review A7.2): one delete flow. Search settings links to Delete my account (the flow /delete-account/ describes). */
-    '<p class="pf-del"><button type="button" class="linkbtn pf-delbtn" data-go="delete">Delete my account</button> · <a href="/delete-account/">How deleting works</a></p></section>' +
+    '<p class="pf-del"><button type="button" class="linkbtn pf-delbtn" data-go="delete">Delete my account</button>' + (S.fromApp ? '' : ' · <a href="/delete-account/">How deleting works</a>') + '</p></section>' +
     '</main>' + tabbar('');
 }
 function pfVal(id) { var el = document.getElementById(id); return el ? el.value : (S.pf.draft[id] || ''); }
@@ -3903,6 +3917,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261119resume"></script>
-<script src="../assets/portal-app.js?v=sp-20261209r1p3"></script>
+<script src="../assets/portal-app.js?v=sp-20261209r1p4"></script>
 </body>
 </html>

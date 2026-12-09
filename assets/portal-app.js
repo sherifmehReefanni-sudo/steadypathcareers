@@ -974,7 +974,7 @@ function vMore() {
   if (billOn()) rows.push(['<button type="button" data-go="billing">', 'Plan &amp; billing', '', '</button>']);
   rows.push(['<button type="button" data-go="prefs">', 'Search settings', 'Roles, pay floor, commute and how we contact you.', '</button>']);
   rows.push(['<button type="button" data-go="feedback">', 'Feedback', 'Tell us how it is going.', '</button>']);
-  if (!standalone()) rows.push(['<a href="/app/">', 'Get the app', 'For your phone. No app store needed.', '</a>']);
+  if (!standalone() && !S.fromApp) rows.push(['<a href="/app/">', 'Get the app', 'For your phone. No app store needed.', '</a>']); /* r1: not for a visitor already in the app */
   rows.push(['<button type="button" data-signout>', 'Sign out', 'On this device.', '</button>']);
   rows.push(['<button type="button" data-go="delete">', 'Delete my account', 'Ask us to delete your account and your data.', '</button>']);
   var list = function (rs) { return '<ul class="m-list">' + rs.map(function (r) { return '<li>' + r[0] + '<span class="m-tx"><b>' + r[1] + '</b>' + (r[2] ? '<span>' + r[2] + '</span>' : '') + '</span>' + IC.chev + r[3] + '</li>'; }).join('') + '</ul>'; };
@@ -1153,7 +1153,9 @@ function r1Welcome(needs) {
 }
 
 /* ================= Home ================= */
-function r44Href(view) { return '/portal/?' + (S.demo ? 'demo=1&' : '') + 'view=' + view; }
+function r44Href(view) { return '/portal/?' + (S.demo ? 'demo=1&' : '') + (S.fromAppUrl ? 'from=app&' : '') + 'view=' + view; } /* r1: from=app rides along when storage is blocked */
+/* the follow-up scripts guide is a public page with the site's sign-up header: plain words for a visitor from the app */
+function r1Guide() { return S.fromApp ? 'follow-up scripts guide' : '<a href="/free/follow-up-scripts/" target="_blank" rel="noopener">follow-up scripts guide<span class="sr"> (opens in a new tab)</span></a>'; }
 function r44Link(view, cls, inner, attrs) { return '<a class="' + cls + '" href="' + r44Href(view) + '" data-r44go="' + view + '"' + (attrs || '') + '>' + inner + '</a>'; }
 function r44Paid() { return billOn() && billHasPlan(); }
 var R44_SUN = '<svg class="h44-sun" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21a9 9 0 0 1 18 0"/><path d="M15 6v3M5.5 10.5l2 2M24.5 10.5l-2 2M3 21h24"/></svg>';
@@ -1406,7 +1408,7 @@ function vFu() {
     if (F.subject == null) { var f = r44FuFields(x); F.subject = r44Fill(sc.subject, f); F.body = r44Fill(sc.body, f); if (F.kind === 'apply') { var sb = r44FuSub(x); F.body = r44ApplyWhen(F.body, sb ? r44Diff(sb, todayISO()) : null, sb ? fmtY(sb) : ''); } }
     var to = r44Email(x.contact), left = /\[[^\]\n]+\]/.test(F.subject + F.body), mk = r44FuMarks(x.id), sent = F.kind === 'apply' ? false : !!mk[F.kind];
     body = r44Sample() + '<div class="card p44-card"><h2 class="pf-h">When to send</h2><p>' + esc(sc.when) + '</p>' + (F.kind === 'apply' || F.kind === 'close' ? '<p>' + esc(R44.scripts.rule) + '</p>' : '') +
-      '<p class="psub">From our <a href="/free/follow-up-scripts/" target="_blank" rel="noopener">follow-up scripts guide<span class="sr"> (opens in a new tab)</span></a>. General information, not legal or financial advice.</p></div>' +
+      '<p class="psub">From our ' + r1Guide() + '. General information, not legal or financial advice.</p></div>' +
       '<div class="card p44-card"><label for="fuSub">Subject</label><input id="fuSub" type="text" maxlength="200" value="' + esc(F.subject) + '">' +
       '<label for="fuBody">The note</label><textarea id="fuBody" rows="12" maxlength="4000">' + esc(F.body) + '</textarea>' +
       '<p class="psub" id="fuLeft"' + (left ? '' : ' hidden') + '>Anything still in brackets, like [Name], is yours to fill in before you send.</p>' +
@@ -1568,8 +1570,8 @@ function r44OfferOut() {
   if (sc && J && J.pay) {
     var txt = r44Fill(sc.body, { role: J.role, name: (S.data.client || {}).name || (S.data.client || {}).firstName, posted: J.pay, offered: r44Money(o.unit === 'hour' ? M.hourly : M.yearly, o.unit === 'hour') + (o.unit === 'hour' ? ' an hour' : ' a year') });
     h += '<section class="card p44-card" data-ofout="script" aria-labelledby="ofScH"><h2 class="pf-h" id="ofScH">A note you can adapt</h2><p class="psub">' + esc(sc.when) + ' Anything in brackets is yours to fill in.</p><pre class="p44-pre" id="ofScript">' + esc(txt) + '</pre><div class="p44-acts"><button type="button" class="btn ghost" data-copy="' + esc(txt) + '">Copy the note</button></div>' +
-      '<p class="psub">From our <a href="/free/follow-up-scripts/" target="_blank" rel="noopener">follow-up scripts guide<span class="sr"> (opens in a new tab)</span></a>, which also has a counter-offer note.</p></section>';
-  } else h += '<section class="card p44-card" data-ofout="script"><p style="margin:0">Notes for asking about pay, a counter-offer and a polite decline are in our <a href="/free/follow-up-scripts/" target="_blank" rel="noopener">follow-up scripts guide<span class="sr"> (opens in a new tab)</span></a>.</p></section>';
+      '<p class="psub">From our ' + r1Guide() + ', which also has a counter-offer note.</p></section>';
+  } else h += '<section class="card p44-card" data-ofout="script"><p style="margin:0">Notes for asking about pay, a counter-offer and a polite decline are in our ' + r1Guide() + '.</p></section>';
   return h;
 }
 /* the source line, in the pay lookup's own words (pay/index.html srcLine) */

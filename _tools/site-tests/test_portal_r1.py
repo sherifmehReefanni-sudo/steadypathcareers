@@ -486,3 +486,100 @@ def test_from_app_without_storage_falls_back_to_memory(open_page, browser, base_
         assert not [e for e in errs if 'blocked' in e], errs
     finally:
         ctx.close()
+
+
+# =================== r1 re-review (Dec 9, 2026): from-app visitors never reach a price, plan or sign-up ===================
+SAFE_OUT = {'/privacy/', '/terms/'}  # checked: neither page shows a price (they carry the site header, see the report)
+OUT_JS = """(() => [...document.querySelectorAll('#app a[href]')].map(a => new URL(a.getAttribute('href'), location.href))
+    .filter(u => u.origin === location.origin && !u.pathname.startsWith('/portal/')).map(u => u.pathname))()"""
+VIEWS_ALL = ['home', 'jobs', 'docs', 'apps', 'iv', 'more', 'prefs', 'practice', 'fu', 'offer', 'training', 'feedback', 'billing', 'delete', 'fit']
+
+
+def test_from_app_no_link_leaves_the_portal_but_privacy_and_terms(open_page):
+    page = open_page('/portal/?demo=1&v=home&from=app', wait=1200)
+    bad = {}
+    for v in VIEWS_ALL:
+        page.evaluate('v => go(v)', v); page.wait_for_timeout(250)
+        out = set(page.evaluate(OUT_JS)) - SAFE_OUT
+        if out: bad[v] = sorted(out)
+    page.evaluate("S.status = 'error'; S.errKind = 'network'; render()")
+    out = set(page.evaluate(OUT_JS)) - SAFE_OUT
+    if out: bad['error'] = sorted(out)
+    page.evaluate("S.errKind = 'offline'; render()")
+    out = set(page.evaluate(OUT_JS)) - SAFE_OUT
+    if out: bad['offline'] = sorted(out)
+    assert not bad, 'links out of the portal for a visitor from the app: %s' % bad
+    no_post(page)
+
+
+def test_from_app_sign_in_screen_has_no_join_or_app_or_home_link(open_page):
+    page = open_page('/portal/?from=app', wait=900)
+    out = set(page.evaluate(OUT_JS)) - SAFE_OUT
+    assert not out, out
+    assert 'Join the free pilot' not in page.locator('#app').inner_text()
+    assert 'Get the app' not in page.locator('#app').inner_text()
+    page = open_page('/portal/', wait=900)  # a normal visitor is unchanged
+    assert '/start/' in page.evaluate(OUT_JS) and '/' in page.evaluate(OUT_JS)
+
+
+def test_from_app_more_hides_get_the_app_only_for_app_visitors(open_page):
+    page = open_page('/portal/?demo=1&v=more', wait=1000)
+    assert 'Get the app' in page.locator('main').inner_text()
+    page = open_page('/portal/?demo=1&v=more&from=app', wait=1000)
+    assert 'Get the app' not in page.locator('main').inner_text()
+
+
+def set_flag_and_load(open_page, value_js):
+    page = open_page('/portal/?demo=1&v=billing&region=nj', wait=800)
+    page.evaluate("v => localStorage.setItem('sp_fromapp', v)", page.evaluate(value_js))
+    page.reload(); page.wait_for_timeout(1200)
+    return page
+
+
+def test_from_app_flag_fails_closed(open_page):
+    # clock moved back (the stored time is in the future) and a garbage value: hidden, restamped now
+    for js in ("String(Date.now() + 5 * 3600000)", "'not a time'", "'1e99'"):
+        page = set_flag_and_load(open_page, js)
+        assert hidden(page), 'prompts shown for a stored value of %s' % js
+        v = page.evaluate("localStorage.getItem('sp_fromapp')")
+        assert v and re.fullmatch(r'\d{13}', v) and abs(int(v) - page.evaluate('Date.now()')) < 60000, v
+    # clock moved forward but under 24 hours: still hidden
+    page = set_flag_and_load(open_page, "String(Date.now() - 23 * 3600000)")
+    assert hidden(page)
+
+
+def test_from_app_storage_blocked_survives_reload(open_page, browser, base_url):
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block', reduced_motion='reduce')
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base_url) and r.request.method == 'GET' else r.abort())
+    ctx.add_init_script("""(() => { var t = Storage.prototype; var no = function () { throw new Error('blocked'); };
+        t.setItem = no; t.getItem = no; t.removeItem = no; })()""")
+    page = ctx.new_page()
+    try:
+        page.goto(base_url + '/portal/?demo=1&v=billing&region=nj&from=app'); page.wait_for_timeout(1200)
+        assert hidden(page)
+        page.reload(); page.wait_for_timeout(1200)
+        assert hidden(page), 'with storage blocked a reload showed purchase prompts'
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        assert 'from=app' in page.url, 'with storage blocked the guard is not kept in the portal address'
+        hrefs = page.evaluate("[...document.querySelectorAll('a[data-r44go]')].map(a => a.getAttribute('href'))")
+        assert hrefs and all('from=app' in h for h in hrefs), hrefs
+    finally:
+        ctx.close()
+
+
+def test_from_app_billing_keeps_status_and_never_hints_at_paying_elsewhere(open_page):
+    page = open_page('/portal/?demo=1&v=billing&region=nj&from=app', wait=1200)
+    main = page.locator('main').inner_text()
+    assert page.locator('.bl-status').is_visible() and page.locator('a[href^="https://billing.stripe.com/"]').is_visible()
+    assert page.locator('[data-billhired]').is_visible()
+    assert not re.search(r'browser|website|steadypathcareers\.com/|online|\bbuy\b|purchase|\$\d|a month|sign up', main, re.I), main
+    assert page.locator('.bl-hero h2').is_visible(), 'the billing screen starts with a blank'
+
+
+def test_document_timing_wording(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    page.evaluate("S.data.jobs.forEach(j => { if (j.id === 'J-105') j.reply = ''; }); render()")
+    t = page.locator('.nx').inner_text()
+    assert 'Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.' in t, t
+    src = page.content()
+    assert 'about an hour' not in src and 'within 1 business day at most' not in src
