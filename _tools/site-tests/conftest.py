@@ -67,14 +67,12 @@ def _same_site(url, base):
 @pytest.fixture
 def open_page(browser, base_url):
     """open_page(path, width=1280) -> page. The page keeps .blocked (requests stopped) and .errors (JS errors)."""
-    contexts = []
+    contexts, closed = [], []
 
     def _open(path='/', width=1280, height=900, wait=600):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block',
                                   reduced_motion='reduce', locale='en-US', timezone_id='America/New_York')
         contexts.append(ctx)
-        closed = []
-        ctx.on('close', lambda _: closed.append(True))
         page = ctx.new_page()
         page.blocked, page.errors, page.base = [], [], base_url
 
@@ -82,17 +80,20 @@ def open_page(browser, base_url):
             return method in ('GET', 'HEAD') and _same_site(url, base_url) and '/cdn-cgi/rum' not in url
 
         def route(r):
+            try:
+                serve(r)
+            except PlaywrightError:
+                # ignored only for a late request (a lazy image) from a page or context its test has already closed
+                if ctx in closed or page.is_closed():
+                    return
+                raise
+
+        def serve(r):
             req = r.request
             if not allowed(req.method, req.url):
                 page.blocked.append('%s %s' % (req.method, req.url[:120]))
                 return r.abort()
-            try:
-                resp = r.fetch(max_redirects=0)
-            except PlaywrightError:
-                # ignored only for a late request (a lazy image) from a page or context its test has already closed
-                if closed or page.is_closed():
-                    return
-                raise
+            resp = r.fetch(max_redirects=0)
             url, hop = req.url, resp
             for _ in range(6):  # walk the redirect chain before the browser sees it
                 if not 300 <= hop.status < 400:
@@ -120,6 +121,7 @@ def open_page(browser, base_url):
     for ctx in contexts:
         for p in ctx.pages:
             errors += ['%s: %s' % (p.url, e) for e in p.errors]
+        closed.append(ctx)  # before close, so a request still in flight is known to belong to a closed test
         ctx.close()
     assert not errors, 'JavaScript errors on the page:\n' + '\n'.join(errors)
 
