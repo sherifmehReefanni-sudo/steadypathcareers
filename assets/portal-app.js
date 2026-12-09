@@ -1191,7 +1191,7 @@ function vHome() {
   ];
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
   return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : c.wait, iv)), esc(sub)) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() +
+    '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + daHomeCard() + /* C16: answers for documents */
     '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' + r42WeekHtml() +
     (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
     '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
@@ -1227,6 +1227,7 @@ function r44Wipe() {
   S.tf = null; /* r45: the training filter choices too (the stars go with the store) */
   S.r44Mem = null; S.fu = null; S.pr = null; S.of = null;
   if (S.ru && S.ru.timer) clearTimeout(S.ru.timer); S.ru = null; /* v1.47: a chosen resume file and its suggestions */
+  S.da = daFresh(); /* C16: typed answers and the sheet */
   try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^(spdemo_)?sp_r44_/.test(k || '')) localStorage.removeItem(k); } } catch (e) {}
 }
 var R44_DEVICE = 'Saved on this device only for now.';
@@ -2132,3 +2133,220 @@ document.addEventListener('click', function (e) {
   if (e.target.closest('[data-rusend]')) { ruSend(); return; }
   if (e.target.closest('[data-rucancel]')) { if (S.ru && S.ru.timer) clearTimeout(S.ru.timer); S.ru = null; S.focusTo = '#ruH'; render(); }
 });
+
+/* ================================ PART: C16, answers for documents ================================ */
+/* Plan C16 WP6. The API (after the C16 backend change) adds ready { ok, needs[], waiting } to me and to a Yes answer, and
+   docAnswers (the client's current answers) to me; action docAnswers saves them. Until that change is live both keys are
+   absent, and then nothing here shows, sends or fetches anything: no card, no sheet, no settings card, no extra request.
+   After a Yes that needs answers one sheet asks only for what is missing; Home keeps asking with a card until nothing is
+   missing; Search settings has every answer to edit at any time. No timers: Home refreshes when it opens or the tab comes back. */
+/* The option lists are copied from the intake form (assets/intake2.js, O.start and O.education) and must stay identical to
+   it: the backend accepts only these values. A site check compares the two. */
+var DA_START = ['Immediately', 'Within 2 weeks', 'Within a month', '1 to 3 months'];
+var DA_EDU = ['High school or GED', 'Some college', "Associate's degree", "Bachelor's degree", "Master's or higher", 'Doctorate', 'Trade or certificate program', 'Prefer not to show'];
+var DA_FIELDS = [
+  { k: 'why', label: 'Why are you looking for a new job?', help: 'One or two sentences Steady Path Careers can use in your applications and interview prep. Keep it short and positive.', max: 300 },
+  { k: 'workAuth', label: 'Are you legally authorized to work in the United States?', opts: ['Yes', 'No'] },
+  { k: 'sponsorship', label: 'Will you now or in the future need visa sponsorship?', opts: ['Yes', 'No', 'Not sure'] },
+  { k: 'start', label: 'Earliest start date', opts: DA_START },
+  { k: 'education', label: 'Highest education to show', opts: DA_EDU },
+  { k: 'school', label: 'School or program, and years if you want them shown', max: 200, line: true, opt: true },
+  { k: 'win', label: 'Your proudest win at work', help: 'One or two sentences. Numbers help a lot. For example: "Grew my territory 30%" or "Trained 12 new hires."', max: 600 },
+  { k: 'numbers', label: 'Any numbers worth showing? People, accounts, dollars, volume', max: 600 },
+  { k: 'gapWords', label: 'If you have a gap in your work history, how should it be described? (your words)', max: 400 },
+  { k: 'neverMention', label: 'Anything you do NOT want mentioned anywhere', help: 'A hard rule. Every document is checked against it.', max: 400 },
+  { k: 'licenses', label: 'Licenses and certifications: exact name, state, active or expired', max: 600 },
+  { k: 'software', label: 'Software you have really used', max: 300, line: true }
+];
+var DA_BY = {}; DA_FIELDS.forEach(function (f) { DA_BY[f.k] = f; });
+/* each value of ready.needs and the fields that answer it (win: either field is enough) */
+var DA_NEED = { why: ['why'], workAuth: ['workAuth'], sponsorship: ['sponsorship'], start: ['start'], education: ['education', 'school'], win: ['win', 'numbers'], resume: [] };
+var DA_WORDS = { resume: 'your resume', why: 'why you are looking', workAuth: 'work authorization', sponsorship: 'visa sponsorship', start: 'your earliest start date', education: 'your education', win: 'your proudest win or your numbers' };
+var DA_TITLE = 'A few answers for your documents';
+var DA_ASK = 'To tailor your resume and cover letter, Steady Path Careers needs a few more answers.';
+var DA_YES_TOAST = 'Saved. A few answers are needed for your documents.';
+function daFresh() { return { open: false, asked: false, pend: false, keys: [], res: false, back: null, dq: {}, ds: {}, busy: '', err: null, ferr: null, msg: '', refBusy: false }; }
+S.da = daFresh();
+
+/* ---- pure: what the API sent ---- */
+/* the ready object, or null when the API sent none (the backend change is not live) */
+function daReadyOf(r) { return r && typeof r === 'object' && !Array.isArray(r) && Array.isArray(r.needs) ? r : null; }
+/* the known needs, once each, in the API's order */
+function daNeedList(r) { r = daReadyOf(r); var seen = {}; return r ? r.needs.filter(function (n) { n = String(n); if (!DA_NEED.hasOwnProperty(n) || seen[n]) return false; seen[n] = 1; return true; }).map(String) : []; }
+/* the fields that answer a list of needs, in the settings order */
+function daKeysFor(needs) { var want = {}; needs.forEach(function (n) { (DA_NEED[n] || []).forEach(function (k) { want[k] = 1; }); }); return DA_FIELDS.filter(function (f) { return want[f.k]; }).map(function (f) { return f.k; }); }
+function daWordList(needs) { var w = needs.map(function (n) { return DA_WORDS[n]; }); return w.length < 3 ? w.join(' and ') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; }
+function daClean(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim(); }
+/* the answers to send: only keys whose value changed; an empty value clears (settings), or is left out (the sheet) */
+function daChanges(keys, draft, cur, dropEmpty) {
+  var out = {};
+  keys.forEach(function (k) { if (draft[k] == null) return; var v = daClean(draft[k]); if (v === daClean(cur[k]) || (dropEmpty && !v)) return; out[k] = v; });
+  return out;
+}
+/* the first answer that breaks a rule the backend also checks, or null */
+function daCheck(out) {
+  for (var k in out) { var f = DA_BY[k]; if (!f) return k; if (f.opts ? out[k] && f.opts.indexOf(out[k]) < 0 : out[k].length > f.max) return k; }
+  return null;
+}
+
+/* ---- state ---- */
+function daReady() { return daReadyOf(S.data && S.data.ready); }
+function daNeeds() { return daNeedList(S.data && S.data.ready); }
+function daAns() { var a = S.data && S.data.docAnswers; return a && typeof a === 'object' && !Array.isArray(a) ? a : null; }
+function daSheetOn() { return !!(S.da.open && S.status === 'ready' && S.data && !S.deck && !S.flow && (S.da.keys.length || S.da.res)); }
+function daOpen(from, back) {
+  var needs = daNeeds(); if (!needs.length) return;
+  S.da.keys = daKeysFor(needs); S.da.res = needs.indexOf('resume') >= 0; S.da.dq = {}; S.da.err = null; S.da.ferr = null;
+  S.da.open = true; S.da.pend = false; S.da.from = from; S.da.back = back || null; S.focusTo = '#daH';
+}
+function daClose(saved) {
+  S.da.open = false; S.da.dq = {}; S.da.err = null; S.da.ferr = null; if (!saved) S.da.asked = true; /* closed without answering: Home keeps asking, the sheet does not pop up again on this visit */
+  S.focusTo = S.da.back && document.querySelector(S.da.back) ? S.da.back : S.view === 'home' && document.querySelector('[data-daopen]') ? '[data-daopen]' : '.ptitle h1';
+}
+/* after a saved Yes (pump in portal/index.html). The Yes is already saved whatever happens here. */
+function daAfterYes(jobId, keepalive) {
+  if (keepalive || S.da.asked || S.da.open || !daNeeds().length) return;
+  if (S.deck || S.flow || document.querySelector('.ms-wrap')) { S.da.pend = true; return; } /* opens when the deck closes */
+  daOpen('yes', '[data-ans="yes"][data-j="' + cssq(jobId) + '"]');
+}
+/* the deck closed (deckClose in portal/index.html): a Yes made in it that needs answers opens the sheet now */
+function daPending() { if (!S.da.pend) return; S.da.pend = false; if (!S.da.asked && daNeeds().length && !S.deck && !S.flow) { daOpen('yes', '[data-deck]'); render(); } }
+/* Home opened, or the tab came back with Home showing: one fresh me, only when the API already sends ready (so a backend
+   without the C16 change never gets an extra request). Only ready and docAnswers are taken from it. */
+function daRefresh() {
+  if (S.status !== 'ready' || !S.data || S.da.refBusy || !(daReadyOf(S.data.ready) || daAns())) return;
+  S.da.refBusy = true;
+  get({ action: 'me', t: S.token }).then(function (d) {
+    S.da.refBusy = false;
+    if (!d || !d.ok || !S.data || S.status !== 'ready') return;
+    if (daReadyOf(d.ready)) S.data.ready = d.ready;
+    if (d.docAnswers && typeof d.docAnswers === 'object' && !Array.isArray(d.docAnswers)) S.data.docAnswers = d.docAnswers;
+    if (S.view === 'home' && !S.deck && !S.flow) render();
+  }).catch(function () { S.da.refBusy = false; });
+}
+/* go() in portal/index.html calls this on every tab change */
+function daLeave(view) { if (view !== 'prefs') { S.da.ds = {}; S.da.msg = ''; if (!S.da.open) { S.da.err = null; S.da.ferr = null; } } if (view === 'home') daRefresh(); }
+
+/* ---- drawing ---- */
+function daField(f, w, val) {
+  var pre = w === 'q' ? 'daq-' : 'das-', id = pre + f.k, fe = S.da.ferr && S.da.ferr.w === w && S.da.ferr.k === f.k ? S.da.ferr.msg : '';
+  var desc = [f.help ? id + '-h' : '', f.opts ? '' : id + '-n', fe ? id + '-e' : ''].filter(String).join(' ');
+  var attrs = ' id="' + id + '" data-dak="' + f.k + '" data-daw="' + w + '"' + (desc ? ' aria-describedby="' + desc + '"' : '') + (fe ? ' aria-invalid="true"' : '');
+  var h = '<label for="' + id + '">' + esc(f.label) + (f.opt && w === 'q' ? ' (optional)' : '') + '</label>' + (f.help ? '<p class="fp-hint" id="' + id + '-h">' + esc(f.help) + '</p>' : '');
+  if (f.opts) h += '<select' + attrs + '><option value="">' + (w === 'q' ? 'Choose one' : 'Not answered') + '</option>' + f.opts.map(function (o) { return '<option value="' + esc(o) + '"' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+  else h += (f.line ? '<input type="text" autocomplete="off" maxlength="' + f.max + '"' + attrs + ' value="' + esc(val) + '">' : '<textarea rows="3" maxlength="' + f.max + '"' + attrs + '>' + esc(val) + '</textarea>') +
+    '<p class="fp-count" id="' + id + '-n">' + val.length + ' of ' + f.max + '</p>';
+  return h + (fe ? '<p class="err" role="alert" id="' + id + '-e">' + esc(fe) + '</p>' : '');
+}
+function daErrHtml(w) { var e = S.da.err; return e && e.w === w ? '<p class="err" role="alert" tabindex="-1" id="da' + w + 'Err">' + esc(e.msg) + (e.re ? reauthBtn() : '') + '</p>' : ''; }
+function daSaidYes() { return ((S.data && S.data.jobs) || []).some(function (j) { return ansOf(j) === 'yes'; }); }
+/* the sheet (one at a time), in the portal's dialog style; drawn by drawView in portal/index.html over the current screen */
+function daSheet() {
+  var A = daAns() || {}, D = S.da.dq, busy = S.da.busy === 'q', keys = S.da.keys;
+  var val = function (k) { return String(D[k] != null ? D[k] : A[k] == null ? '' : A[k]); };
+  var fields = keys.map(function (k) { return (k === 'win' && keys.indexOf('numbers') >= 0 ? '<p class="fp-hint da-either">Answer either of the next two. One is enough.</p>' : '') + daField(DA_BY[k], 'q', val(k)); }).join('');
+  return '<div class="fx-dlgbg" data-daclose></div><div class="fx-dlg da-dlg" role="dialog" aria-modal="true" aria-labelledby="daH" aria-describedby="daP">' +
+    '<h2 id="daH" tabindex="-1">' + DA_TITLE + '</h2><p id="daP">' + (daSaidYes() ? 'Your Yes is saved. ' : '') + esc(DA_ASK) + '</p>' +
+    (S.da.res ? '<div class="da-res"><p><b>Your resume.</b> Steady Path Careers needs it to tailor your documents. You can upload it in Search settings.</p><button type="button" class="btn ' + (keys.length ? 'ghost' : 'gold') + '" data-ruopen>Upload my resume</button></div>' : '') +
+    (keys.length ? '<div class="logbox">' + fields + '</div>' : '') + daErrHtml('q') +
+    '<div class="pf-row">' + (keys.length ? '<button type="button" class="btn gold" data-dasave="q"' + (busy ? ' aria-disabled="true"' : '') + '>' + (busy ? 'Saving…' : 'Save my answers') + '</button>' : '') +
+    '<button type="button" class="btn ghost" data-daclose>Not now</button></div></div>';
+}
+/* Home: the same request as a card, while anything is missing */
+function daHomeCard() {
+  var needs = daNeeds(); if (!needs.length) return '';
+  return '<section class="card da-home" data-dahome aria-labelledby="daHomeH"><div><h2 class="pf-h" id="daHomeH">' + DA_TITLE + '</h2><p>' + esc(DA_ASK) + '</p>' +
+    '<p class="psub">Still needed: ' + esc(daWordList(needs)) + '.</p></div><button type="button" class="btn gold" data-daopen>Answer now</button></section>';
+}
+/* Search settings: every answer, to read and change at any time */
+function daCard() {
+  var A = daAns(); if (!A) return '';
+  var D = S.da.ds, busy = S.da.busy === 's';
+  var val = function (k) { return String(D[k] != null ? D[k] : A[k] == null ? '' : A[k]); };
+  return '<section class="card da" aria-labelledby="daSH"><h2 id="daSH" class="pf-h" tabindex="-1">Your answers for documents</h2>' +
+    '<p class="psub">Steady Path Careers uses these to tailor your documents and the ready answers in your apply kit. Change them any time; leave a box empty to clear it.</p>' +
+    (S.da.msg ? '<div class="pf-msg" role="status" tabindex="-1" id="daSMsg">' + IC.checkc + '<span>' + esc(S.da.msg) + '</span></div>' : '') +
+    '<div class="logbox">' + DA_FIELDS.map(function (f) { return daField(f, 's', val(f.k)); }).join('') + '</div>' + daErrHtml('s') +
+    '<div class="pf-row"><button type="button" class="btn gold" data-dasave="s"' + (busy ? ' aria-disabled="true"' : '') + '>' + (busy ? 'Saving…' : 'Save my answers') + '</button></div></section>';
+}
+
+/* ---- saving (action docAnswers) ---- */
+function daBadMsg(f) { return f.opts ? 'Please choose one of the options.' : 'Please check this answer. It can be up to ' + f.max + ' characters.'; }
+function daFail(w, e, field) {
+  var keys = w === 'q' ? S.da.keys : DA_FIELDS.map(function (f) { return f.k; });
+  if (e === 'bad answers' && field && DA_BY[field] && keys.indexOf(field) >= 0) { S.da.ferr = { w: w, k: field, msg: daBadMsg(DA_BY[field]) }; S.focusTo = '#da' + w + '-' + field; return; }
+  S.da.err = { w: w, re: e === 'expired', msg: e === 'expired' ? 'Your sign-in has expired. Nothing was saved.' : e === 'limit' ? 'That is a lot of saves in one hour. Please try again a little later.' : e === 'network' ? 'That didn\'t save. Please check your connection and try again.' : 'Not saved. Please try again in a minute.' };
+  S.focusTo = '#da' + w + 'Err';
+}
+function daSave(w) {
+  if (S.da.busy || S.status !== 'ready') return;
+  var A = daAns() || {}, q = w === 'q', keys = q ? S.da.keys : DA_FIELDS.map(function (f) { return f.k; });
+  var out = daChanges(keys, q ? S.da.dq : S.da.ds, A, q);
+  S.da.err = null; S.da.ferr = null; S.da.msg = '';
+  if (!Object.keys(out).length) { S.da.err = { w: w, msg: q ? 'Please answer at least one question, or tap Not now to come back to this later.' : 'Nothing has changed yet.' }; S.focusTo = '#da' + w + 'Err'; render(); return; }
+  var bad = daCheck(out); if (bad) { daFail(w, 'bad answers', bad); render(); return; }
+  S.da.busy = w; render();
+  post({ action: 'docAnswers', t: S.token, answers: out }).then(function (r) {
+    S.da.busy = '';
+    if (!S.data || S.status !== 'ready') return;
+    if (r && r.ok) {
+      var nA = r.docAnswers && typeof r.docAnswers === 'object' && !Array.isArray(r.docAnswers) ? r.docAnswers : Object.assign({}, A, out);
+      Object.keys(out).forEach(function (k) { if (!r.docAnswers && !out[k]) delete nA[k]; });
+      S.data.docAnswers = nA; if (daReadyOf(r.ready)) S.data.ready = r.ready;
+      if (q) { daClose(true); toast(daNeeds().length ? 'Thank you, your answers are saved. A few are still needed; Home keeps them for you.' : 'Thank you, your answers are saved.'); }
+      else { S.da.ds = {}; S.da.msg = 'Saved. Your next documents will use these answers.'; S.focusTo = '#daSMsg'; }
+    } else daFail(w, r && r.error, r && r.field);
+    render();
+  }).catch(function () { S.da.busy = ''; daFail(w, 'network'); render(); });
+}
+
+/* ---- demo (?demo=1): sample answers, answered here; nothing is ever sent. &c16=0 previews the portal as it is with a backend
+   that does not send ready or docAnswers yet. ---- */
+var DA_DEMO = { workAuth: 'Yes', sponsorship: 'No', education: 'Doctorate', school: 'Sample University School of Dental Medicine, 2014', licenses: 'NY dental license, active', software: 'Dentrix, Eaglesoft' };
+/* the backend's rule (C16 WP2), for the demo only: a blank answer is missing; win needs Proudest win or Numbers */
+function daDemoReady() {
+  var a = DA_DEMO, b = function (k) { return !daClean(a[k]); }, needs = ['why', 'workAuth', 'sponsorship', 'start', 'education'].filter(b);
+  if (b('win') && b('numbers')) needs.push('win');
+  return { ok: !needs.length, needs: needs, waiting: '' };
+}
+function daDemoMe() { return { ready: daDemoReady(), docAnswers: Object.assign({}, DA_DEMO) }; }
+function daDemoApi(b) {
+  var a = b.answers || {}, k;
+  for (k in a) { var f = DA_BY[k], v = String(a[k] == null ? '' : a[k]); if (!f || (f.opts ? v && f.opts.indexOf(v) < 0 : v.length > f.max)) return { ok: false, error: 'bad answers', field: k }; }
+  for (k in a) { if (String(a[k])) DA_DEMO[k] = String(a[k]); else delete DA_DEMO[k]; }
+  return { ok: true, ready: daDemoReady(), docAnswers: Object.assign({}, DA_DEMO) };
+}
+
+/* ---- events ---- */
+if (typeof document !== 'undefined') {
+  /* typed answers live in memory only, so a redraw keeps them; the counter follows each keystroke */
+  var daType = function (e) {
+    var t = e.target; if (!t || !t.dataset || !t.dataset.dak || !DA_BY[t.dataset.dak]) return;
+    (t.dataset.daw === 'q' ? S.da.dq : S.da.ds)[t.dataset.dak] = t.value;
+    var n = document.getElementById(t.id + '-n'); if (n) n.textContent = t.value.length + ' of ' + DA_BY[t.dataset.dak].max;
+  };
+  document.addEventListener('input', daType); document.addEventListener('change', daType);
+  /* capture: the sheet closes before the resume link (assets/portal-app.js, data-ruopen) opens Search settings */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-ruopen]'); if (!t || !t.closest('.da-dlg')) return;
+    daClose(true); S.da.asked = true;
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (S.status !== 'ready' || !e.target.closest) return;
+    if (e.target.closest('[data-daopen]')) { daOpen('home', '[data-daopen]'); render(); return; }
+    var c = e.target.closest('[data-daclose]'); if (c && S.da.open) { daClose(false); render(); return; }
+    var s = e.target.closest('[data-dasave]'); if (s && s.getAttribute('aria-disabled') !== 'true') daSave(s.getAttribute('data-dasave'));
+  });
+  /* the sheet: Escape closes it (nothing is lost); Tab stays inside it */
+  document.addEventListener('keydown', function (e) {
+    var dlg = S.da.open && document.querySelector('.da-dlg'); if (!dlg) return;
+    if (e.key === 'Escape') { e.preventDefault(); daClose(false); render(); return; }
+    if (e.key !== 'Tab') return;
+    var f = [].slice.call(dlg.querySelectorAll('button, select, textarea, input, a[href]')).filter(function (x) { return !x.disabled; }); if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+  });
+  /* back to the front with Home showing: refresh the card (never on a timer) */
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.view === 'home' && !S.deck && !S.flow) daRefresh(); });
+}

@@ -55,3 +55,249 @@ def test_billing_links(open_page):
     assert len(modes) == 1, 'billing links mix Stripe test and live mode: %s' % urls
     assert page.locator('a[href^="https://billing.stripe.com/"]').count(), 'Manage billing link missing'
     assert page.locator('[data-billhired]').count(), '"I got hired" button missing'
+
+
+# ---------------- C16 (Dec 9, 2026): answers for documents ----------------
+# The demo stands in for the API: by default it sends ready and docAnswers as the C16 backend will (three answers missing:
+# why, start, win); &c16=0 is the demo exactly as before, as with a backend that does not send them yet. Every POST is blocked
+# by the conftest, and each test also checks that none was even tried.
+import os  # noqa: E402
+
+DA_TITLE = 'A few answers for your documents'
+OLD_YES_TOAST = 'Saved. Your documents are being prepared.'
+NEW_YES_TOAST = 'Saved. A few answers are needed for your documents.'
+# the apply kit's line reader exactly as it was before C16, to prove that text without markers reads the same
+OLD_QALINES = ("function (t) { return String(t || '').split(/\\r?\\n/).map(function (l) { var m = l.match(/^\\s*([^:]{1,60}?):\\s+(.+?)\\s*$/);"
+               " return m ? [m[1].trim(), m[2]] : null; }).filter(Boolean).slice(0, 12); }")
+
+
+def no_post(page):
+    assert not [b for b in page.blocked if not b.startswith('GET')], 'something tried to leave the browser: %s' % page.blocked
+
+
+def toast_text(page):
+    return page.evaluate("[...document.querySelectorAll('.toast')].map(e => e.textContent).join('|')")
+
+
+def actions(page, name):
+    return page.evaluate('n => S.demoLog.filter(x => x.action === n)', name)
+
+
+def say_yes(page, job='J-101'):
+    page.evaluate('j => answer(j, "yes")', job)
+    page.wait_for_timeout(500)
+
+
+def stub(page, action, reply):
+    """the demo API answers `action` with `reply` (still local: nothing is sent)"""
+    page.evaluate("""([a, r]) => { var o = demoApi; demoApi = function (b) { if (b.action === a) { S.demoLog.push(JSON.parse(JSON.stringify(b)));
+        var x = JSON.parse(JSON.stringify(r)); if (a === 'answer') { x.job = b.job; } return Promise.resolve(x); } return o(b); }; }""", [action, reply])
+
+
+def test_c16_absent_keys_behave_as_before(open_page):
+    """Item 6: with no ready and no docAnswers (today's backend) nothing new shows, nothing extra is fetched, the Yes toast is
+    today's, and the apply kit reads the old Standard answers exactly as before."""
+    page = open_page('/portal/?demo=1&c16=0&v=home', wait=1200)
+    keys = page.evaluate('Object.keys(SP_DEMO())')
+    assert 'ready' not in keys and 'docAnswers' not in keys
+    assert not page.locator('[data-dahome]').count(), 'Home asks for answers without ready from the API'
+    page.evaluate("go('prefs')"); page.wait_for_timeout(300)
+    assert not page.locator('#daSH').count(), 'the settings card shows without docAnswers from the API'
+    page.evaluate("go('jobs')"); say_yes(page)
+    assert OLD_YES_TOAST in toast_text(page)
+    assert not page.locator('.da-dlg').count(), 'a sheet opened without ready from the API'
+    page.evaluate("go('home')"); page.wait_for_timeout(400)
+    assert len(actions(page, 'me')) == 1, 'Home fetched again without ready from the API'
+    assert not actions(page, 'docAnswers')
+    kit = page.evaluate("kitAnswers(jobById('J-103')).map(a => a[0])")
+    assert kit[-3:] == ['Authorized to work in the US', 'Need visa sponsorship', 'NY dental license']
+    no_post(page)
+
+
+def test_c16_old_standard_answers_read_the_same(open_page):
+    page = open_page('/portal/?demo=1&c16=0', wait=800)
+    samples = ['Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
+               'Start: 4:30 start is fine\n  Label with spaces :  x \nno colon here\n[a note in brackets]\n' + '\n'.join('L%d: v' % i for i in range(20)),
+               '', 'A very long label that is far more than sixty characters long, so it is not a label: x\r\nOK: y']
+    for t in samples:
+        assert page.evaluate('t => JSON.stringify(qaLines(t))', t) == page.evaluate('([f, t]) => JSON.stringify((0, eval)("(" + f + ")")(t))', [OLD_QALINES, t])
+    no_post(page)
+
+
+def test_c16_qalines_stop_at_background(open_page):
+    page = open_page('/portal/?demo=1', wait=800)
+    t = ('Operator line: kept\n[Intake answers, updated 2026-12-10]\nAuthorized to work in the US: Yes\nEarliest start date: Within 2 weeks\n'
+         '[Background for documents]\nProudest win: Grew sales 30%\nNever mention: my old boss\n[End of intake answers]\nAfter the block: kept too')
+    got = page.evaluate('t => qaLines(t).map(a => a[0])', t)
+    assert got == ['Operator line', 'Authorized to work in the US', 'Earliest start date', 'After the block']
+    kit = page.evaluate("kitAnswers(jobById('J-103')).map(a => a[0])")
+    assert 'Highest education' in kit and 'NY dental license' in kit
+    assert not [k for k in kit if k in ('Licenses and certifications', 'Software') or k.startswith('[')], 'background lines reached the apply kit: %s' % kit
+    no_post(page)
+
+
+def test_c16_option_lists_match_the_intake(open_page):
+    """The backend accepts only the intake form's values for start and education; the portal's copies must match them."""
+    page = open_page('/portal/?demo=1', wait=600)
+    js = open(os.path.join(conftest_root(), 'assets', 'intake2.js'), encoding='utf-8').read()
+    for name, var in (('start', 'DA_START'), ('education', 'DA_EDU')):
+        m = re.search(r'^\s+%s: (\[[^\]]*\]),' % name, js, re.M)
+        assert m, 'intake2.js has no %s list' % name
+        intake = page.evaluate('s => (0, eval)(s)', m.group(1))
+        assert page.evaluate(var) == intake, '%s options differ from the intake form' % name
+    no_post(page)
+
+
+def conftest_root():
+    import server
+    return server.ROOT
+
+
+def test_c16_yes_opens_one_sheet_with_only_missing_fields(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', width=390, height=844, wait=1000)
+    say_yes(page)
+    assert NEW_YES_TOAST in toast_text(page)
+    dlg = page.locator('.da-dlg[role="dialog"][aria-modal="true"]')
+    assert dlg.count() == 1
+    assert DA_TITLE in dlg.inner_text()
+    assert 'Your Yes is saved. To tailor your resume and cover letter, Steady Path Careers needs a few more answers.' in dlg.inner_text()
+    ids = page.evaluate("[...document.querySelectorAll('.da-dlg [data-dak]')].map(e => e.id)")
+    assert ids == ['daq-why', 'daq-start', 'daq-win', 'daq-numbers'], ids
+    assert page.evaluate('document.activeElement.id') == 'daH'
+    assert page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1, 'the sheet scrolls sideways on a phone'
+    assert page.evaluate("[...document.querySelectorAll('#app > :not(.da-dlg):not(.fx-dlgbg)')].every(e => e.inert)"), 'the screen behind the sheet can still be reached'
+    # keyboard only: Tab stays inside the sheet and the focus is visible
+    for _ in range(12):
+        page.keyboard.press('Tab')
+        assert page.evaluate("!!document.activeElement.closest('.da-dlg')"), 'Tab left the sheet'
+        assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle") != 'none', 'no visible focus on %s' % page.evaluate('document.activeElement.outerHTML.slice(0, 80)')
+    say_yes(page, 'J-102')
+    assert page.locator('.da-dlg').count() == 1, 'a second sheet opened'
+    no_post(page)
+
+
+def test_c16_win_by_either_field_and_home_card_goes(open_page):
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    assert page.locator('[data-dahome]').count() == 1, 'Home does not ask for the missing answers'
+    assert DA_TITLE in page.locator('[data-dahome]').inner_text()
+    page.click('[data-daopen]'); page.wait_for_timeout(200)
+    page.fill('#daq-why', 'I want a practice where I can grow into implant work.')
+    page.select_option('#daq-start', 'Within a month')
+    assert page.locator('#daq-numbers-n').inner_text() == '0 of 600'
+    page.fill('#daq-numbers', 'About 30 children a week')
+    assert page.locator('#daq-numbers-n').inner_text() == '24 of 600', 'the counter does not follow typing'
+    page.click('[data-dasave="q"]'); page.wait_for_timeout(500)
+    sent = actions(page, 'docAnswers')
+    assert len(sent) == 1 and sent[0]['answers'] == {'why': 'I want a practice where I can grow into implant work.', 'start': 'Within a month', 'numbers': 'About 30 children a week'}
+    assert page.evaluate('S.data.ready.needs') == [], 'numbers alone did not satisfy win'
+    assert not page.locator('.da-dlg').count(), 'the sheet did not close after saving'
+    assert 'your answers are saved' in toast_text(page)
+    assert not page.locator('[data-dahome]').count(), 'the Home card stayed after nothing was missing'
+    say_yes(page, 'J-102')
+    assert OLD_YES_TOAST in toast_text(page) and not page.locator('.da-dlg').count()
+    no_post(page)
+
+
+def test_c16_closing_the_sheet_keeps_the_yes(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    say_yes(page)
+    page.fill('#daq-why', 'half typed')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    assert not page.locator('.da-dlg').count()
+    assert page.evaluate("ansOf(jobById('J-101'))") == 'yes'
+    assert [a['a'] for a in actions(page, 'answer')] == ['yes'] and not actions(page, 'docAnswers')
+    say_yes(page, 'J-102')
+    assert not page.locator('.da-dlg').count(), 'the sheet popped up again after the client closed it'
+    page.evaluate("go('home')"); page.wait_for_timeout(400)
+    assert page.locator('[data-dahome]').count() == 1, 'Home stopped asking after the sheet was closed'
+    page.click('[data-daopen]'); page.wait_for_timeout(200)
+    assert page.locator('.da-dlg').count() == 1
+    page.click('.da-dlg [data-daclose]'); page.wait_for_timeout(200)
+    assert page.evaluate('document.activeElement.hasAttribute("data-daopen")'), 'focus did not go back to Answer now'
+    no_post(page)
+
+
+def test_c16_waiting_on_us_keeps_todays_toast(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    stub(page, 'answer', {'ok': True, 'answer': 'Yes', 'ready': {'ok': False, 'needs': [], 'waiting': 'us'}})
+    say_yes(page)
+    assert OLD_YES_TOAST in toast_text(page) and not page.locator('.da-dlg').count()
+    page.evaluate("go('home')"); page.wait_for_timeout(300)
+    stub(page, 'me', dict(page.evaluate('SP_DEMO()'), ready={'ok': False, 'needs': [], 'waiting': 'us'}))
+    page.evaluate("go('jobs')"); page.evaluate("go('home')"); page.wait_for_timeout(300)
+    assert not page.locator('[data-dahome]').count()
+    no_post(page)
+
+
+def test_c16_resume_need_reuses_the_resume_card(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    stub(page, 'answer', {'ok': True, 'answer': 'Yes', 'ready': {'ok': False, 'needs': ['resume'], 'waiting': ''}})
+    say_yes(page)
+    dlg = page.locator('.da-dlg')
+    assert dlg.count() == 1 and not dlg.locator('[data-dak], [data-dasave], input[type=file]').count()
+    dlg.locator('[data-ruopen]').click(); page.wait_for_timeout(300)
+    assert not page.locator('.da-dlg').count()
+    assert page.evaluate('S.view') == 'prefs' and page.evaluate('document.activeElement.id') == 'ruH'
+    assert page.locator('input[type=file]').count() == 1, 'a second uploader'
+    no_post(page)
+
+
+def test_c16_deck_yes_waits_for_the_deck_to_close(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    page.evaluate('deckOpen()'); page.wait_for_timeout(200)
+    page.evaluate("deckDecide('yes')")
+    page.wait_for_timeout(5600)  # the undo window ends and the Yes is saved while the deck is still open
+    assert [a['a'] for a in actions(page, 'answer')] == ['yes']
+    assert not page.locator('.da-dlg').count(), 'the sheet opened over the deck'
+    page.evaluate('deckClose()'); page.wait_for_timeout(300)
+    assert page.locator('.da-dlg').count() == 1, 'the sheet did not open after the deck closed'
+    no_post(page)
+
+
+def test_c16_settings_card_edits_and_errors(open_page):
+    page = open_page('/portal/?demo=1&v=prefs', width=390, height=844, wait=1000)
+    card = page.locator('section.da')
+    assert 'Your answers for documents' in card.inner_text()
+    ids = page.evaluate("[...document.querySelectorAll('section.da [data-dak]')].map(e => e.dataset.dak)")
+    assert ids == ['why', 'workAuth', 'sponsorship', 'start', 'education', 'school', 'win', 'numbers', 'gapWords', 'neverMention', 'licenses', 'software']
+    assert page.input_value('#das-licenses') == 'NY dental license, active' and page.input_value('#das-education') == 'Doctorate'
+    assert page.evaluate("[...document.querySelectorAll('section.da [data-dak]')].map(e => e.maxLength).filter(n => n > 0)") == [300, 200, 600, 600, 400, 400, 600, 300]
+    assert page.evaluate("[...document.querySelectorAll('#das-education option')].map(o => o.value).slice(1)") == page.evaluate('DA_EDU')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(200)
+    assert 'Nothing has changed yet.' in page.locator('#dasErr').inner_text()
+    page.fill('#das-why', 'Looking for a longer-term home.')
+    page.fill('#das-licenses', '')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(500)
+    assert actions(page, 'docAnswers')[-1]['answers'] == {'why': 'Looking for a longer-term home.', 'licenses': ''}, 'not only the changed keys, or a clear was not sent'
+    assert 'Saved.' in page.locator('#daSMsg').inner_text()
+    assert page.input_value('#das-licenses') == '' and 'licenses' not in page.evaluate('S.data.docAnswers')
+    # the server's errors: a bad field lands on that field; limit and expired are calm messages
+    stub(page, 'docAnswers', {'ok': False, 'error': 'bad answers', 'field': 'software'})
+    page.fill('#das-software', 'Dentrix, Eaglesoft, CEREC')
+    page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
+    assert page.locator('#das-software-e').is_visible() and page.get_attribute('#das-software', 'aria-invalid') == 'true'
+    assert page.evaluate('document.activeElement.id') == 'das-software'
+    assert page.input_value('#das-software') == 'Dentrix, Eaglesoft, CEREC', 'the typed answer was lost'
+    for err, words in (('limit', 'a lot of saves in one hour'), ('expired', 'Your sign-in has expired. Nothing was saved.')):
+        stub(page, 'docAnswers', {'ok': False, 'error': err})
+        page.click('[data-dasave="s"]'); page.wait_for_timeout(300)
+        assert words in page.locator('#dasErr').inner_text()
+        assert not page.locator('#das-software-e').count()
+    assert page.locator('#dasErr [data-reauth]').count() == 1, 'no Sign in again after expired'
+    assert page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1
+    no_post(page)
+
+
+def test_c16_home_refreshes_on_open_and_return_never_on_a_timer(open_page):
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    assert len(actions(page, 'me')) == 1
+    page.wait_for_timeout(3000)
+    assert len(actions(page, 'me')) == 1, 'Home fetched on its own'
+    page.evaluate("go('jobs')"); page.evaluate("go('home')"); page.wait_for_timeout(300)
+    assert len(actions(page, 'me')) == 2, 'opening Home did not refresh the card'
+    page.evaluate("DA_DEMO.why = 'x'; DA_DEMO.start = 'Immediately'; DA_DEMO.win = 'y';")  # answered elsewhere (the app)
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(300)
+    assert len(actions(page, 'me')) == 3, 'coming back to the tab did not refresh the card'
+    assert not page.locator('[data-dahome]').count(), 'the card stayed after the answers came in'
+    no_post(page)
