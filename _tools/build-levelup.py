@@ -27,7 +27,7 @@ old_copy = re.search(r'<div class="phero-copy">.*?</div></div>', header, re.S).g
 new_copy = ('<div class="phero-copy"><p class="kicker">Level Up</p><h1>Qualify for the next job up.</h1>'
             '<p class="sub">Which licenses and certifications the job postings we screen actually ask for, what they cost, '
             'and how to get the training paid for before you spend your own money.</p>'
-            '<div class="cta"><a class="btn gold" data-cta href="#short">Start here</a><a class="btn line" href="/guides/free-career-help/">Free help from NJ and NY</a></div></div></div>')
+            '<div class="cta"><a class="btn gold" data-cta href="#short">Start here</a><a class="btn line" href="/guides/free-career-help/">Free help from NJ and NY</a></div></div>')
 header = header.replace(old_copy, new_copy)
 
 # reuse the template's section illustrations, in order

@@ -25,7 +25,7 @@
   "faq_cancel_pilot": "During your free days there is nothing to cancel.",
   "faq_cancel_card": "No card is on file, nothing renews or charges on its own, and you only pay if you choose to continue at $99 a month.",
   "faq_cancel_after": "If you keep going after your free days, refunds and how to cancel are set out in a written agreement before any charge, and nothing is charged without your OK in writing.",
-  "guide_pay_after_pilot": "You pay (after 14 free days here).",
+  "guide_pay_after_pilot": "You pay (after a free trial here).",
   "portal_how_free": "Try everything, no card needed.",
   "portal_how_plan": "$99 a month while you search.",
   "portal_hired_step": "Tap I got hired, confirm the cancel, and no more charges.",
@@ -49,9 +49,8 @@
   "faq_q_cost": "What does it cost?",
   "faq_q_after_pilot": "What happens after your free days?",
   "faq_q_cancel": "Can I cancel anytime?",
-  "faq_extra_fee": "It is an add-on, not part of the standard service: the LinkedIn Profile Makeover, $129 one time.",
-  "services_extra_fee": "It is an add-on: the LinkedIn Profile Makeover, $129 one time.",
-  "offer_addon": "Offer review is an add-on: the Salary Negotiation Session, $99 one time.",
+  "faq_extra_fee": "It isn't part of the standard service and may carry a separate fee; you'll know the price before any work starts.",
+  "services_extra_fee": "It may carry a separate fee, and you'll know the price before any work starts.",
   "intake_nothing_charged": "Nothing is added or charged.",
   "delete_page_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, when, and which terms you were shown.",
   "delete_page_heading": "If you have a paid plan",
@@ -312,10 +311,6 @@
    "questions/index.html": 1
   },
   "services_extra_fee": {
-   "services/index.html": 1
-  },
-  "offer_addon": {
-   "questions/index.html": 1,
    "services/index.html": 1
   },
   "intake_nothing_charged": {
