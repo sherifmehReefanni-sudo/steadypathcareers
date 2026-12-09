@@ -1,0 +1,164 @@
+[
+ {
+  "case": "one line title, employer, dates under name and contact",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nAccount Executive, Acme Payroll, 2021 to present",
+  "title": "Account Executive",
+  "employer": "Acme Payroll"
+ },
+ {
+  "case": "one line under heading, no role word",
+  "text": "Casey Morgan\nExperience\nBarista, Starbucks, Jan 2022 - Present",
+  "title": "Barista",
+  "employer": "Starbucks"
+ },
+ {
+  "case": "one line with city and state",
+  "text": "Dana Whitfield\nWORK HISTORY\nOffice Manager, Harbor Dental Group, Newark, NJ, 03/2020 - present",
+  "title": "Office Manager",
+  "employer": "Harbor Dental Group"
+ },
+ {
+  "case": "one line employer first",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAcme Payroll, Account Executive, 2021 - 2024",
+  "title": "Account Executive",
+  "employer": "Acme Payroll"
+ },
+ {
+  "case": "title line, employer line, work type line with dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nSales Manager\nAcme Inc\nFull-time | Remote | 2020 - Present",
+  "title": "Sales Manager",
+  "employer": "Acme Inc"
+ },
+ {
+  "case": "title pipe contract pipe dates under employer",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAcme Inc\nSales Manager | Contract | 2019 - 2021",
+  "title": "Sales Manager",
+  "employer": "Acme Inc"
+ },
+ {
+  "case": "employer line with phone above title and dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAcme Inc | (201) 555-0147\nSales Manager 2019 - 2021",
+  "title": "Sales Manager",
+  "employer": "Acme Inc"
+ },
+ {
+  "case": "title at employer, dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAccount Manager at Brightline Telecom, 2018 - 2022",
+  "title": "Account Manager",
+  "employer": "Brightline Telecom"
+ },
+ {
+  "case": "title at employer line, dates line",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAccount Manager at Brightline Telecom\nJan 2018 - Mar 2022",
+  "title": "Account Manager",
+  "employer": "Brightline Telecom"
+ },
+ {
+  "case": "title line then employer pipe dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nPayroll Specialist\nNorthwind Services | 2017 - 2020",
+  "title": "Payroll Specialist",
+  "employer": "Northwind Services"
+ },
+ {
+  "case": "employer line then title pipe dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nNorthwind Services\nPayroll Specialist | 2017 - 2020",
+  "title": "Payroll Specialist",
+  "employer": "Northwind Services"
+ },
+ {
+  "case": "title pipe employer pipe dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nPayroll Specialist | Northwind Services | 2017 - 2020",
+  "title": "Payroll Specialist",
+  "employer": "Northwind Services"
+ },
+ {
+  "case": "title, employer line then city dates line",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nRegistered Nurse, Valley Hospital\nParamus, NJ | 2015 - 2019",
+  "title": "Registered Nurse",
+  "employer": "Valley Hospital"
+ },
+ {
+  "case": "employer comma city then title dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nValley Hospital, Paramus, NJ\nRegistered Nurse 2015 - 2019",
+  "title": "Registered Nurse",
+  "employer": "Valley Hospital"
+ },
+ {
+  "case": "title line, employer comma city state dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nSales Manager\nAcme Inc, New York, NY 2019 - 2021",
+  "title": "Sales Manager",
+  "employer": "Acme Inc"
+ },
+ {
+  "case": "month year dates, en dash",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nStaff Accountant\nHarbor Partners LLC\nMarch 2016 \u2013 June 2019",
+  "title": "Staff Accountant",
+  "employer": "Harbor Partners LLC"
+ },
+ {
+  "case": "numeric month dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nHelp Desk Technician\nBlue Ridge Systems\n06/2019 - 08/2023",
+  "title": "Help Desk Technician",
+  "employer": "Blue Ridge Systems"
+ },
+ {
+  "case": "no heading, title employer lines",
+  "text": "Morgan Lee\nmorgan@example.test\nCustomer Service Representative\nShore Bank\n2014 - 2018",
+  "title": "Customer Service Representative",
+  "employer": "Shore Bank"
+ },
+ {
+  "case": "bullet points after job",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nWarehouse Supervisor\nRiver Logistics\n2012 - 2016\n- Led a team of 12",
+  "title": "Warehouse Supervisor",
+  "employer": "River Logistics"
+ },
+ {
+  "case": "title with comma and level",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nAcme Corp\nSales Manager, Northeast Region, 2019 - 2021",
+  "title": "Sales Manager, Northeast Region",
+  "employer": "Acme Corp"
+ },
+ {
+  "case": "one line, three parts with location under heading",
+  "text": "Sam Ortiz\nPROFESSIONAL EXPERIENCE\nParalegal, Smith & Jones LLP, Hackensack, NJ, 2018 - Present",
+  "title": "Paralegal",
+  "employer": "Smith & Jones LLP"
+ },
+ {
+  "case": "one line title employer, en dash dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nMedical Assistant, Lakeview Clinic, 2020 \u2013 2023",
+  "title": "Medical Assistant",
+  "employer": "Lakeview Clinic"
+ },
+ {
+  "case": "one line with present lowercase, no role word",
+  "text": "Ari Patel\nExperience\nForklift Driver, Metro Freight, 2019 to present",
+  "title": "Forklift Driver",
+  "employer": "Metro Freight"
+ },
+ {
+  "case": "city state line with dates only under title and employer",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nElectrician\nBright Power Co.\nEdison, NJ 2010 - 2015",
+  "title": "Electrician",
+  "employer": "Bright Power Co."
+ },
+ {
+  "case": "dates first then title employer on the line",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\n2018 - 2022 Account Manager, Brightline Telecom",
+  "title": "Account Manager",
+  "employer": "Brightline Telecom"
+ },
+ {
+  "case": "title dash employer dates",
+  "text": "Jordan Rivera\njordan@example.test | 732-555-0100\nExperience\nTeacher - Lincoln Elementary School\n2011 - 2017",
+  "title": "Teacher - Lincoln Elementary School",
+  "employer": ""
+ },
+ {
+  "case": "summary first, then one line job",
+  "text": "Lee Grant\nlee@example.test\nSummary\nFriendly and reliable.\nExperience\nCashier, ShopRite, 2019 - 2021",
+  "title": "Cashier",
+  "employer": "ShopRite"
+ }
+]
