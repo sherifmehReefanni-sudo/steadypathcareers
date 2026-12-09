@@ -202,7 +202,6 @@
   "by_hand_files": {
     "terms/index.html": "Legal terms: never rewritten by a script. Edit by hand and change 'Last updated'.",
     "privacy/index.html": "Privacy policy: never rewritten by a script. Edit by hand and change its 'Last updated' date.",
-    "media/welcome-r49.vtt": "Captions of the recorded welcome video: they must match the voice, so re-record first.",
     "media/welcome-r55.vtt": "Captions of the recorded welcome video: they must match the voice, so re-record first.",
     "_tools/make-og.js": "Text drawn into the social share images in img/og/: edit it, then rebuild the images with node _tools/make-og.js."
   },

@@ -128,7 +128,6 @@
    "free/index.html": 1,
    "free/laid-off-72-hours/index.html": 1,
    "index.html": 4,
-   "media/welcome-r49.vtt": 1,
    "media/welcome-r55.vtt": 1,
    "questions/index.html": 1
   },
@@ -456,12 +455,10 @@
    "index.html": 1
   },
   "video_caption_price": {
-   "media/welcome-r49.vtt": 1,
    "media/welcome-r55.vtt": 1
   },
   "video_no_card": {
    "index.html": 1,
-   "media/welcome-r49.vtt": 1,
    "media/welcome-r55.vtt": 1
   },
   "terms_trial": {

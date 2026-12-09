@@ -58,7 +58,7 @@ S.append(sec(0, '''<p class="meta">By Steady Path Careers. Last checked November
 <p>A license or certification can open doors, but only if employers near you ask for it. So this page starts with what real postings say, then shows what each credential takes and how to get help paying for it.</p>''', 'short'))
 
 S.append(sec(1, '''<h2>What the postings we screen ask for</h2>
-<p>Every day our system reads employer job postings for the roles our clients want. On November 10, 2026, we counted which credentials those postings mention. Here is what we found in one client's search, which covers insurance account manager and account executive roles plus B2B account executive and customer success roles, in New Jersey, New York and remote:</p>
+<p>Every day our system reads employer job postings for the roles our clients want. On November 10, 2026, we counted which credentials those postings mention. Here is one example, from a recent search that included insurance jobs. These counts come from that example only:</p>
 ''' + table(['Credential', 'Postings that mention it'], [
     ['Property &amp; Casualty (P&amp;C) license', '80 of 976 (8%)'],
     ["Bachelor's degree", '70 of 976 (7%)'],

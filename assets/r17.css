@@ -270,3 +270,33 @@ body.has-mbar .foot { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0p
 
 /* r24: inside the installed app (standalone), public pages hide the "Get the app" link */
 @media (display-mode: standalone) { .mk .foot nav a[href="/app/"] { display: none; } }
+
+/* ---------- Dec 9, 2026: phone polish and dark-mode art (review B, section 7) ---------- */
+/* Wide tables: when a table is wider than the screen, r17.js shows a "swipe" line above it and fades its right edge until the
+   visitor has scrolled to the end. */
+.tw-hint { margin: 16px 0 -8px; font-size: 14.5px; font-weight: 700; color: var(--ink2); }
+.tw-hint[hidden] { display: none; }
+.prose .tw.tw-more:not(.tw-end) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), rgba(0,0,0,.25)); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), rgba(0,0,0,.25)); }
+/* Link lists (Support): each link is a full 44px tap row */
+.prose ul.tap { gap: 0; }
+.prose ul.tap a { display: inline-flex; align-items: center; min-height: 44px; }
+/* The dotted rail sits at the very left edge on a phone, where its circles were cut off and touched the headings: not shown
+   below 600px (hidden, not removed, so path.js still measures it the same way). */
+@media (max-width: 600px) { .trail, .trail-tip { visibility: hidden; } }
+/* Illustrations in dark mode: the cream and white paper shapes become dark paper and the navy ink becomes light ink, so no
+   bright block sits on the dark page. Midnight (#10213A) stays: it is the ground in the closing scenes. Light mode keeps the colors written in each SVG (the var() fallbacks). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ill-paper: #24395C; --ill-paper2: #2C4469; --ill-mint: #1E4A30; --ill-mist: #2A3B5A; --ill-line: #4C6185; --ill-sand: #6E5D3E; --ill-ink: #A9C6F2; }
+}
+:root[data-theme="dark"] { --ill-paper: #24395C; --ill-paper2: #2C4469; --ill-mint: #1E4A30; --ill-mist: #2A3B5A; --ill-line: #4C6185; --ill-sand: #6E5D3E; --ill-ink: #A9C6F2; }
+.ill [fill="#fff" i], .ill [fill="#ffffff" i] { fill: var(--ill-paper2, #fff); }
+.ill [stroke="#fff" i], .ill [stroke="#ffffff" i] { stroke: var(--ill-paper2, #fff); }
+.ill [fill="#FBF6EE" i], .ill [fill="#F7EEDC" i], .ill [fill="#F6EDD9" i], .ill [fill="#F7E7CC" i] { fill: var(--ill-paper, #FBF6EE); }
+.ill [stroke="#FBF6EE" i] { stroke: var(--ill-paper, #FBF6EE); }
+.ill [fill="#DFF3E6" i] { fill: var(--ill-mint, #DFF3E6); }
+.ill [fill="#DCE4F3" i] { fill: var(--ill-mist, #DCE4F3); }
+.ill [fill="#D9D2C2" i] { fill: var(--ill-line, #D9D2C2); }
+.ill [stroke="#D9D2C2" i] { stroke: var(--ill-line, #D9D2C2); }
+.ill [fill="#E0CBA6" i] { fill: var(--ill-sand, #E0CBA6); }
+.ill:not(.finale .ill) [fill="#1F3A5F" i] { fill: var(--ill-ink, #1F3A5F); }
+.ill:not(.finale .ill) [stroke="#1F3A5F" i] { stroke: var(--ill-ink, #1F3A5F); }

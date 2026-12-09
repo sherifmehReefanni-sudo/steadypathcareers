@@ -285,4 +285,28 @@
     d.addEventListener('focusout', function () { setTimeout(check, 0); });
     d.addEventListener('focusin', check);
   })();
+
+  /* ---------- Dec 9, 2026: wide tables. A table wider than the screen gets a visible "swipe" line above it and a faded right
+     edge (r17.css) until it is scrolled to the end. Checked on load and on resize; no timer. ---------- */
+  (function () {
+    var tws = [].slice.call(d.querySelectorAll('.prose .tw')); if (!tws.length) return;
+    var hints = tws.map(function (t) {
+      var h = d.createElement('p'); h.className = 'tw-hint'; h.hidden = true; h.setAttribute('aria-hidden', 'true');
+      h.textContent = 'Swipe the table sideways to see every column.';
+      t.parentNode.insertBefore(h, t);
+      t.addEventListener('scroll', function () { t.classList.toggle('tw-end', t.scrollLeft + t.clientWidth >= t.scrollWidth - 2); }, { passive: true });
+      return h;
+    });
+    var pend = false;
+    function check() {
+      pend = false;
+      tws.forEach(function (t, i) {
+        var more = t.scrollWidth > t.clientWidth + 1;
+        t.classList.toggle('tw-more', more); hints[i].hidden = !more;
+        t.classList.toggle('tw-end', more && t.scrollLeft + t.clientWidth >= t.scrollWidth - 2);
+      });
+    }
+    check();
+    w.addEventListener('resize', function () { if (!pend) { pend = true; (w.requestAnimationFrame || function (f) { f(); })(check); } });
+  })();
 })();
