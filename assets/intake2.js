@@ -381,20 +381,32 @@
     if ((m = s.match(/^(.*\S)\s+([A-Z]{2})$/)) && ST_BY[m[2]]) { o.t = m[1]; o.s = m[2]; return o; }
     o.t = s; return o;
   }
+  /* release review: a town typed as "Edison NJ", "Edison New Jersey" or "Edison NJ USA" with NJ picked is "Edison". Only the
+     PICKED state is taken off the end, and never when nothing would be left ("New York" with NY stays "New York"). */
+  function townClean(t, s) {
+    t = String(t || '').replace(/\s+/g, ' ').trim(); var st = STATES.filter(function (x) { return x[0] === s; })[0]; if (!st) return t;
+    var m = t.match(new RegExp('^(.*?\\S)[\\s,]+(?:' + st[0] + '|' + st[1].replace(/ /g, '\\s+') + ')\\.?(?:[\\s,]+(?:u\\.?s\\.?(?:a\\.?)?|united\\s+states(?:\\s+of\\s+america)?))?$', 'i'));
+    return m && /[A-Za-z]/.test(m[1]) ? m[1].replace(/[\s,]+$/, '') : t;
+  }
+  /* release review: not a town: "Remote", no letters at all, or just the picked state ("NJ" with NJ, "D.C." with DC; the city
+     of New York is the one town named exactly like its state) */
+  function notTown(t, s) { var c = stCode(t); return !/[A-Za-z]/.test(t) || /^remote$/i.test(t) || (!!c && c === s && !(s === 'NY' && /^new york$/i.test(t))); }
   function locKeep(l) { var z = ZIPRE.test(l.z) ? l.z : ''; return l.t + (l.s ? ', ' + l.s : '') + (z ? (l.t || l.s ? ' ' : '') + z : ''); }
   /* loc: the three fields as they are on screen; read from D.city again whenever D.city changed elsewhere (a reload, a draft) */
   var loc = null, locSrc = null;
   function locRaw() { if (!loc || locSrc !== D.city) { loc = parseLoc(D.city); locSrc = D.city; } return loc; }
-  function locNow() { var r = locRaw(), sp = townSplit(r.t), z = String(r.z || '').trim(); return { t: (sp.s ? sp.t : String(r.t || '')).trim(), s: r.s || sp.s, z: z || sp.z }; }
+  function locNow() { var r = locRaw(), sp = townSplit(r.t), z = String(r.z || '').trim(), s = r.s || sp.s; return { t: townClean(sp.s ? sp.t : r.t, s), s: s, z: z || sp.z }; }
   function locStr() { return locKeep(locNow()); }
-  function locSend() { var l = locNow(), t = l.t.replace(/\s*,\s*/g, ' ').trim(), z = ZIPRE.test(l.z) ? ' ' + l.z.slice(0, 5) : ''; return t && l.s ? t + ', ' + l.s + z : ''; }
+  function locSend() { var l = locNow(), z = ZIPRE.test(l.z) ? ' ' + l.z.slice(0, 5) : ''; return l.t && l.s && !locMissing().filter(function (k) { return k !== 'locConfirm'; }).length ? l.t + ', ' + l.s + z : ''; }
   function locMissing() {
     var l = locNow(), m = [];
-    if (!l.t) m.push('city'); if (!l.s) m.push('locState'); if (l.z && !ZIPRE.test(l.z)) m.push('locZip');
+    if (!l.t) m.push('city'); else if (l.t.indexOf(',') >= 0) m.push('locComma'); else if (notTown(l.t, l.s)) m.push('locBad');
+    if (!l.s) m.push('locState'); if (l.z && !ZIPRE.test(l.z)) m.push('locZip');
     if (!m.length && String(D.city || '') !== locStr()) m.push('locConfirm'); /* an old draft in another shape: shown to confirm */
     return m;
   }
   function locNote(m) {
+    if (m.indexOf('locComma') >= 0 || m.indexOf('locBad') >= 0) return FULLMSG[m.indexOf('locComma') >= 0 ? 'locComma' : 'locBad'];
     if (m.indexOf('city') >= 0) return 'Please add your town' + (m.indexOf('locState') >= 0 ? ' and your state' : '') + ' so we search in the right place.';
     if (m.indexOf('locState') >= 0) return 'Please add your state so we search in the right place.';
     return m.indexOf('locConfirm') >= 0 ? 'Please check your town, state and ZIP, then tap Continue.' : '';
@@ -485,7 +497,7 @@
       inp('phone', 'Phone', 'tel', { ac: 'tel', req: 1, im: 'tel', ph: '732-555-0123', help: 'Why we ask: so a person can reach you if a question about your search needs a quick answer.' });
   } });
   add({ id: 'reach', stop: 1, need: ['contactBy'], html: function () { return h('Best way to reach you?', '') + chips('contactBy', '', O.contactBy, { one: 1 }) + chips('times', 'Best times (optional)', O.times, {}); } });
-  add({ id: 'where', stop: 1, need: ['city', 'locState', 'locZip', 'locConfirm'], html: function () {
+  add({ id: 'where', stop: 1, need: ['city', 'locComma', 'locBad', 'locState', 'locZip', 'locConfirm'], html: function () {
     var l = locRaw();
     return h('Where do you live?', 'Your town and state. We search for jobs near here.') +
       '<div class="i2-loc"><div class="q i2-loct" id="q_f_city"><label class="lab" for="f_city">Town or city <span class="req" aria-hidden="true">*</span></label><input id="f_city" data-loc="t" type="text" aria-required="true" autocomplete="address-level2" autocapitalize="words" spellcheck="false" value="' + esc(l.t) + '"></div>' +
@@ -786,7 +798,7 @@
     if (k === 'phone') return String(v || '').replace(/\D/g, '').length < 10;
     if (k === 'v2.titles') return titleList().length < 2;
     if (k === 'v2.payFloor') return !payFloorYear();
-    if (k === 'city' || k === 'locState' || k === 'locZip' || k === 'locConfirm') return locMissing().indexOf(k) >= 0;
+    if (k === 'city' || k === 'locState' || k === 'locZip' || k === 'locConfirm' || k === 'locComma' || k === 'locBad') return locMissing().indexOf(k) >= 0;
     /* r41 (m6): a full name is two words; a signature is at least 2 characters with a letter in it. Nothing stricter. */
     if (k === 'name') return String(v || '').trim().split(/\s+/).filter(String).length < 2;
     if (k === 'signature') { var sg = String(v || '').trim(); return sg.length < 2 || !LETTER.test(sg); }
@@ -797,6 +809,9 @@
   var LETTER = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
   var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your town or city', locState: 'your state, so we search in the right place', locZip: 'a 5-digit ZIP, or leave it blank', locConfirm: 'a check of your town, state and ZIP (tap Continue on that screen if they are right)', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking, for your applications and interviews', gapWords: 'how you want the gap described, in your own words' };
 
+  /* answers that need their own sentence, not "Please add ..." */
+  var FULLMSG = { locComma: 'Please type just the town or city name.', locBad: 'Please type the town or city you want to work in or near.' };
+  function msgFor(m) { var full = m.filter(function (k) { return FULLMSG[k]; }).map(function (k) { return FULLMSG[k]; }), rest = m.filter(function (k) { return !FULLMSG[k]; }); return full.concat(rest.length ? ['Please add ' + rest.map(labelOf).join(', ') + '.'] : []).join(' '); }
   /* pay that was typed but cannot be read gets an example, not "please add" */
   function labelOf(k) {
     if (k !== 'v2.payFloor') return LABEL[k] || k;
@@ -938,9 +953,9 @@
          required (an older draft or finish-later link) are asked for instead of being sent without them */
       if (S[cur].id === 'confirmSend' && backToMissing(0, cur)) return;
       var s = S[cur];
-      if (s.id === 'where') { D.city = locStr(); locSrc = D.city; }
+      if (s.id === 'where') { var ln0 = locNow(); loc = { t: ln0.t, s: ln0.s, z: ln0.z }; D.city = locStr(); locSrc = D.city; }
       var m = needOf(s);
-      if (m.length) { bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(labelOf).join(', ') + '.'; render(); return; }
+      if (m.length) { bad = m; msgKind = 'err'; msg = msgFor(m); render(); return; }
       if (s.id === 'pay') { var pq = payQuestion(), pk = (V.payUnit || 'Yearly') + '|' + V.payFloor + '|' + V.payTarget; if (pq && payOk !== pk) { payOk = pk; bad = []; msgKind = 'info'; msg = esc(pq); render(); return; } }
       if (s.id === 'confirm' && parsing) { msgKind = 'info'; msg = 'Still reading your resume. One moment, and the boxes fill in.'; render(); return; }
       /* the one resume gate: after the required answers are checked, so "Submit without it" really sends */
@@ -960,7 +975,7 @@
     for (var i = from; i < to; i++) {
       if (!visible(i)) continue;
       var m = needOf(S[i]);
-      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(labelOf).join(', ') + '.'; laterOpen = false; laterMsg = ''; save(); render(); return true; }
+      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = msgFor(m); laterOpen = false; laterMsg = ''; save(); render(); return true; }
     }
     return false;
   }
@@ -1032,7 +1047,12 @@
       return post(b, 120000);
     }).then(function (d) {
       busy = false;
-      if (d.ok) { sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); if (d.token) localStorage.setItem('sp_token', d.token); } catch (e) {} finish(false); return; }
+      if (d.ok) {
+        /* release review: app.intake answers clientId '' for an email already on file, and sends that person no email. Ask for
+           the usual sign-in link for them (requestLink answers the same whatever the email), so the done screen's "Check your
+           email" is true for everyone and never says whether an email is already a client's. */
+        if (BACKEND.kind === 'supabase' && own(d, 'clientId') && d.clientId === '' && b.email) post({ action: 'requestLink', email: b.email }).catch(function () {});
+        sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); if (d.token) localStorage.setItem('sp_token', d.token); } catch (e) {} finish(false); return; }
       msgKind = d.error === 'recent' ? 'info' : 'err';
       msg = d.error === 'recent' ? 'An intake from this email came in a few minutes ago, so this one was not saved twice. You can <a href="/portal/">sign in to your portal</a> anytime.' :
         d.error === 'missing' ? 'A few required answers are missing: ' + esc((d.fields || []).join(', ')) + '.' :
@@ -1046,9 +1066,7 @@
        link stays only where the device could not keep it. Apps Script: unchanged. */
     var tokenUrl = token && !(BACKEND.kind === 'supabase' && (function () { try { return localStorage.getItem('sp_token') === token; } catch (e) { return false; } })()) ? token : '';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "No resume? No problem" path) */
-    /* app.intake answers clientId '' for an email already on file: no welcome email and no sign-in link go out then */
-    var returning = !preview && BACKEND.kind === 'supabase' && own(sent, 'clientId') && sent.clientId === '';
-    ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2><p class="i2-p">' + (returning ? 'Sign in to your portal to see your matches.' : 'Check your email for your sign-in link. We will email you again when your first matches are ready.') + '</p>' +
+    ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2><p class="i2-p">Check your email for your sign-in link. We will email you again when your first matches are ready.</p>' +
       (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume.' + (token ? '' : ' If the portal asks you to sign in, use the email you gave on this form.') + '</div>' : '') +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
@@ -1090,12 +1108,13 @@
     var t = e.target;
     if (t.id === 'i2file') { onFile(t.files && t.files[0]); return; }
     if (t.dataset.loc) {
-      if (t.dataset.loc === 's') { locSet('s', t.value); clearBad('locState'); }
+      if (t.dataset.loc === 's') { locSet('s', t.value); clearBad('locState'); var tb = document.getElementById('f_city'), cl = locNow().t; if (tb && cl !== tb.value.trim() && tb.value.indexOf(',') < 0) { locRaw().t = cl; tb.value = cl; } }
       /* leaving the town box: "Edison, NJ" fills an empty state select (a state already picked stays); updated in place, not
          redrawn, so a tap on Continue that caused this change still lands */
       else if (t.dataset.loc === 't') {
         var r0 = locRaw(), sp = townSplit(t.value), se = document.getElementById('f_locState'), ze = document.getElementById('f_locZip');
         if (sp.s) { r0.t = sp.t; t.value = sp.t; if (!r0.s) { r0.s = sp.s; if (se) se.value = sp.s; clearBad('locState'); } if (sp.z && !String(r0.z || '').trim()) { r0.z = sp.z; if (ze) ze.value = sp.z; } D.city = locStr(); locSrc = D.city; }
+        if (!sp.s && t.value.indexOf(',') < 0) { var cl2 = townClean(t.value, locRaw().s); if (cl2 !== t.value.trim()) { locRaw().t = cl2; t.value = cl2; D.city = locStr(); locSrc = D.city; } }
         var nu = document.getElementById('i2nonus'); if (nu) nu.hidden = !nonUS(t.value);
       }
       save(); return;
