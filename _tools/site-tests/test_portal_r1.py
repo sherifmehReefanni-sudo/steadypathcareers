@@ -440,9 +440,49 @@ def test_from_app_hides_purchase_prompts_not_status(open_page):
     assert not re.search(r'\$\d', main), 'a price shown to a visitor from the app'
     assert page.locator('.bl-status').count() == 1 and page.locator('a[href^="https://billing.stripe.com/"]').count() == 1, 'billing status or Manage billing hidden'
     assert 'from=' not in page.url, page.url
-    kept = page.evaluate('JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + JSON.stringify(history.state)')
-    assert 'from' not in kept and 'fromApp' not in kept, kept
+    kept = page.evaluate("JSON.stringify(Object.assign({}, localStorage, { sp_fromapp: undefined })) + JSON.stringify(sessionStorage) + JSON.stringify(history.state)")
+    assert 'from' not in kept and 'fromApp' not in kept, kept  # only the sp_fromapp time flag (checked below) is kept
     page.evaluate("go('home')"); page.wait_for_timeout(400)  # Home has no purchase prompt today; this keeps it that way
     home = page.locator('main').inner_text()
     assert not page.locator('[data-billbuy]').count() and not re.search(r'\$\d+ (a month|one time)|\bBuy\b|Continue for', home), home
     no_post(page)
+
+
+# ---- from=app holds for 24 hours in that browser (one non-personal timestamp, sp_fromapp) ----
+def hidden(page):
+    return not page.locator('[data-billbuy], #billAgree').count() and not re.search(r'\$\d', page.locator('main').inner_text())
+
+
+def test_from_app_flag_holds_across_reload_and_new_loads(open_page):
+    page = open_page('/portal/?demo=1&v=billing&region=nj&from=app', wait=1200)
+    assert hidden(page)
+    kept = page.evaluate("localStorage.getItem('sp_fromapp')")
+    assert kept and re.fullmatch(r'\d{13}', kept), 'the flag is not the time alone: %r' % kept
+    keys = page.evaluate('Object.keys(localStorage)')
+    assert [k for k in keys if 'fromapp' in k] == ['sp_fromapp'], keys
+    page.reload(); page.wait_for_timeout(1200)
+    assert hidden(page), 'a reload showed purchase prompts again'
+    page.goto(page.base + '/portal/?demo=1&v=billing&region=nj'); page.wait_for_timeout(1200)
+    assert hidden(page), 'a fresh load without the parameter showed purchase prompts'
+    assert page.locator('.bl-status').count() == 1 and page.locator('a[href^="https://billing.stripe.com/"]').count() == 1
+    assert page.locator('[data-billhired]').count() == 1
+    assert 'steadypathcareers.com in your browser' not in page.content()
+    # an expired flag is removed and the prompts come back
+    page.evaluate("localStorage.setItem('sp_fromapp', String(Date.now() - 25 * 3600000))")
+    page.reload(); page.wait_for_timeout(1200)
+    assert not hidden(page), 'an expired flag still hid the prompts'
+    assert page.evaluate("localStorage.getItem('sp_fromapp')") is None, 'the expired flag was not removed'
+
+
+def test_from_app_without_storage_falls_back_to_memory(open_page, browser, base_url):
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block', reduced_motion='reduce')
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base_url) and r.request.method == 'GET' else r.abort())
+    ctx.add_init_script("""(() => { var t = Storage.prototype; var no = function () { throw new Error('blocked'); };
+        t.setItem = no; t.getItem = no; t.removeItem = no; })()""")
+    page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(base_url + '/portal/?demo=1&v=billing&region=nj&from=app'); page.wait_for_timeout(1200)
+    try:
+        assert hidden(page), 'with storage blocked the guard did not hold for the visit'
+        assert not [e for e in errs if 'blocked' in e], errs
+    finally:
+        ctx.close()

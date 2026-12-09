@@ -636,7 +636,7 @@ body.deck-lock { overflow: hidden; }
   .jc .ans3 button svg { display: none; }
 }
 </style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p2">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p3">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
 /* the account menu can hang below a short header; keep the header content (and its menu) above main, which is z-index 1 */
@@ -952,6 +952,8 @@ function jobById(id) { var f = function (x) { return String(x.id) === String(id)
 var LINKKEY_MS = 30 * 60000;
 function linkKeySave(k) { try { sessionStorage.setItem('sp_linkkey', JSON.stringify({ k: k, at: Date.now() })); } catch (e) {} }
 function linkKeyRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_linkkey') || 'null'); if (o && o.k && Date.now() - o.at < LINKKEY_MS) return String(o.k); sessionStorage.removeItem('sp_linkkey'); } catch (e) {} return null; }
+var FROMAPP_MS = 24 * 3600000;
+function fromAppKept() { try { var v = localStorage.getItem('sp_fromapp'); if (v == null) return false; var t = /^\d{13}$/.test(v) ? +v : 0; if (t && Date.now() - t < FROMAPP_MS && t <= Date.now() + 60000) return true; localStorage.removeItem('sp_fromapp'); } catch (e) {} return false; } /* older than 24 hours, or not a time: removed */
 function linkKeyDrop() { try { sessionStorage.removeItem('sp_linkkey'); } catch (e) {} }
 /* r1 (review B5.2): the "type the 6-digit code" step survives a reload or a discarded tab. Only the fact that a code was asked for,
    for which email and when, is kept (this tab only, 30 minutes, like the email's link). Never the code. Cleared on sign-in. */
@@ -962,9 +964,12 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
 /* ---- token handling ---- */
 (function () {
   var q = new URLSearchParams(location.search);
-  /* r1 round 2 (review item 8): ?from=app, the portal opened from the mobile app. For this page visit only (memory, never stored;
-     the parameter leaves the address bar at once) no purchase prompt or price is shown, per app store rules. Billing status stays. */
-  if (q.has('from')) { S.fromApp = q.get('from') === 'app'; q.delete('from'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
+  /* r1 round 2 (review item 8): ?from=app, the portal opened from the mobile app (which sells nothing in-app). No purchase prompt
+     or price is shown, per app store rules; billing status, Manage billing and I got hired stay. The guard holds in this browser for
+     24 hours (a reload, or the emailed sign-in link opened here a minute later): one non-personal flag, sp_fromapp, holding only
+     the time it was set. Nothing else is stored. Without storage it holds for this page visit. The parameter leaves the address bar. */
+  S.fromApp = fromAppKept();
+  if (q.has('from')) { if (q.get('from') === 'app') { S.fromApp = true; try { localStorage.setItem('sp_fromapp', String(Date.now())); } catch (e) {} } q.delete('from'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
   if (q.get('demo') === '1') {
     S.demo = true; S.token = 'demo'; if (q.get('v') || q.get('view')) S.view = q.get('v') || q.get('view');
     if (q.get('review')) { S.wantReview = q.get('review'); if (!(q.get('v') || q.get('view'))) S.view = 'jobs'; } /* r42: a review link is about a job, so it opens over Jobs, as for a real client */
@@ -3898,6 +3903,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261119resume"></script>
-<script src="../assets/portal-app.js?v=sp-20261209r1p2"></script>
+<script src="../assets/portal-app.js?v=sp-20261209r1p3"></script>
 </body>
 </html>
