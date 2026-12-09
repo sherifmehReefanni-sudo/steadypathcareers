@@ -17,19 +17,20 @@ DOC_NOTE = 'Sample document for app review. This person, their employers and the
 PAGES = {
     '/sample/review/jobs/1/': 'Operations Coordinator at Kestrel Bay Health Partners (sample posting)',
     '/sample/review/jobs/2/': 'Project Coordinator at Marlowe and Finch Logistics (sample posting)',
-    '/sample/review/jobs/3/': 'Office Manager at Brightwater Dental Studio (sample posting)',
+    '/sample/review/jobs/3/': 'Office Manager at Quillhaven Dental Studio (sample posting)',
     '/sample/review/jobs/4/': 'Leasing and Operations Assistant at Juniper Row Property Group (sample posting)',
     '/sample/review/jobs/5/': 'Operations Associate at Halcyon Ledger Analytics (sample posting)',
-    '/sample/review/jobs/6/': 'Branch Operations Coordinator at Tidewell Community Credit Union (sample posting)',
-    '/sample/review/resume/': 'Tailored resume: Jordan Sample for Brightwater Dental Studio (sample document)',
-    '/sample/review/cover-letter/': 'Cover letter: Jordan Sample for Brightwater Dental Studio (sample document)',
-    '/sample/review/interview-prep/': 'Interview prep: Jordan Sample for Brightwater Dental Studio (sample document)',
+    '/sample/review/jobs/6/': 'Branch Operations Coordinator at Marrowfield Community Credit Union (sample posting)',
+    '/sample/review/resume/': 'Tailored resume: Jordan Sample for Quillhaven Dental Studio (sample document)',
+    '/sample/review/cover-letter/': 'Cover letter: Jordan Sample for Quillhaven Dental Studio (sample document)',
+    '/sample/review/interview-prep/': 'Interview prep: Jordan Sample for Quillhaven Dental Studio (sample document)',
     '/sample/review/base-resume/': 'Base resume: Jordan Sample (sample document)',
 }
 PATHS = list(PAGES)
 ANALYTICS = re.compile(r'clarity\.ms|cloudflareinsights|cf-beacon|googletagmanager|google-analytics|gtag\(|plausible|posthog|segment\.', re.I)
 SELLING = re.compile(r'(?i)\bpric|\bbuy|purchas|subscri|checkout|upgrade|\btrial\b|\bplans?\b|\bcoupon|\bdiscount|\brefund|\brenew'
-                     r'|\bcharg|\bfees?\b|a month\b|per month\b|/(?:pay|services|start|portal)/')
+                     r'|\bcharg|\bfees?\b|a month\b|per month\b|/(?:pay|services|start|portal)/|\bpilot'
+                     r'|\bfree (?:trial|pilot|for \d+|to start|access)|\btry (?:it |us )?(?:for )?free|\bstart (?:for )?free|\bget started free')
 WORDS = re.compile(r'(?i)\bdelve|\bleverag|\brobust|\bseamless|\bcrucial|\bpivotal|\bnavigat|\bjourney|\blandscape')
 DASH = re.compile('[—–]')
 
@@ -133,6 +134,13 @@ def test_not_in_sitemap_and_not_linked():
         assert '/sample/review' not in f.read(), 'sw.js precaches a review sample page'
 
 
+def test_selling_words_rule():
+    for bad in ['Start free', 'free trial', 'our pilot', 'free for 14 days', 'try it free', 'See pricing', 'Buy now']:
+        assert SELLING.search(bad), bad
+    for ok in ['Free parking on site', 'free dental care for you and your family', 'Pay', 'Paid time off']:
+        assert not SELLING.search(ok), ok
+
+
 def test_one_invented_history_across_documents():
     docs = ['/sample/review/resume/', '/sample/review/cover-letter/', '/sample/review/interview-prep/', '/sample/review/base-resume/']
     texts = {p: raw(p) for p in docs}
@@ -143,11 +151,25 @@ def test_one_invented_history_across_documents():
                      'March 2021 to present', 'June 2018 to February 2021', 'August 2015 to May 2018', 'jordan.sample@example.com', '555-0100']:
             assert fact in texts[p], '%s is missing %s' % (p, fact)
     for p in ['/sample/review/resume/', '/sample/review/cover-letter/', '/sample/review/interview-prep/']:
-        assert 'Brightwater Dental Studio' in texts[p], p
+        assert 'Quillhaven Dental Studio' in texts[p], p
+    # nothing in the tailored resume goes beyond the base resume: every bullet and every job line is in it word for word,
+    # and the jobs are newest first in both
+    lines = lambda t: re.findall(r'<(?:li|h3|p class="sr-when")>(.*?)</', t)
+    base = set(lines(texts['/sample/review/base-resume/']))
+    extra = [l for l in lines(texts['/sample/review/resume/']) if l not in base]
+    assert not extra, 'the tailored resume says things the base resume does not: %s' % extra
+    for p in ['/sample/review/resume/', '/sample/review/base-resume/']:
+        t = texts[p]
+        assert t.index('March 2021 to present') < t.index('June 2018 to February 2021') < t.index('August 2015 to May 2018'), '%s is not newest first' % p
 
 
 # ---- against the backend migration that writes the review account (path in SP_R2_MIGRATION; skipped when absent) ----
 MIGRATION = os.environ.get('SP_R2_MIGRATION', '')
+# Dec 9, 2026 review: three invented names were too close to real ones and were renamed on the pages first. The migration's own
+# builder renames them after its review; until then the migration may still hold the old name. Pay, title, location and setting
+# stay strict.
+RENAMED = {'Brightwater Dental Studio': 'Quillhaven Dental Studio', 'Tidewell Community Credit Union': 'Marrowfield Community Credit Union',
+           'Seabright Home Health': 'Lanternbrook Home Health'}
 need_migration = pytest.mark.skipif(not (MIGRATION and os.path.isfile(MIGRATION)), reason='set SP_R2_MIGRATION to the r2 migration file')
 
 
@@ -175,6 +197,7 @@ def test_job_pages_match_the_migration():
     rows = re.findall(r"\(K \+ (\d), v_ref, d - \d+, '([^']*)', '([^']*)', '([^']*)', '([^']*)', '([^']*)', \d+,\s*'posting'.*?S \|\| '([^']*)'", sql, re.S)
     assert len(rows) == 6, 'expected six jobs in the migration, found %d' % len(rows)
     for n, co, title, loc, setting, pay, link in rows:
+        co = RENAMED.get(co, co)
         path = '/sample/review' + link
         assert path == '/sample/review/jobs/%s/' % n
         t = re.sub(r'<[^>]+>', ' ', raw(path)).replace('&amp;', '&')
