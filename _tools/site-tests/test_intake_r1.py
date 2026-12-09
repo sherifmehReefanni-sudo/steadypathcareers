@@ -52,38 +52,104 @@ def test_town_without_state_asks_for_the_state(open_page):
     assert payload(page)['city'] == 'Edison, NJ'
 
 
-def test_typed_and_zip_forms_are_read(open_page):
+def fill_where(page, town, state='', zip_=''):
+    page.fill('#f_city', town)
+    page.select_option('#f_locState', state)
+    page.fill('#f_locZip', zip_)
+    page.wait_for_timeout(100)
+
+
+# review blocker 1: the town field is never read for a state unless it has a comma; the select is the state
+TOWNS = [('Port Washington', 'NY', '11050', 'Port Washington, NY 11050'), ('West New York', 'NJ', '07093', 'West New York, NJ 07093'),
+         ('Fort Washington', 'PA', '', 'Fort Washington, PA'), ('New York', 'NY', '', 'New York, NY'), ('Washington', 'DC', '', 'Washington, DC'),
+         ('Lake Oregon', 'WI', '', 'Lake Oregon, WI'), ('Indiana', 'PA', '', 'Indiana, PA'), ('Nevada', 'MO', '', 'Nevada, MO'),
+         ('Kansas City', 'MO', '', 'Kansas City, MO'), ('St. Louis', 'MO', '', 'St. Louis, MO'),
+         ('Hamilton, Mercer County', 'NJ', '08690', 'Hamilton Mercer County, NJ 08690')]
+
+
+def test_town_names_are_never_read_as_states(open_page):
     page = start(open_page)
-    for typed, sent in (('Edison NJ 08817', 'Edison, NJ 08817'), ('Edison, NJ', 'Edison, NJ'), ('Edison nj', 'Edison, NJ'),
-                        ('Brooklyn, New York', 'Brooklyn, NY'), ('Maplewood, NJ 07040', 'Maplewood, NJ 07040')):
+    for town, st, z, sent in TOWNS:
         at(page, 'where')
-        page.select_option('#f_locState', '')
-        page.fill('#f_locZip', '')
-        page.fill('#f_city', typed)
+        fill_where(page, town, st, z)
         cont(page)
-        assert screen_id(page) != 'where', typed
-        assert payload(page)['city'] == sent, (typed, payload(page)['city'])
-    # a ZIP alone: the state is filled in from it and shown
+        assert screen_id(page) != 'where', town
+        assert payload(page)['city'] == sent, (town, payload(page)['city'])
+        assert page.evaluate("JSON.parse(localStorage.getItem('sp_intake2')).city") is not None
+        page.reload(wait_until='load')  # after a reload the fields show exactly what was typed and picked
+        page.wait_for_timeout(500)
+        at(page, 'where')
+        assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == (town, st, z), town
+
+
+def test_comma_in_the_town_box_only_prefills_the_state(open_page):
+    page = start(open_page)
+    for typed, picked, town, st in (('Edison, NJ', '', 'Edison', 'NJ'), ('Edison, New Jersey', '', 'Edison', 'NJ'), ('Edison, NJ', 'PA', 'Edison', 'PA')):
+        at(page, 'where')
+        fill_where(page, typed, picked)
+        page.locator('#f_locZip').focus()  # leaving the town box
+        page.wait_for_timeout(150)
+        assert (page.input_value('#f_city'), page.input_value('#f_locState')) == (town, st), typed
+        cont(page)
+        assert payload(page)['city'] == town + ', ' + st
+    for typed, us in (('Hamilton, Mercer County', True), ('Toronto, ON M5V 2T6', False)):
+        at(page, 'where')
+        fill_where(page, typed)
+        page.locator('#f_locZip').focus()
+        page.wait_for_timeout(150)
+        assert page.input_value('#f_city') == typed, 'text after a comma that is not a state was dropped'
+        assert page.locator('#i2nonus').is_visible() != us, typed
+        cont(page)
+        assert screen_id(page) == 'where' and 'your state' in page.inner_text('#i2msg')
+    assert 'Steady Path Careers works with job seekers in the United States right now.' in page.inner_text('#i2nonus')
     at(page, 'where')
-    page.fill('#f_city', '')
-    page.select_option('#f_locState', '')
-    page.fill('#f_locZip', '08817')
-    page.wait_for_timeout(150)
-    assert page.input_value('#f_locState') == 'NJ'
+    fill_where(page, 'Edison nj')  # no comma: all of it is the town, and the state is asked for
     cont(page)
-    assert screen_id(page) != 'where' and payload(page)['city'] == '08817, NJ'
-    # a short ZIP is not read
+    assert screen_id(page) == 'where' and page.input_value('#f_city') == 'Edison nj' and 'your state' in page.inner_text('#i2msg')
+
+
+def test_town_is_required_and_zip_is_kept(open_page):
+    page = start(open_page)
     at(page, 'where')
-    page.fill('#f_locZip', '0881')
+    assert 'or your ZIP' not in visible_text(page)
+    assert page.get_attribute('#f_city', 'aria-required') == 'true' and page.get_attribute('#f_locState', 'aria-required') == 'true'
+    fill_where(page, '', 'NJ', '08817')
+    cont(page)
+    assert screen_id(page) == 'where' and 'your town' in page.inner_text('#i2msg'), 'a ZIP alone moved on'
+    fill_where(page, 'Edison', 'NJ', '08817-1234')
+    cont(page)
+    assert screen_id(page) != 'where' and payload(page)['city'] == 'Edison, NJ 08817'
+    at(page, 'where')
+    fill_where(page, 'Edison', 'NJ', '0881')
     cont(page)
     assert screen_id(page) == 'where' and '5-digit ZIP' in page.inner_text('#i2msg')
 
 
-def test_old_draft_with_a_town_only_is_asked_for_the_state(open_page):
+def draft_with(city):
     st = copy.deepcopy(INTAKE_DONE)
-    st['city'] = 'Edison'
+    st['city'] = city
     st['_at'] = 35
-    page = start(open_page, st, preview=True)
+    return st
+
+
+def test_old_drafts_open_on_the_location_screen(open_page):
+    for city, fields, ask in (('08817', ('', '', '08817'), 'your town'), ('Edison NJ 08817', ('Edison', 'NJ', '08817'), 'check'),
+                              ('Port Washington NY', ('Port Washington', 'NY', ''), 'check'), ('Edison', ('Edison', '', ''), 'your state')):
+        page = start(open_page, draft_with(city), preview=True)
+        assert screen_id(page) == 'where', city
+        assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == fields, city
+        assert ask in visible_text(page).lower() or ask in (page.inner_text('#i2msg') if page.locator('#i2msg').count() else ''), (city, visible_text(page)[:300])
+    # the split shapes are shown to confirm, then sent in the usual shape
+    page = start(open_page, draft_with('Edison NJ 08817'), preview=True)
+    cont(page)
+    assert screen_id(page) != 'where' and payload(page)['city'] == 'Edison, NJ 08817'
+    # a draft already in the usual shape does not stop there
+    page = start(open_page, draft_with('Maplewood, NJ 07040'), preview=True)
+    assert screen_id(page) == 'review'
+
+
+def test_old_draft_with_a_town_only_is_asked_for_the_state(open_page):
+    page = start(open_page, draft_with('Edison'), preview=True)
     assert screen_id(page) == 'where', 'an old draft with no state should open on the location screen'
     assert page.input_value('#f_city') == 'Edison', 'the town typed before was lost'
     at(page, 'confirmSend')
@@ -99,17 +165,16 @@ def test_old_draft_with_a_town_only_is_asked_for_the_state(open_page):
     assert not [b for b in page.blocked if b.startswith('POST')]
 
 
-def test_finish_later_link_with_a_town_only_asks_for_the_state(open_page):
-    st = copy.deepcopy(INTAKE_DONE)
-    st['city'] = 'Edison'
-    st['_at'] = 35
-    page = with_backend(open_page, 'supabase', reply=replies(intakeDraftLoad={'ok': True, 'draft': st}, intakeDraftDone={'ok': True}))
-    go_to(page, '/start/v2/?d=' + 'b' * 40, 600)
-    page.click('#i2 [data-draft="use"]')
-    page.wait_for_timeout(600)
-    assert screen_id(page) == 'where' and page.input_value('#f_city') == 'Edison'
-    p = payload(page)
-    assert p['name'] == 'Sam Sample' and p['payFloor'] == '65000' and p['v2']['whyShare'] == INTAKE_DONE['v2']['whyShare'], p
+def test_finish_later_links_with_old_location_shapes(open_page):
+    for city, fields in (('Edison', ('Edison', '', '')), ('08817', ('', '', '08817')), ('Edison NJ 08817', ('Edison', 'NJ', '08817'))):
+        page = with_backend(open_page, 'supabase', reply=replies(intakeDraftLoad={'ok': True, 'draft': draft_with(city)}, intakeDraftDone={'ok': True}))
+        go_to(page, '/start/v2/?d=' + 'b' * 40, 600)
+        page.click('#i2 [data-draft="use"]')
+        page.wait_for_timeout(600)
+        assert screen_id(page) == 'where', city
+        assert (page.input_value('#f_city'), page.input_value('#f_locState'), page.input_value('#f_locZip')) == fields, city
+        p = payload(page)
+        assert p['name'] == 'Sam Sample' and p['payFloor'] == '65000' and p['v2']['whyShare'] == INTAKE_DONE['v2']['whyShare'], p
 
 
 # ---------------- 2. done screen ----------------
@@ -121,10 +186,28 @@ def test_done_screen_says_what_happens_next_without_a_score(open_page):
     page.click('#i2nores [data-act="sendnoresume"]')
     page.wait_for_timeout(500)
     done = ' '.join(page.inner_text('#i2 .i2-done').split('Preview: what this would send')[0].split())
-    assert 'You are in. We will email you a sign-in link now, and again when your first matches are ready.' in done, done
+    assert 'You are in. Check your email for your sign-in link. We will email you again when your first matches are ready.' in done, done
     assert '%' not in done and 'strength' not in done.lower(), done
     assert not re.search(r'\b(business )?days?\b', done), 'the done screen promises a number of days: ' + done
     assert not page.locator('#i2 [role=progressbar]').count()
+
+
+def test_done_screen_for_a_returning_client(open_page):
+    """app.intake answers clientId '' for an email already on file (no welcome email, no sign-in link): say sign in instead"""
+    for cid, said in (('', 'You are in. Sign in to your portal to see your matches.'), ('C-123', 'Check your email for your sign-in link.')):
+        page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': True, 'clientId': cid, 'token': ''}))
+        seed = __import__('conftest').seed_intake
+        seed(page)
+        go_to(page, '/start/', 600)
+        at(page, 'confirmSend')
+        sign(page)
+        cont(page)
+        page.click('#i2nores [data-act="sendnoresume"]')
+        page.wait_for_timeout(800)
+        text = ' '.join(page.inner_text('#i2 .i2-done').split())
+        assert said in text, (cid, text)
+        if not cid:
+            assert 'email' not in text.split('Open my portal')[0].replace('use the email you gave', ''), text
 
 
 # ---------------- 3. progress ----------------
@@ -180,6 +263,27 @@ def test_unreadable_pay_shows_an_example(open_page):
     assert 'the lowest pay you would accept' in page.inner_text('#i2msg')
 
 
+def test_pay_hints_and_units(open_page):
+    page = start(open_page)
+    at(page, 'pay')
+    page.click('#i2 [data-unit="Yearly"]')
+    page.fill('#f_v2_payFloor', '30')
+    page.wait_for_timeout(150)
+    assert 'Did you mean $30 an hour?' in page.inner_text('#i2payok')
+    page.fill('#f_v2_payFloor', '15.50/hr')
+    page.wait_for_timeout(150)
+    assert 'Understood: $15.50 an hour' in page.inner_text('#i2payok')
+    for typed in ('65k', '65000'):
+        at(page, 'pay')
+        page.click('#i2 [data-unit="Hourly"]')
+        page.fill('#f_v2_payFloor', typed)
+        page.wait_for_timeout(200)
+        assert 'Understood: $65,000 a year' in page.inner_text('#i2payok') and 'an hour' not in page.inner_text('#i2payok'), typed
+        assert page.get_attribute('#i2 [data-unit="Yearly"]', 'aria-checked') == 'true', typed
+        p = payload(page)
+        assert p['payFloor'] == '65000' and p['v2']['payType'] == 'Yearly', p
+
+
 # ---------------- 5. urgency ----------------
 def test_urgency_screen_is_optional_and_does_not_block(open_page):
     page = start(open_page)
@@ -228,6 +332,37 @@ def test_parser_reads_title_employer_dates_on_one_line(open_page):
         name = text.split('\n')[0]
         assert p['title'] == title and p['employer'] == employer, (title, p)
         assert name not in p['employers'], ('the client\'s own name read as an employer', p)
+
+
+def test_parser_job_header_table(open_page):
+    """fixtures/job_headers.json: 27 job-header shapes. 23 were read right by the parser before r1 and must stay right; the 4
+    one-line "Title, Employer, dates" shapes it got wrong are now right. Run in the page, the way the intake and portal read."""
+    import json, os
+    rows = json.load(open(os.path.join(os.path.dirname(__file__), 'fixtures', 'job_headers.json'), encoding='utf-8'))
+    assert len(rows) >= 25
+    page = start(open_page)
+    got = page.evaluate('rs => rs.map(r => { const j = window.SPResume.parseFull(r.text).jobs[0] || {}; return [j.title || "", j.employer || ""]; })', rows)
+    bad = [(r['case'], g) for r, g in zip(rows, got) if g != [r['title'], r['employer']]]
+    assert not bad, bad
+
+
+def test_placeholders_kept(open_page):
+    page = start(open_page)
+    at(page, 'contact')
+    assert page.get_attribute('#f_phone', 'placeholder') == '732-555-0123'
+    at(page, 'referred')
+    assert page.get_attribute('#f_referred', 'placeholder') == 'First and last name'
+    at(page, 'pay')
+    assert page.get_attribute('#f_v2_currentPay', 'placeholder') == '72000'
+    page.click('#i2 [data-unit="Hourly"]')
+    assert page.get_attribute('#f_v2_currentPay', 'placeholder') == '25 an hour'
+    page.evaluate("() => { window.__i2go('resume'); }")
+    page.wait_for_timeout(200)
+    page.click('#i2 [data-act="noresume"]')
+    page.wait_for_timeout(300)
+    assert page.get_attribute('#f_jobNowTitle', 'placeholder') == 'Business Operations Analyst'
+    assert page.get_attribute('#f_jobNowEmployer', 'placeholder') == 'AT&T'
+    assert page.get_attribute('#f_years', 'placeholder') == '8'
 
 
 # ---------------- 9. keyboards and autofill ----------------
