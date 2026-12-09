@@ -52,6 +52,7 @@
   ];
   var STYLE = [['Working on a team', 'Working on my own'], ['Fast-paced', 'Steady pace'], ['Clear structure', 'Flexible and open'], ['Facing people', 'Behind the scenes']];
   var OWN_MAX = 10;
+  var WHY_MAX = 300; /* the reason for looking a client lets us share with employers: the screen, drafts and the payload all keep at most this */
   var STRENGTHS = ['Communication', 'Problem solving', 'Teamwork', 'Leadership', 'Training others', 'Organization', 'Customer care', 'Attention to detail', 'Adapting to change', 'Time management', 'Calm under pressure', 'Learning new systems fast'];
 
   /* Fields: tile, the old "Type of work" values it stands for, suggested titles, skills, extra strengths, and its module screens.
@@ -187,15 +188,16 @@
   /* ---------------- state ---------------- */
   /* Saved answers (this device or an emailed draft) are untrusted. cleanState() builds a brand-new state from an allow-list of
      known keys, read with hasOwnProperty, each checked for its type. __proto__, constructor and prototype are never copied, and
-     the agreement boxes, signature, honeypot, text-message consent and any file are never restored. The backend (draftClean_ in
-     Code_v1.27.gs) applies the same list before it stores a draft. */
+     the agreement boxes, signature, honeypot, text-message consent and any file are never restored. The backend (app.draft_clean in
+     Supabase) applies the same list before it stores a draft and again when it hands one back: a key it does not list (such as
+     v2.whyShare, until the backend lists it) is dropped from finish-later links, and the form then simply asks for that answer again. */
   function blankState() { return { times: [], v2: { alsoOpen: [], titles: [], skills: {}, mod: {}, settingsPick: [], empTypes: [], standOut: [], rank: [], companyTypes: [], dream: [], avoid: [], deal: {}, style: {}, strengths: [], strengthsOwn: [], shifts: [], software: [] } }; }
   var NOSAVE = ['agreeAdult', 'agreeTrue', 'agreeTrial', 'signature', 'website', 'resume', 'textOk'];
   var BADKEY = ['__proto__', 'constructor', 'prototype'];
   var ST = {
     str: ['referred', 'name', 'email', 'phone', 'contactBy', 'city', 'relocating', 'moveWhen', 'resumeName', 'jobNowTitle', 'jobNowEmployer', 'stillThere', 'endedOn', 'years', 'licenses', 'history', 'education', 'school', 'linkedin', 'start', 'workAuth', 'sponsorship', 'softwareOther', 'standOutOther', 'notWantOther', 'numbers', 'gaps', 'gapWords', 'neverMention', 'privateSearch', 'anythingElse', 'nycHybrid'],
     list: ['times'],
-    v2str: ['situation', 'urgency', 'field', 'seniority', 'payUnit', 'payFloor', 'payTarget', 'currentPay', 'travel', 'getThere', 'relocateAreas', 'proudestWin', 'whyLooking', 'accommodations', 'resumeStyle', 'coverTone'],
+    v2str: ['situation', 'urgency', 'field', 'seniority', 'payUnit', 'payFloor', 'payTarget', 'currentPay', 'travel', 'getThere', 'relocateAreas', 'proudestWin', 'whyShare', 'whyLooking', 'accommodations', 'resumeStyle', 'coverTone'],
     v2num: ['commuteMin'], v2bool: ['noResume', 'linkedinMakeover'],
     v2list: ['alsoOpen', 'titles', 'settingsPick', 'empTypes', 'standOut', 'rank', 'companyTypes', 'dream', 'avoid', 'strengths', 'strengthsOwn', 'shifts', 'software']
   };
@@ -226,6 +228,7 @@
     /* own strengths: at most OWN_MAX (the strengths screen shows the same limit); picked ones always stay */
     w.strengthsOwn = uniq(w.strengths.filter(function (t) { return STRENGTHS.indexOf(t) < 0 && !FIELDS.some(function (k) { return F[k].str.indexOf(t) >= 0; }); }).concat(w.strengthsOwn)).slice(0, OWN_MAX);
     w.rank = w.rank.filter(function (t) { return w.standOut.indexOf(t) >= 0; });
+    if (w.whyShare) w.whyShare = w.whyShare.slice(0, WHY_MAX);
     if (w.payUnit && w.payUnit !== 'Hourly' && w.payUnit !== 'Yearly') delete w.payUnit;
     if (w.urgency && O.urgency.indexOf(w.urgency) < 0) delete w.urgency;
     if (own(v, 'skills')) w.skills = cMap(v.skills, function (s) { return s === 'nice' || s === 'must' ? s : undefined; });
@@ -447,7 +450,7 @@
       inp('licenses', 'Licenses and certifications: exact name, state, active or expired', 'area', { help: 'Only ones you hold, written exactly as issued.' }) +
       (V.noResume ? inp('history', 'Your work history: employer, title, dates, what you did', 'area', { ph: 'Comfort Dental, General Dentist, Nov 2024 to Mar 2025…' }) : '');
   } });
-  add({ id: 'edu', stop: 1, html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', '', O.education, { one: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text'); } });
+  add({ id: 'edu', stop: 1, need: ['education'], html: function () { return h('Highest education to show', 'We use this on your resume and to skip jobs that need a degree you do not want shown.') + chips('education', '', O.education, { one: 1 }) + inp('school', 'School or program, and years if you want them shown (optional)', 'text'); } });
   add({ id: 'linkedin', stop: 1, html: function () {
     return h('Your LinkedIn', 'Optional. Recruiters check it, so it should match your resume.') + inp('linkedin', 'LinkedIn profile link', 'url', { ph: 'https://www.linkedin.com/in/…', im: 'url' }) +
       toggle('linkedinMakeover', 'I am interested in a LinkedIn makeover too', 'Just tells us you are interested. Nothing is added or charged.');
@@ -562,15 +565,21 @@
       (ownN >= OWN_MAX ? '<p class="i2-count" id="i2ownfull" aria-live="polite">You have added ' + OWN_MAX + ' of your own, the most this list holds. Tap Remove next to one you added to make room for another.</p>' :
         addOwn('strength', 'Add your own', 'Bilingual: Spanish') + '<p class="i2-count" aria-live="polite">' + ownN + ' of ' + OWN_MAX + ' of your own added</p>');
   } });
-  add({ id: 'win', stop: 4, html: function () {
-    return h('Your proudest win at work', 'One or two sentences. Numbers help a lot. For example: "Grew my territory 30%" or "Trained 12 new hires."') +
+  /* a proudest win or numbers: either one is enough */
+  add({ id: 'win', stop: 4, need: function () { return blank(V.proudestWin) && blank(D.numbers) ? ['v2.proudestWin'] : []; }, html: function () {
+    return h('Your proudest win at work', 'One or two sentences. Numbers help a lot. For example: "Grew my territory 30%" or "Trained 12 new hires." Fill in at least one of the two boxes.') +
       inp('v2.proudestWin', 'Your proudest win', 'area', { voice: 1 }) +
-      inp('numbers', 'Any other numbers worth showing? People, accounts, dollars, volume (optional)', 'area', { ph: 'Payroll for about 3,000 employees in 6 states, biweekly' });
+      inp('numbers', 'Any other numbers worth showing? People, accounts, dollars, volume', 'area', { ph: 'Payroll for about 3,000 employees in 6 states, biweekly' });
   } });
-  add({ id: 'why', stop: 4, html: function () { return h('Why are you looking? (optional)', 'Private. Employers never see it. It helps set the right tone in your cover letters and interview prep.') + inp('v2.whyLooking', 'In your own words', 'area'); } });
-  add({ id: 'know', stop: 4, html: function () {
-    return h('Anything we should know?', 'All optional. Employers never see these.') +
-      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1 }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { help: 'We use your wording, not ours.' }) : '') +
+  /* the public answer first (used only in application answers and interview prep), then the private box (never used on documents) */
+  add({ id: 'why', stop: 4, need: ['v2.whyShare'], html: function () {
+    return h('Why are you looking for a new job?', 'Employers often ask this. Write one or two sentences we can use in your applications and interview prep. Keep it short and positive.') +
+      inp('v2.whyShare', 'What we can tell employers', 'area', { req: 1, max: WHY_MAX }) +
+      inp('v2.whyLooking', 'Anything else about why you are looking? (private, optional)', 'area', { help: 'Only Steady Path Careers sees this. It is never used on your documents or shared with employers.' });
+  } });
+  add({ id: 'know', stop: 4, need: function () { return D.gaps === 'Yes' ? ['gapWords'] : []; }, html: function () {
+    return h('Anything we should know?', 'All optional, except how to describe a gap if you have one. Employers never see these.') +
+      chips('gaps', 'Any gaps of 3 months or more in your work history?', O.yesno, { one: 1 }) + (D.gaps === 'Yes' ? inp('gapWords', 'How do you want the gap described? (your words)', 'area', { req: 1, help: 'We use your wording, not ours.' }) : '') +
       inp('v2.accommodations', 'Anything we should plan around? (optional)', 'text', { help: 'Only if you want us to know. For example: schedule needs or a workplace accommodation.' }) +
       inp('neverMention', 'Anything you do NOT want mentioned anywhere', 'area', { help: 'A hard rule. Every document is checked against it.' }) +
       chips('privateSearch', 'Should your search stay private?', O.privateSearch, { one: 1, help: 'Private means we search job postings only, never public job-board profiles.' }) +
@@ -635,12 +644,17 @@
     o = o || {}; var id = idOf(k), v = get(k) == null ? '' : get(k);
     var lab = label ? '<label class="lab" for="' + id + '">' + esc(label) + (o.req ? ' <span class="req" aria-hidden="true">*</span>' : '') + '</label>' : '';
     var help = o.help ? '<div class="help" id="' + id + '_h">' + esc(o.help) + '</div>' : '';
-    var desc = o.help ? ' aria-describedby="' + id + '_h"' : '';
-    var field = type === 'area' ? '<textarea id="' + id + '" data-k="' + k + '"' + desc + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>' + esc(v) + '</textarea>'
+    /* o.max: a character limit, shown under the box as "N of max characters" (read with the box, not announced on every key) */
+    var cnt = o.max ? '<p class="i2-count" id="' + id + '_n">' + charCount(v, o.max) + '</p>' : '';
+    var ds = [o.help ? id + '_h' : '', o.max ? id + '_n' : ''].filter(String).join(' '), desc = ds ? ' aria-describedby="' + ds + '"' : '';
+    var lim = o.max ? ' maxlength="' + o.max + '" data-max="' + o.max + '"' : '';
+    var field = type === 'area' ? '<textarea id="' + id + '" data-k="' + k + '"' + desc + lim + (o.req ? ' aria-required="true"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>' + esc(v) + '</textarea>'
       : '<input id="' + id + '" data-k="' + k + '" type="' + type + '"' + desc + (o.req ? ' aria-required="true"' : '') + (o.im ? ' inputmode="' + o.im + '"' : '') + (o.ac ? ' autocomplete="' + o.ac + '"' : '') + ' value="' + esc(v) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
     var mic = o.voice && SR ? '<button type="button" class="i2-mic" data-mic="' + k + '" aria-label="Speak instead of typing">' + MIC + '<span>Speak</span></button>' : '';
-    return '<div class="q" id="q_' + id + '">' + lab + help + field + mic + '</div>';
+    return '<div class="q" id="q_' + id + '">' + lab + help + field + cnt + mic + '</div>';
   }
+  function charCount(v, max) { return String(v == null ? '' : v).length + ' of ' + max + ' characters'; }
+  function blank(v) { return !String(v == null ? '' : v).trim(); }
   function chips(k, label, opts, o) {
     o = o || {}; var v = get(k), id = idOf(k), one = !!o.one;
     return '<div class="q" id="q_' + id + '">' + (label ? '<div class="lab" id="l_' + id + '">' + esc(label) + (o.req ? ' <span class="req" aria-hidden="true">*</span>' : '') + '</div>' : '') + (o.help ? '<div class="help">' + esc(o.help) + '</div>' : '') +
@@ -681,7 +695,7 @@
       [1, 'Your work so far', [(file ? 'Resume: ' + file.name : V.noResume ? 'No resume (we will build one)' : noFileOk ? 'No resume yet (you chose to send without it and upload it from your portal)' : lostResume() ? 'Resume: ' + D.resumeName + ' is NOT attached' : 'No resume attached yet. We need it to start your search.'), [D.jobNowTitle, D.jobNowEmployer].filter(Boolean).join(', '), D.years ? D.years + ' years of experience' : '', D.education]],
       [2, 'Your field', [f ? f.t : '?', arr(V.alsoOpen).length ? 'Also open to: ' + V.alsoOpen.map(function (k) { return F[k].t; }).join(', ') : '', 'Titles: ' + (titleList().join(', ') || '?'), V.seniority]],
       [3, 'Your ideal job', ['Pay floor: ' + (payFloorYear() ? money(payFloorYear()) + ' a year' : '?'), 'Settings: ' + (settingsOld().join(', ') || '?'), remoteOnly() ? '' : 'Commute: ' + (commuteSet() ? commuteOld(V.commuteMin) : 'not set (we use about 50 miles)'), 'Kinds of work: ' + (arr(V.empTypes).join(', ') || '?'), arr(V.rank).length ? 'Top priorities: ' + V.rank.join(', ') : '', dealList().length ? 'Deal-breakers: ' + dealList().join(', ') : '']],
-      [4, 'Your story', [arr(V.strengths).length ? 'Strengths: ' + V.strengths.join(', ') : '', V.proudestWin ? 'Proudest win: ' + V.proudestWin : '', V.resumeStyle ? 'Resume style: ' + V.resumeStyle : '']]
+      [4, 'Your story', [arr(V.strengths).length ? 'Strengths: ' + V.strengths.join(', ') : '', V.proudestWin ? 'Proudest win: ' + V.proudestWin : '', V.whyShare ? 'Why you are looking: ' + V.whyShare : '', V.resumeStyle ? 'Resume style: ' + V.resumeStyle : '']]
     ];
     var jump = { 'You': idx('contact'), 'Your work so far': idx('resume'), 'Your field': idx('field'), 'Your ideal job': idx('pay'), 'Your story': idx('strengths') };
     return reattach(false) + rows.map(function (r) { return '<div class="i2-rev"><div class="i2-revh"><b>' + esc(r[1]) + '</b><button type="button" class="i2-link" data-jump="' + jump[r[1]] + '" aria-label="Edit ' + esc(r[1]) + '">Edit</button></div><p>' + r[2].filter(Boolean).map(esc).join('<br>') + '</p></div>'; }).join('') + meter();
@@ -716,11 +730,12 @@
     /* r41 (m6): a full name is two words; a signature is at least 2 characters with a letter in it. Nothing stricter. */
     if (k === 'name') return String(v || '').trim().split(/\s+/).filter(String).length < 2;
     if (k === 'signature') { var sg = String(v || '').trim(); return sg.length < 2 || !LETTER.test(sg); }
-    if (k === 'city') return !String(v || '').trim();
+    if (k === 'city' || k === 'v2.whyShare' || k === 'gapWords' || k === 'v2.proudestWin') return blank(v);
+    if (k === 'education') return O.education.indexOf(v) < 0;
     return Array.isArray(v) ? !v.length : !v;
   }
   var LETTER = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your city, state and ZIP', start: 'your earliest start date', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', payFloor: 'the lowest pay you would accept', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field' };
+  var LABEL = { name: 'your first and last name', jobNowTitle: 'your most recent job title, or one line of work history', email: 'an email that works', phone: 'a phone number (10 digits)', contactBy: 'the best way to reach you', city: 'your city, state and ZIP', start: 'your earliest start date', workAuth: 'work authorization', sponsorship: 'visa sponsorship', 'v2.situation': 'what fits you best', 'v2.field': 'your main field', 'v2.titles': 'at least 2 job titles', 'v2.seniority': 'a level', payFloor: 'the lowest pay you would accept', 'v2.settingsPick': 'at least one work setting', 'v2.empTypes': 'at least one kind of work', agreeAdult: 'a tick in the box that says "I\'m 18 or older"', agreeTrue: 'a tick in the box that starts "Everything I entered is true"', agreeTrial: 'a tick in the box that starts "I understand the pilot is free"', signature: 'your typed name as a signature (at least 2 characters, with a letter)', 'v2.mod.describe': 'a short description of your field', education: 'your highest education (if you would rather not show it, pick "Prefer not to show")', 'v2.proudestWin': 'a proudest win or a few numbers from your work (either one is fine)', 'v2.whyShare': 'a sentence or two on why you are looking that we can tell employers', gapWords: 'how you want the gap described, in your own words' };
 
   function stopOf(i) { return S[Math.min(Math.max(i, 0), S.length - 1)].stop; }
   /* Focus (finding 4): after a full render, focus goes to the new question (or to an error); after an in-place render(false),
@@ -842,6 +857,9 @@
       var typed = ROOT.querySelectorAll('[data-own]');
       for (var ti = 0; ti < typed.length; ti++) { var tv = typed[ti].value.replace(/\s+/g, ' ').trim().slice(0, 80); if (tv && ownAdd(typed[ti].getAttribute('data-own'), tv) === 'full' && typed[ti].getAttribute('data-own') === 'title') { msgKind = 'info'; msg = 'You already have 5 titles. Remove one to add another.'; render(); return; } }
       if (typed.length) save();
+      /* Send checks every screen before it, the same way "Back to review" does, so answers saved before a question became
+         required (an older draft or finish-later link) are asked for instead of being sent without them */
+      if (S[cur].id === 'confirmSend' && backToMissing(0, cur)) return;
       var s = S[cur], m = needOf(s);
       if (m.length) { bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(function (k) { return LABEL[k] || k; }).join(', ') + '.'; render(); return; }
       if (s.id === 'pay') { var pq = payQuestion(), pk = (V.payUnit || 'Yearly') + '|' + V.payFloor + '|' + V.payTarget; if (pq && payOk !== pk) { payOk = pk; bad = []; msgKind = 'info'; msg = esc(pq); render(); return; } }
@@ -857,13 +875,22 @@
     if (dir > 0 && stopOf(cur) > was && CHEER[was]) { cheer(CHEER[was]); }
     render();
   }
+  /* Takes the person to the first visible screen from `from` up to (not including) `to` that is missing a required answer, with
+     the usual message, and returns true; returns false when nothing is missing. */
+  function backToMissing(from, to) {
+    for (var i = from; i < to; i++) {
+      if (!visible(i)) continue;
+      var m = needOf(S[i]);
+      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(function (k) { return LABEL[k] || k; }).join(', ') + '.'; laterOpen = false; laterMsg = ''; save(); render(); return true; }
+    }
+    return false;
+  }
   /* "Back to review": check every screen up to the review first, so a changed field cannot skip a required answer */
   function toReview() {
     var r = idx('review');
     for (var i = cur; i < r; i++) {
       if (!visible(i)) continue;
-      var m = needOf(S[i]);
-      if (m.length) { cur = i; bad = m; msgKind = 'err'; msg = 'Please add ' + m.map(function (k) { return LABEL[k] || k; }).join(', ') + '.'; save(); render(); return; }
+      if (backToMissing(i, i + 1)) return;
       if (S[i].id === 'pay' && payQuestion() && payOk !== (V.payUnit || 'Yearly') + '|' + V.payFloor + '|' + V.payTarget) { cur = i; go(1); return; }
     }
     cur = r; fromReview = false; msg = ''; bad = []; save(); render();
@@ -900,12 +927,12 @@
     var extra = [tn ? 'Type of work: ' + tn : '', 'Full-time or part-time: ' + b.hours + (et.length ? ' (kinds of work picked: ' + et.join(', ') + ')' : ''), 'What makes a job stand out: ' + (b.standOut || 'none picked') + (b.standOutTop ? ' (most important: ' + b.standOutTop + ')' : '') + (b.standOutOther ? '; also: ' + b.standOutOther : '')].filter(String).join('\n');
     b.anythingElse = (D.anythingElse ? D.anythingElse + '\n\n' : '') + extra;
     b.v2 = {
-      version: '2', situation: V.situation || '', urgency: V.urgency || '', field: V.field ? F[V.field].t : '', alsoOpen: arr(V.alsoOpen).map(function (k) { return F[k].t; }),
+      version: '3', situation: V.situation || '', urgency: V.urgency || '', field: V.field ? F[V.field].t : '', alsoOpen: arr(V.alsoOpen).map(function (k) { return F[k].t; }),
       seniority: V.seniority || '', yearsExperience: String(D.years || ''), mustSkills: mustSkills, skills: haveSkills,
       payType: V.payUnit || 'Yearly', payFloorEntered: String(V.payFloor || ''), payTarget: tgt ? String(tgt) : '', currentPay: String(V.currentPay || ''),
       travel: V.travel || '', commuteMinutes: remoteOnly() || !commuteSet() ? '' : String(V.commuteMin), employmentTypes: et, topPriorities: arr(V.rank), companyTypes: arr(V.companyTypes),
       dreamCompanies: arr(V.dream), dealBreakers: dealList(), workStyle: STYLE.map(function (p, i) { return V.style[i] || ''; }).filter(Boolean),
-      strengths: arr(V.strengths), proudestWin: V.proudestWin || '', whyLooking: V.whyLooking || '', accommodations: V.accommodations || '',
+      strengths: arr(V.strengths), proudestWin: V.proudestWin || '', whyShare: String(V.whyShare || '').trim().slice(0, WHY_MAX), whyLooking: V.whyLooking || '', accommodations: V.accommodations || '',
       resumeStyle: V.resumeStyle || '', coverTone: V.coverTone || '', textOk: !!V.textOk, linkedinMakeover: !!V.linkedinMakeover, resumePlan: file ? 'attached' : V.noResume ? 'build' : 'later', needsResumeBuild: !file && !!V.noResume, resumeAttached: !!file, /* r41 (B1): true only when a file is really in this page to send; a name alone is not a resume. v1.48: resumePlan tells "No resume? No problem" (build: we build it) from Skip for now or Submit without it (later: they upload it from the portal) */
       profileStrength: strength().score, fieldAnswers: modAnswers()
     };
@@ -997,7 +1024,7 @@
   });
   ROOT.addEventListener('input', function (e) {
     var t = e.target;
-    if (t.dataset.k) { set(t.dataset.k, t.value); clearBad(t.dataset.k); if (t.dataset.k === 'v2.payFloor' || t.dataset.k === 'v2.payTarget') payOk = ''; save(); return; }
+    if (t.dataset.k) { set(t.dataset.k, t.value); clearBad(t.dataset.k); if (t.dataset.max) { var cn = document.getElementById(t.id + '_n'); if (cn) cn.textContent = charCount(t.value, +t.dataset.max); } if (t.dataset.k === 'v2.payFloor' || t.dataset.k === 'v2.payTarget') payOk = ''; save(); return; }
     if (t.dataset.range) { var v = +t.value; if (t.dataset.range === 'urgency') V.urgency = O.urgency[v]; else V.commuteMin = v; save();
       var lab = t.dataset.range === 'urgency' ? O.urgency[v] : (v >= 120 ? 'Any distance' : v + ' minutes each way'); t.setAttribute('aria-valuetext', lab); var l = ROOT.querySelector('label[for="' + t.id + '"]'); if (l) l.textContent = lab; }
   });

@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from conftest import CALLER_CHECK, ROOT, ANSWER_CSP_TODAY, APPS_HOSTS, DEV_REF_SHA256, answer_csp_flipped, answer_csps, backend_file, real_ref
+from conftest import CALLER_CHECK, ROOT, ANSWER_CSP_TODAY, APPS_HOSTS, DEV_REF_SHA256, answer_csp_flipped, answer_csps, backend_file, real_ref, seed_intake
 
 # Which backend the site is meant to call live. THE FLIP COMMIT CHANGES THIS LINE to 'supabase' (and a rollback changes it
 # back), so a flip made by accident, or a half flip, fails the checks.
@@ -474,7 +474,7 @@ def test_ghost_check_server_check_goes_to_the_backend(open_page, kind):
 def test_intake_sends_to_the_backend_and_the_portal_button_keeps_the_token_out_of_the_url(open_page, kind):
     """the intake POST goes to the switched address; on Supabase the thank-you screen's "Open my portal" link has no ?t=,
     because the session the intake answer carries is already saved on this device (C1-B). Apps Script: unchanged."""
-    page = go(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN})), '/start/', 600)
+    page = go(seed_intake(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN}))), '/start/', 600)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
     page.wait_for_timeout(300)
     for k in ('agreeAdult', 'agreeTrue', 'agreeTrial'):
@@ -582,7 +582,7 @@ def test_bad_backend_answer_page_sends_nothing_and_shows_its_error(open_page, ca
 @pytest.mark.parametrize('case', CASES, ids=['%s: %s' % c for c in CASES])
 @pytest.mark.parametrize('path', ['/start/', '/start/v2/'])
 def test_bad_backend_intake_sends_nothing_and_says_it_did_not_send(open_page, path, case):
-    page = go(bad_page(open_page, case), path, 600)
+    page = go(seed_intake(bad_page(open_page, case)), path, 600)
     page.click('#i2 [data-nav=next]')  # the funnel ping
     page.wait_for_timeout(300)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
@@ -671,7 +671,7 @@ def test_fetch_options_are_exact_on_every_call_path(open_page, kind):
     page.wait_for_timeout(500)
     assert fx(page) == [ANSWER_POST, ANSWER_POST], fx(page)
 
-    page = go(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN})), '/start/', 600)
+    page = go(seed_intake(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN}))), '/start/', 600)
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(300)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')

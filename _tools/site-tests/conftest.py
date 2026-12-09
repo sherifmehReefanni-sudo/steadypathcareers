@@ -178,3 +178,27 @@ def backend_post(blocked_entry):
 # The one-line check every caller (portal, answer.js, intake2.js, ghost-check.js) runs once on window.SP_BACKEND. Each caller holds
 # exactly this text; test_backend_switch.py checks that, so the four can never drift apart.
 CALLER_CHECK = "function (w) { var d = w && Object.getOwnPropertyDescriptor(w, 'SP_BACKEND'), v = d && d.value, no = Object.freeze({ url: '', kind: '' }); if (!d || !('value' in d) || d.writable !== false || d.configurable !== false || Object.prototype.hasOwnProperty.call(w, 'SP_BACKEND_REFUSED') || !v || typeof v !== 'object' || !Object.isFrozen(v)) return no; var du = Object.getOwnPropertyDescriptor(v, 'url'), dk = Object.getOwnPropertyDescriptor(v, 'kind'), u = du && du.value, k = dk && dk.value; if (typeof u !== 'string' || typeof k !== 'string') return no; if (k === 'apps-script' && /^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[\\w-]{20,}\\/exec$/.test(u)) return Object.freeze({ url: u, kind: k }); if (k === 'supabase' && /^https:\\/\\/[a-z]{20}\\.supabase\\.co\\/functions\\/v1\\/api$/.test(u)) return Object.freeze({ url: u, kind: k }); return no; }"
+
+
+# ---- a finished intake (every required answer given, nothing signed), for checks that go straight to the Send screen ----
+# Send walks back to the first screen with a missing required answer (Dec 9, 2026), so a check of what happens on Send starts
+# from answers saved on this device, the way a returning client's are. The name is not 'Pat Example', which the checks type as
+# the signature and then look for in anything sent.
+INTAKE_DONE = {
+    'name': 'Sam Sample', 'email': 'sam@example.com', 'phone': '732-555-0123', 'contactBy': 'Email', 'city': 'Maplewood, NJ 07040',
+    'jobNowTitle': 'Office Manager', 'education': "Bachelor's degree", 'start': 'Within 2 weeks', 'workAuth': 'Yes', 'sponsorship': 'No',
+    'gaps': 'No', '_at': 0,
+    'v2': {'situation': 'Employed, but looking', 'field': 'office', 'titles': ['Office Manager', 'Executive Assistant'],
+           'seniority': 'Experienced (5 to 10 years)', 'payFloor': '65000', 'settingsPick': ['Remote'], 'empTypes': ['Full-time'],
+           'proudestWin': 'Moved a 40-person office to a new building in one weekend.',
+           'whyShare': 'I want a role with more room to grow.'},
+}
+
+
+def seed_intake(page, state=None):
+    """before the page opens: put a saved intake on this device (both the live and the preview form's key), once per tab"""
+    import json
+    st = dict(state or INTAKE_DONE)
+    page.add_init_script("""(function (s) { try { if (window.top !== window || sessionStorage.getItem('__seeded')) return;
+      s._saved = Date.now(); var t = JSON.stringify(s); localStorage.setItem('sp_intake2', t); localStorage.setItem('sp_intake2_preview', t); sessionStorage.setItem('__seeded', '1'); } catch (e) {} })(%s);""" % json.dumps(st))
+    return page

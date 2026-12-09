@@ -7,13 +7,13 @@
    (API v1.47); both open Search settings at the Your resume card; the nudge goes after an upload without a reload.
 Nothing is sent: the conftest blocks every POST. The thank-you screen is checked in the form's preview mode (served here with
 data-preview removed), where the form makes no backend call at all."""
-from conftest import backend_post, visible_text
+from conftest import backend_post, seed_intake, visible_text
 
 ASK = "We can't start your search until we have your resume. You can submit now and upload it from your portal any time."
 
 
 def intake(open_page, path='/start/', preview=False):
-    page = open_page(None)
+    page = seed_intake(open_page(None))  # every required answer given, so Send reaches the resume question
     if preview:
         def serve(r):
             resp = r.fetch(max_redirects=0)
