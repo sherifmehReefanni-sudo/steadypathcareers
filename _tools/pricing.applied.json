@@ -51,6 +51,7 @@
   "faq_q_cancel": "Can I cancel anytime?",
   "faq_extra_fee": "It isn't part of the standard service and may carry a separate fee; you'll know the price before any work starts.",
   "services_extra_fee": "It may carry a separate fee, and you'll know the price before any work starts.",
+  "video_shorter_form": "Since this video was recorded we made the form shorter. It now takes about 3 minutes.",
   "intake_consent_trial": "I understand it is free for 14 days, that I submit all applications myself, and that no job, interview or pay is promised. I agree to the <a href=\"/terms/\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
   "delete_page_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, when, and which terms you were shown.",
   "delete_page_heading": "If you have a paid plan",
@@ -312,6 +313,9 @@
   },
   "services_extra_fee": {
    "services/index.html": 1
+  },
+  "video_shorter_form": {
+   "index.html": 2
   },
   "intake_consent_trial": {
    "assets/intake2.js": 1

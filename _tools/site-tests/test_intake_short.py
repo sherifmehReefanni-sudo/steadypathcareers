@@ -543,3 +543,69 @@ def test_send_shows_what_is_sent(open_page):
     page.locator('#i2 .i2-revh', has_text='Lowest pay').locator('[data-jump]').click()
     page.wait_for_timeout(250)
     assert screen_id(page) == 'where'
+
+
+# ---------------- Continue while the resume is being read ----------------
+SLOW_READER = ("\n;(function () { var f = window.SPResume.fileText; window.SPResume.fileText = function (x) {"
+               " return new Promise(function (ok) { window.__release = function () { ok(f(x)); }; }); }; })();\n")
+# every 20-second reading limit started is also cleared
+TIMER_LOG = """window.__long = []; window.__cleared = [];
+(function () { var st = window.setTimeout, ct = window.clearTimeout;
+  window.setTimeout = function (fn, ms) { var id = st.apply(this, arguments); if (ms === 20000) window.__long.push(id); return id; };
+  window.clearTimeout = function (id) { window.__cleared.push(id); return ct.apply(this, arguments); }; })();"""
+
+
+def slow_page(open_page, state=None):
+    page = open_page(None, width=390)
+    page.add_init_script(TIMER_LOG)
+    if state is not None:
+        seed_intake(page, state)
+
+    def reader(r):
+        resp = r.fetch(max_redirects=0)
+        r.fulfill(response=resp, body=resp.text() + SLOW_READER)
+    page.route('**/assets/resume-read.js*', reader)
+    page.route(page.base + '/start/', lambda r: r.fulfill(response=r.fetch(max_redirects=0), body=r.fetch(max_redirects=0).text().replace(' data-preview="off"', '')))
+    page.goto(page.base + '/start/', wait_until='load')
+    page.wait_for_timeout(500)
+    at(page, 'resume')
+    page.set_input_files('#i2file', files=[{'name': 'resume.txt', 'mimeType': 'text/plain', 'buffer': RESUME}])
+    page.wait_for_timeout(300)
+    assert page.evaluate('typeof window.__release') == 'function', 'the slow reader is not in place'
+    return page
+
+
+def test_continue_waits_while_the_resume_is_read_then_moves_on_by_itself(open_page):
+    page = slow_page(open_page)
+    assert 'Reading your resume' in page.inner_text('#i2')
+    cont(page)
+    assert screen_id(page) == 'resume', 'Continue left the resume screen while the resume was still being read'
+    assert page.inner_text('#i2msg') == 'Still reading your resume. One moment.'
+    page.wait_for_timeout(600)
+    assert screen_id(page) == 'resume' and not [b for b in page.blocked if b.startswith('POST')], 'something was sent'
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(600)
+    # reading ended: the form moves on by itself, with everything the resume filled in already in place
+    assert screen_id(page) == 'titles', 'the form did not move on once the resume was read'
+    assert not page.locator('#i2msg').count()
+    assert page.evaluate('document.activeElement && document.activeElement.id') == 'i2q', 'focus is not on the new question'
+    assert 'From your resume' in visible_text(page) and page.locator('#i2 [data-title="Account Executive"]').count() == 1
+    assert page.evaluate('window.__i2payload().email') == 'jordan@example.test'
+    assert page.evaluate('window.__long.length') == 1 and page.evaluate('window.__long.every(id => window.__cleared.includes(id))'), 'the reading limit was left running'
+    page.wait_for_timeout(500)
+    assert screen_id(page) == 'titles', 'it moved on more than once'
+    assert not [b for b in page.blocked if b.startswith('POST')]
+
+
+def test_going_back_while_the_resume_is_read_cancels_the_move(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    assert screen_id(page) == 'resume'
+    page.click('#i2 [data-nav=back]')
+    page.wait_for_timeout(300)
+    assert screen_id(page) == 'welcome'
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(600)
+    assert screen_id(page) == 'welcome', 'the form jumped ahead after the person went back'
+    at(page, 'resume')
+    assert page.inner_text('#i2readsay').startswith('We read: Account Executive at Acme Payroll')

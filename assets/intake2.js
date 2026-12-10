@@ -24,28 +24,22 @@
   function buzz() { try { if (!RM() && navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
 
   /* ---------------- options ---------------- */
-  /* O.relocating, O.yesno, O.education and O.settings are asked on screen. The other lists, and DEAL, STYLE, STRENGTHS and F
-     below, are used to clean and send answers from drafts saved before the short intake. O.start and O.education must stay
-     identical to the portal's DA_START and DA_EDU (a site check compares them). */
+  /* O: the answer lists. relocating, yesno, education and settings are asked on screen; times, urgency, settings, empTypes,
+     standOut, companyTypes, shifts and software are used by cleanState() to keep only real options in drafts saved before
+     the short intake. O.education must stay identical to the portal's DA_EDU (a site check compares them). DEAL, STYLE,
+     STRENGTHS and F below are used the same way, to clean and send those older answers. */
   var O = {
-    contactBy: ['Text', 'Call', 'Email', 'WhatsApp'], times: ['Mornings', 'Afternoons', 'Evenings', 'Weekends'],
+    times: ['Mornings', 'Afternoons', 'Evenings', 'Weekends'],
     relocating: ['No, I already live here', 'Yes, to New Jersey', 'Yes, to New York', 'Yes, either one'],
-    situation: ['Laid off or downsized', 'Employed, but looking', 'Returning to work', 'New graduate', 'Changing careers', 'Relocating to NY or NJ'],
     urgency: ['I need something as soon as possible', 'Soon, within a month or two', 'Steady, a few months is fine', 'Taking my time to find the right fit'],
-    start: ['Immediately', 'Within 2 weeks', 'Within a month', '1 to 3 months'],
-    workAuth: ['Yes', 'No'], sponsorship: ['Yes', 'No', 'Not sure'], yesno: ['Yes', 'No'],
+    yesno: ['Yes', 'No'],
     education: ['High school or GED', 'Some college', "Associate's degree", "Bachelor's degree", "Master's or higher", 'Doctorate', 'Trade or certificate program', 'Prefer not to show'],
-    seniority: ['Entry level', 'Some experience (2 to 5 years)', 'Experienced (5 to 10 years)', 'Senior or lead', 'Manager or director'],
     settings: ['On site', 'Hybrid', 'Remote', 'Open to all'],
-    travel: ['No travel', 'Occasional', 'Up to 25%', 'Up to 50%', 'Heavy travel is fine', 'Open to all'],
-    nycHybrid: ['Yes', 'Maybe', 'No'], getThere: ['Driving', 'Public transit', 'Either'],
     empTypes: ['Full-time', 'Part-time', 'Contract', 'Temp-to-hire', 'Per diem'],
     shifts: ['Weekday days', 'Evenings', 'Overnights', 'Weekends', 'Rotating shifts'],
     standOut: ['Health insurance', 'Dental and vision coverage', 'Retirement plan or 401(k) match', 'Generous paid time off', 'Flexible hours', 'Ability to work remote', 'Hybrid schedule', 'One location (not split across offices)', 'Guaranteed base pay (not commission or production only)', 'Signing bonus', 'Paid training or continuing education', 'Clear path to promotion', 'Tuition help', 'Short commute', 'Weekends off', 'Stable, established employer', 'Mission-driven organization'],
     companyTypes: ['Startup', 'Mid-size company', 'Large corporation', 'Government', 'Nonprofit', 'Healthcare system', 'Private practice', 'No preference'],
-    software: ['Microsoft Office (Word, Excel, Outlook)', 'Google Workspace', 'Workday', 'ADP', 'UKG', 'SAP', 'Oracle', 'Dayforce', 'NetSuite', 'QuickBooks', 'Salesforce or another CRM', 'Epic or another medical records system', 'Zendesk or another help desk tool', 'Point of sale (POS)', 'Power BI, Tableau or SQL', 'None of these'],
-    privateSearch: ['Yes', 'No'],
-    resumeStyle: ['Modern', 'Classic', 'No preference'], coverTone: ['Warm', 'Confident', 'Formal', 'No preference']
+    software: ['Microsoft Office (Word, Excel, Outlook)', 'Google Workspace', 'Workday', 'ADP', 'UKG', 'SAP', 'Oracle', 'Dayforce', 'NetSuite', 'QuickBooks', 'Salesforce or another CRM', 'Epic or another medical records system', 'Zendesk or another help desk tool', 'Point of sale (POS)', 'Power BI, Tableau or SQL', 'None of these']
   };
   var DEAL = [
     { k: 'Heavy travel', d: 'Away from home often' }, { k: 'Night shifts', d: 'Overnight hours' },
@@ -258,7 +252,7 @@
   /* in this page only, never saved: titles read from the resume, which contact boxes the resume filled, whether education came
      from the resume, what is open ("Fix this", "Browse by field", the optional links), and the one-time notes already shown
      (a one-word name, a state outside New York and New Jersey) */
-  var resTitles = [], prefilled = [], eduRead = false, fixOpen = false, browseOpen = false, opened = {}, nameOk = '', mktOk = '';
+  var resTitles = [], prefilled = [], goAfterRead = false /* Continue was tapped while the resume was being read */, eduRead = false, fixOpen = false, browseOpen = false, opened = {}, nameOk = '', mktOk = '';
   /* Saving (round 6). base is the saved-at stamp of the copy this tab last read or wrote. A save whose base is older than the
      stored copy (another tab or window wrote since) is refused: this tab reloads that newer copy instead, so a stale tab never
      wipes answers another tab saved. force (applying emailed answers the person just chose) writes anyway.
@@ -775,7 +769,7 @@
     var t = Math.max(0, Math.min(S.length - 1, Math.floor(hs.i2)));
     /* Forward can never pass a screen with a missing required answer */
     for (var i = 0; i < t; i++) if (needOf(S[i]).length) { t = i; break; }
-    cur = t; msg = ''; bad = []; laterOpen = false; laterMsg = '';
+    cur = t; msg = ''; bad = []; laterOpen = false; laterMsg = ''; goAfterRead = false;
     save(); popping = true; try { render(); } finally { popping = false; }
   });
   /* a warning before leaving the page, only when there are answers and the form has not been sent */
@@ -856,6 +850,7 @@
   /* outside New York and New Jersey we search remote jobs: said once, never blocks */
   function mktKey() { var l = locNow(), s = arr(V.settingsPick); return l.s && l.s !== 'NJ' && l.s !== 'NY' && s.indexOf('Remote') < 0 && s.indexOf('Open to all') < 0 ? l.s + '|' + s.join(',') : ''; }
   function go(dir) {
+    goAfterRead = false;
     if (dir > 0) {
       /* r41 (M4): text typed in an "add your own" box counts. Continue adds it first instead of throwing it away. */
       var typed = ROOT.querySelectorAll('[data-own]');
@@ -865,7 +860,9 @@
          link) are asked for instead of being sent without them */
       if (S[cur].id === 'confirmSend' && backToMissing(0, cur)) return;
       var s = S[cur];
-      if (s.id === 'resume' && parsing) { msgKind = 'info'; msg = 'Still reading your resume. One moment.'; render(); return; }
+      /* Continue while the resume is being read: wait, and move on by itself once reading ends (fin below), so nothing the
+         resume fills in can change a screen that is already showing */
+      if (s.id === 'resume' && parsing) { goAfterRead = true; msgKind = 'info'; msg = 'Still reading your resume. One moment.'; render(); return; }
       if (s.id === 'where') { var ln0 = locNow(); loc = { t: ln0.t, s: ln0.s, z: ln0.z }; D.city = locStr(); locSrc = D.city; } /* the box is redrawn with this, and the line above it already showed it */
       var m = needOf(s);
       if (m.length) { bad = m; msgKind = 'err'; msg = msgFor(m); render(); return; }
@@ -988,7 +985,7 @@
     /* r41 (m8): only resume file types are taken */
     if (!/\.(pdf|docx|doc|txt|rtf)$/i.test(String(f.name || ''))) { msgKind = 'err'; msg = 'That kind of file will not work here. Please choose a PDF, a Word file (.docx or .doc), or a .rtf or .txt file. Or tap "I don\'t have a resume".'; render(); return; }
     if (f.size > 10 * 1024 * 1024) { msgKind = 'err'; msg = 'That file is over 10 MB. Please choose a smaller file, or tap "I don\'t have a resume".'; render(); return; }
-    file = f; D.resumeName = f.name; V.noResume = false; noFileOk = false; readOk = false; parsing = true; fixOpen = false; msg = ''; save(); render(false);
+    file = f; D.resumeName = f.name; V.noResume = false; noFileOk = false; goAfterRead = false; readOk = false; parsing = true; fixOpen = false; msg = ''; save(); render(false);
     var mine = f, done = false;
     var fin = function (full, read, text) {
       if (done || file !== mine) return; done = true; clearTimeout(parseT);
@@ -1005,7 +1002,8 @@
       /* up to 3 titles held, offered (unticked) on the titles screen */
       resTitles = uniq(arr(full && full.jobs).map(function (j) { return String(j && j.title || '').trim(); }).filter(String)).slice(0, 3);
       save();
-      if (S[cur].id === 'resume') { if (msgKind === 'info' && /^Still reading/.test(msg)) msg = ''; render(false); }
+      if (S[cur].id === 'resume') { if (msgKind === 'info' && /^Still reading/.test(msg)) msg = ''; if (goAfterRead) { go(1); return; } render(false); }
+      goAfterRead = false;
     };
     /* a file that takes too long counts as unreadable, so nobody waits forever (one timer, cleared when reading ends) */
     clearTimeout(parseT); parseT = setTimeout(function () { fin(null); }, 20000);
@@ -1073,12 +1071,12 @@
     if (d.unit) { V.payUnit = d.unit; payOk = ''; save(); render(false); return; }
     if (d.add) { addOwnVal(d.add); return; }
     if (d.untag) { var ta = arr(V[d.untag]).slice(); ta.splice(+d.i, 1); V[d.untag] = ta; save(); render(false); return; }
-    if (d.jump != null) { cur = Math.max(0, Math.min(S.length - 1, +d.jump || 0)); msg = ''; bad = []; laterOpen = false; save(); render(); return; }
+    if (d.jump != null) { goAfterRead = false; cur = Math.max(0, Math.min(S.length - 1, +d.jump || 0)); msg = ''; bad = []; laterOpen = false; save(); render(); return; }
     if (d.open && own(MORE_SET, d.open)) { opened[d.open] = !moreOpen(d.open); render(false); return; }
     if (d.act === 'fix') { fixOpen = !fixOpen; render(false); return; }
     if (d.act === 'browse') { browseOpen = !(browseOpen || !!field()); render(false); return; }
     if (d.act === 'sendnoresume') { noFileOk = true; msg = ''; bad = []; if (S[cur].id === 'confirmSend') { go(1); return; } render(false); return; }
-    if (d.act === 'noresume') { V.noResume = true; file = null; noFileOk = false; readOk = false; D.resumeName = ''; parsing = false; resTitles = []; fixOpen = false; save(); render(false); var jt = document.getElementById('f_jobNowTitle'); if (jt) jt.focus(); return; }
+    if (d.act === 'noresume') { goAfterRead = false; V.noResume = true; file = null; noFileOk = false; readOk = false; D.resumeName = ''; parsing = false; resTitles = []; fixOpen = false; save(); render(false); var jt = document.getElementById('f_jobNowTitle'); if (jt) jt.focus(); return; }
     if (d.act === 'restart') { leaving = true; try { localStorage.removeItem(KEY); } catch (er) {} location.reload(); return; }
     if (d.act === 'later') { laterOpen = !laterOpen; laterMsg = ''; render(false); var le = document.getElementById('i2lateremail'); if (le) le.focus(); return; }
     if (d.act === 'latersend') { sendLater(); return; }
@@ -1140,7 +1138,7 @@
     if (!addedText && cur > 0 && was && !S.some(function (x) { return x.id === was; })) addedText = 'We made this form shorter. Your answers are kept.';
     if (addedText) addedAt = cur;
   }
-  function useState(st) { D = st; V = D.v2; fixMod(); file = null; parsing = false; readOk = false; noFileOk = false; askNoRes = false; cur = atToCur(D._at); startAt(); }
+  function useState(st) { D = st; V = D.v2; fixMod(); file = null; parsing = false; goAfterRead = false; readOk = false; noFileOk = false; askNoRes = false; cur = atToCur(D._at); startAt(); }
   function hasLocal() { return !!(D._saved && (String(D.name || '').trim() || String(D.email || '').trim() || V.field)); }
   /* "finish later" link: /start/v2/?d=<key> (backend v1.27 intakeDraftLoad). Never in PREVIEW. The emailed answers replace the
      ones on this device as a whole; when this device already has answers, the person picks one set. The two are never mixed. */

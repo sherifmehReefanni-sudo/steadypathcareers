@@ -34,3 +34,18 @@ long form. Recreate the previous app.intake body if B1 shipped. The portal sheet
 - TERMS_DATE backend setting reads November 10, 2026; the Terms page says November 12, 2026 (TERMS_VERSION stays 2026-11-12).
 - The recorded welcome video and its captions still say the form takes about fifteen minutes (pricing.json by_hand
   `video_no_card`); the pages now say about 3 minutes.
+- With the Terms release: privacy/index.html's sentence on what the intake sends before Send (screen notes) says slightly more
+  than the short form sends now (only the screen and its stop; the field is always empty). Not changed here.
+- For the portal branch (r6-paused-portal or later): the comment above DA_START in assets/portal-app.js says the lists are copied
+  from intake2.js O.start; the short intake no longer has O.start (nothing used it). The site check now pins DA_START to the
+  list the backend accepts. Portal files were left alone in this branch on purpose.
+
+## Review fixes (Dec 10, 2026)
+
+- The recorded welcome video, its captions (media/welcome-r55.vtt) and the home page transcript keep the recording's words
+  ("It takes about fifteen minutes"). The home page now says, inside the video section and inside the video dialog beside
+  the transcript, that the form was made shorter since the recording and now takes about 3 minutes (pricing.json phrase
+  video_shorter_form). Only index.html embeds the video. When the video is re-recorded, remove that phrase.
+- Continue while the resume is being read waits, says "Still reading your resume. One moment.", and moves on by itself once
+  reading ends (Back, a new file or "I don't have a resume" cancels that).
+

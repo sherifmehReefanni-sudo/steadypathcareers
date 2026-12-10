@@ -137,14 +137,14 @@ def test_c16_qalines_stop_at_background(open_page):
 
 
 def test_c16_option_lists_match_the_intake(open_page):
-    """The backend accepts only the intake form's values for start and education; the portal's copies must match them."""
+    """The backend accepts only the intake form's values for start and education; the portal's copies must match them. The short
+    intake (Dec 9, 2026) no longer asks the start date, so its list (the one the backend accepts) is written out here."""
     page = open_page('/portal/?demo=1', wait=600)
+    assert page.evaluate('DA_START') == ['Immediately', 'Within 2 weeks', 'Within a month', '1 to 3 months'], 'start options changed'
     js = open(os.path.join(conftest_root(), 'assets', 'intake2.js'), encoding='utf-8').read()
-    for name, var in (('start', 'DA_START'), ('education', 'DA_EDU')):
-        m = re.search(r'^\s+%s: (\[[^\]]*\]),' % name, js, re.M)
-        assert m, 'intake2.js has no %s list' % name
-        intake = page.evaluate('s => (0, eval)(s)', m.group(1))
-        assert page.evaluate(var) == intake, '%s options differ from the intake form' % name
+    m = re.search(r'^\s+education: (\[[^\]]*\]),', js, re.M)
+    assert m, 'intake2.js has no education list'
+    assert page.evaluate('DA_EDU') == page.evaluate('s => (0, eval)(s)', m.group(1)), 'education options differ from the intake form'
     no_post(page)
 
 

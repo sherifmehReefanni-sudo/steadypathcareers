@@ -1,6 +1,6 @@
 /* Steady Path Careers service worker. Pages: network first, offline fallback; page cache keys drop the query string so sign-in tokens never land in Cache Storage, and a page opened with ?t= or ?k= is not stored at all. Assets: cache first. Backend calls (Apps Script or Supabase, both on other hosts) are never touched, so no client data is ever cached. assets/backend.js (the backend address) always comes from the network first. */
-var V = 'sp-20261209r3a';
-var ASSETS = ['/', '/offline.html', '/assets/site.css?v=sp-20261110r30', '/assets/site.js?v=sp-20261112r43', '/assets/path.css?v=sp-20261110r30', '/assets/path.js?v=20261026a', '/assets/r17.css?v=sp-20261209r1s', '/assets/r17.js?v=sp-20261209r1s', '/assets/fx.js?v=20261024d', '/assets/resume-read.js?v=sp-20261209r3a', '/assets/intake2.js?v=sp-20261209r3a', '/assets/backend.js', '/assets/theme.css?v=sp-20261113r47', '/assets/favicon.svg', '/img/icon-192.png', '/manifest.webmanifest'];
+var V = 'sp-20261210r3b';
+var ASSETS = ['/', '/offline.html', '/assets/site.css?v=sp-20261110r30', '/assets/site.js?v=sp-20261112r43', '/assets/path.css?v=sp-20261110r30', '/assets/path.js?v=20261026a', '/assets/r17.css?v=sp-20261209r1s', '/assets/r17.js?v=sp-20261209r1s', '/assets/fx.js?v=20261024d', '/assets/resume-read.js?v=sp-20261209r3a', '/assets/intake2.js?v=sp-20261210r3b', '/assets/backend.js', '/assets/theme.css?v=sp-20261113r47', '/assets/favicon.svg', '/img/icon-192.png', '/manifest.webmanifest'];
 /* r43: '/' is precached, so the home page opens offline after one visit (stored under its path, the key navigations look up). Nothing under /media/ is ever precached. */
 /* r26: new logo. Install fetches every file above past the browser's HTTP cache (cache: 'reload'), so the new mark and icons arrive fresh. */
 /* the portal's app shell: the page and its two files (Nov 15, 2026: one portal-app.css and one portal-app.js replace the round
@@ -9,7 +9,7 @@ ASSETS = ASSETS.concat(['/portal/', '/assets/portal-app.css?v=sp-20261209r1p4', 
 /* Sam live (r2-sam): the portal's moving Sam (empty states); without them offline he is the still image */
 ASSETS = ASSETS.concat(['/assets/sam-live.css?v=sp-20261209r2x', '/assets/sam-live.js?v=sp-20261209r2x', '/img/sam/live/sam-wave.svg?v=sp-20261209r2x']);
 /* r37: new home page files */
-ASSETS = ASSETS.concat(['/assets/home-r37.css?v=sp-20261209r2x', '/assets/home-r37.js?v=sp-20261209r2t']);
+ASSETS = ASSETS.concat(['/assets/home-r37.css?v=sp-20261210r3b', '/assets/home-r37.js?v=sp-20261209r2t']);
 /* the portal's data files (r44 client tools, r45 training and benefits finder) and Sam */
 ASSETS = ASSETS.concat(['/assets/data/followup-scripts.json', '/assets/data/interview-bank.json', '/img/sam/sam-cheer.svg?v=sp-20261115sam', '/img/sam/sam-wave.svg?v=sp-20261115sam', '/assets/data/training-finder.json']);
 /* r38: the How we check every job page */
