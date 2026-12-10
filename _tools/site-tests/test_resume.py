@@ -237,7 +237,7 @@ def test_intake_works_when_the_shared_reader_does_not_load(open_page):
     assert page.evaluate("JSON.stringify(window.__i2parse('Paralegal, Smith Law\\nJan 2019 to Present'))") == '{}'
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(400)
-    assert page.locator('#i2 [data-card]').count() >= 3, 'the first question did not appear without the reader'
+    assert page.locator('#i2 [data-screen="resume"] #i2file').count() == 1, 'the first question did not appear without the reader'
     # a resume chosen now goes through the guarded reader: it is kept, not read, and nothing throws
     page.evaluate("""() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'i2file'; document.getElementById('i2').appendChild(i);
       const dt = new DataTransfer(); dt.items.add(new File(['Paralegal, Smith Law'], 'resume.txt', { type: 'text/plain' })); i.files = dt.files;

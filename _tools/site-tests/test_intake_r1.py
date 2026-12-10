@@ -7,10 +7,12 @@ form's preview mode, which never calls the backend.
 2. The done screen ends on what happens next, with no profile strength percentage and no promised number of days.
 3. No "Question N of M" counter (its total grew as people moved); the five named stops are the only progress shown.
 4. Pay: "30/hr", "$30 an hour", "30 per hour", "65k", "$65,000", "65000/yr" are all read, and the understood value is shown back.
-5. The urgency screen is optional and does not block.
+5. (The urgency screen was removed with the short intake, Dec 9, 2026.)
 6. Enter in a field with more fields after it moves to the next field; Enter in the last one is Continue.
 7. Resume parser: "Title, Employer, dates" on one line no longer puts the client's own name in Employer.
-9. Mobile keyboard and autofill attributes on the text fields."""
+9. Mobile keyboard and autofill attributes on the text fields.
+Short intake (Dec 9, 2026): the location fields are on the "Where, and what pay?" screen with the work settings and the lowest pay,
+so the location checks start from saved answers that hold those two (NO_CITY), and Continue then depends on the location alone."""
 import copy
 import re
 
@@ -21,6 +23,10 @@ from test_intake import at, cont, screen_id, sign, start
 
 def payload(page):
     return page.evaluate('window.__i2payload()')
+
+
+# every other required answer on the where screen given (Remote, 65000), and no town yet
+NO_CITY = dict(copy.deepcopy(INTAKE_DONE), city='')
 
 
 # ---------------- 1. location ----------------
@@ -39,7 +45,7 @@ def test_where_screen_has_town_state_and_zip_with_autofill(open_page):
 
 
 def test_town_without_state_asks_for_the_state(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     at(page, 'where')
     page.fill('#f_city', 'Edison')
     cont(page)
@@ -67,7 +73,7 @@ TOWNS = [('Port Washington', 'NY', '11050', 'Port Washington, NY 11050'), ('West
 
 
 def test_town_names_are_never_read_as_states(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     for town, st, z, sent in TOWNS:
         at(page, 'where')
         fill_where(page, town, st, z)
@@ -82,7 +88,7 @@ def test_town_names_are_never_read_as_states(open_page):
 
 
 def test_comma_in_the_town_box_only_prefills_the_state(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     for typed, picked, town, st in (('Edison, NJ', '', 'Edison', 'NJ'), ('Edison, New Jersey', '', 'Edison', 'NJ')):
         at(page, 'where')
         fill_where(page, typed, picked)
@@ -112,7 +118,7 @@ def test_comma_in_the_town_box_only_prefills_the_state(open_page):
 
 
 def test_town_is_required_and_zip_is_kept(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     at(page, 'where')
     assert 'or your ZIP' not in visible_text(page)
     assert page.get_attribute('#f_city', 'aria-required') == 'true' and page.get_attribute('#f_locState', 'aria-required') == 'true'
@@ -151,7 +157,7 @@ def test_old_drafts_open_on_the_location_screen(open_page):
     assert screen_id(page) != 'where' and payload(page)['city'] == 'Edison, NJ 08817'
     # a draft already in the usual shape does not stop there
     page = start(open_page, draft_with('Maplewood, NJ 07040'), preview=True)
-    assert screen_id(page) == 'review'
+    assert screen_id(page) == 'confirmSend'  # the review screen's answers are on Send now
 
 
 def test_old_draft_with_a_town_only_is_asked_for_the_state(open_page):
@@ -184,6 +190,14 @@ def test_finish_later_links_with_old_location_shapes(open_page):
 
 
 # ---------------- 2. done screen ----------------
+# Dec 9, 2026 (owner decision 2): the done screen says what happens next with the approved timing lines only
+DONE = ('You are in. Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. '
+        'Links are limited to 5 a day. We set up your search within 2 business days and email you the job titles we suggest. '
+        'We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, '
+        'cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.')
+APPROVED_TIMES = ['within 2 business days', 'within 1 to 2 business days of your Yes']
+
+
 def test_done_screen_says_what_happens_next_without_a_score(open_page):
     page = start(open_page, INTAKE_DONE, preview=True)
     at(page, 'confirmSend')
@@ -192,9 +206,12 @@ def test_done_screen_says_what_happens_next_without_a_score(open_page):
     page.click('#i2nores [data-act="sendnoresume"]')
     page.wait_for_timeout(500)
     done = ' '.join(page.inner_text('#i2 .i2-done').split('Preview: what this would send')[0].split())
-    assert 'You are in. We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in done, done
+    assert DONE in done, done
     assert '%' not in done and 'strength' not in done.lower(), done
-    assert not re.search(r'\b(business )?days?\b', done.replace('5 a day', '')), 'the done screen promises a number of days: ' + done
+    rest = done
+    for ok in APPROVED_TIMES:
+        rest = rest.replace(ok, '')
+    assert not re.search(r'\b(business )?days?\b|\bhours?\b|\bminutes?\b', rest.replace('5 a day', '')), 'a timing promise that is not an approved line: ' + done
     assert not page.locator('#i2 [role=progressbar]').count()
 
 
@@ -202,7 +219,7 @@ def test_done_screen_for_a_returning_client(open_page):
     """app.intake answers clientId '' for an email already on file. The screen says the same thing either way (it never tells a
     stranger the email is a client's), and for a returning client the form asks for a sign-in link (requestLink, which answers
     the same whatever the email), so the sentence is true for both."""
-    said = 'You are in. We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.'
+    said = DONE
     for cid in ('', 'C-123'):
         page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': True, 'clientId': cid, 'token': ''}))
         seed = __import__('conftest').seed_intake
@@ -221,22 +238,18 @@ def test_done_screen_for_a_returning_client(open_page):
 
 # ---------------- 3. progress ----------------
 def test_no_question_counter_only_named_stops(open_page):
-    page = start(open_page)
-    cont(page)  # welcome -> first question
-    seen = []
-    for step in range(2):  # the first question, then (one tap) the field question
+    page = start(open_page, INTAKE_DONE)
+    want = {'resume': 'Stop 2 of 5: Your resume', 'titles': 'Stop 3 of 5: Your search', 'where': 'Stop 3 of 5: Your search',
+            'contact': 'Stop 4 of 5: You', 'confirmSend': 'Stop 5 of 5: Send'}
+    cont(page)  # welcome -> resume
+    for sid in ('resume', 'titles', 'where', 'contact', 'confirmSend'):
+        assert screen_id(page) == sid
         text = visible_text(page)
         assert not re.search(r'Question \d+ of \d+', text), 'a question counter is back: ' + text[:200]
-        seen.append(page.inner_text('#i2title'))
-        page.locator('#i2 [data-card]').first.click() if step == 0 else None
-        page.wait_for_timeout(600)
-    page.locator('#i2 [data-tile="clinical"]').click()  # a field with 4 more screens: nothing on screen may grow
-    page.wait_for_timeout(300)
-    assert not re.search(r'Question \d+ of \d+', visible_text(page))
-    assert all(re.match(r'Stop [1-5] of 5: \w', s, re.I) for s in seen), seen
-    for sid in ('field', 'mod0', 'titles', 'confirmSend'):
-        at(page, sid)
-        assert not re.search(r'Question \d+ of \d+', visible_text(page)), sid
+        assert page.inner_text('#i2title').lower() == want[sid].lower(), (sid, page.inner_text('#i2title'))
+        if sid != 'confirmSend':
+            cont(page)
+    assert page.evaluate("[...document.querySelectorAll('.i2-stops li')].map(e => e.textContent)") == ['Start', 'Resume', 'Search', 'You', 'Send']
 
 
 # ---------------- 4. pay ----------------
@@ -246,9 +259,9 @@ PAY = [('30/hr', 'Hourly', 62400, 'Understood: $30 an hour'), ('$30 an hour', 'H
 
 
 def test_pay_accepts_common_forms_and_shows_what_it_read(open_page):
-    page = start(open_page)
+    page = start(open_page, INTAKE_DONE)
     for typed, unit, year, said in PAY:
-        at(page, 'pay')
+        at(page, 'where')
         page.click('#i2 [data-unit="Yearly"]')
         page.fill('#f_v2_payFloor', typed)
         page.wait_for_timeout(150)
@@ -256,15 +269,15 @@ def test_pay_accepts_common_forms_and_shows_what_it_read(open_page):
         p = payload(page)
         assert p['payFloor'] == str(year) and p['v2']['payType'] == unit and p['v2']['payFloorEntered'] == typed, (typed, p['payFloor'], p['v2']['payType'])
         cont(page)
-        assert screen_id(page) != 'pay', typed
+        assert screen_id(page) != 'where', typed
 
 
 def test_unreadable_pay_shows_an_example(open_page):
-    page = start(open_page)
-    at(page, 'pay')
+    page = start(open_page, INTAKE_DONE)
+    at(page, 'where')
     page.fill('#f_v2_payFloor', 'sixty-five-ish')
     cont(page)
-    assert screen_id(page) == 'pay'
+    assert screen_id(page) == 'where'
     m = page.inner_text('#i2msg')
     assert '65000' in m and '30/hr' in m and 'Please add the lowest pay' not in m, m
     page.fill('#f_v2_payFloor', '')
@@ -274,7 +287,7 @@ def test_unreadable_pay_shows_an_example(open_page):
 
 def test_pay_hints_and_units(open_page):
     page = start(open_page)
-    at(page, 'pay')
+    at(page, 'where')
     page.click('#i2 [data-unit="Yearly"]')
     page.fill('#f_v2_payFloor', '30')
     page.wait_for_timeout(150)
@@ -283,7 +296,7 @@ def test_pay_hints_and_units(open_page):
     page.wait_for_timeout(150)
     assert 'Understood: $15.50 an hour' in page.inner_text('#i2payok')
     for typed in ('65k', '65000'):
-        at(page, 'pay')
+        at(page, 'where')
         page.click('#i2 [data-unit="Hourly"]')
         page.fill('#f_v2_payFloor', typed)
         page.wait_for_timeout(200)
@@ -291,16 +304,6 @@ def test_pay_hints_and_units(open_page):
         assert page.get_attribute('#i2 [data-unit="Yearly"]', 'aria-checked') == 'true', typed
         p = payload(page)
         assert p['payFloor'] == '65000' and p['v2']['payType'] == 'Yearly', p
-
-
-# ---------------- 5. urgency ----------------
-def test_urgency_screen_is_optional_and_does_not_block(open_page):
-    page = start(open_page)
-    at(page, 'urgency')
-    assert 'ptional' in visible_text(page)
-    assert not page.locator('#i2 .req').count(), 'an optional screen shows a required marker'
-    cont(page)
-    assert screen_id(page) == 'auth', 'the optional urgency screen blocked'
 
 
 # ---------------- 6. Enter key ----------------
@@ -359,16 +362,17 @@ def test_placeholders_kept(open_page):
     page = start(open_page)
     at(page, 'contact')
     assert page.get_attribute('#f_phone', 'placeholder') == '732-555-0123'
-    at(page, 'referred')
-    assert page.get_attribute('#f_referred', 'placeholder') == 'First and last name'
-    at(page, 'pay')
-    assert page.get_attribute('#f_v2_currentPay', 'placeholder') == '72000'
-    page.click('#i2 [data-unit="Hourly"]')
-    assert page.get_attribute('#f_v2_currentPay', 'placeholder') == '25 an hour'
-    page.evaluate("() => { window.__i2go('resume'); }")
+    page.click('#i2 [data-open="ref"]')
     page.wait_for_timeout(200)
+    assert page.get_attribute('#f_referred', 'placeholder') == 'First and last name'
+    at(page, 'resume')
     page.click('#i2 [data-act="noresume"]')
     page.wait_for_timeout(300)
+    assert page.get_attribute('#f_jobNowTitle', 'placeholder') == 'Business Operations Analyst'
+    page.set_input_files('#i2file', files=[{'name': 'resume.txt', 'mimeType': 'text/plain', 'buffer': b'Paralegal, Smith Law\nJan 2019 to Present\n'}])
+    page.wait_for_timeout(800)
+    page.click('#i2 [data-act="fix"]')
+    page.wait_for_timeout(200)
     assert page.get_attribute('#f_jobNowTitle', 'placeholder') == 'Business Operations Analyst'
     assert page.get_attribute('#f_jobNowEmployer', 'placeholder') == 'AT&T'
     assert page.get_attribute('#f_years', 'placeholder') == '8'
@@ -386,11 +390,10 @@ def test_keyboard_and_autofill_attributes(open_page):
     assert attrs(page, '#f_name') == {'im': None, 'ac': 'name', 'cap': 'words', 'ekh': 'next', 'type': 'text'}
     assert attrs(page, '#f_email') == {'im': 'email', 'ac': 'email', 'cap': 'off', 'ekh': 'next', 'type': 'email'}
     assert attrs(page, '#f_phone') == {'im': 'tel', 'ac': 'tel', 'cap': 'off', 'ekh': 'go', 'type': 'tel'}
-    at(page, 'where')
-    assert attrs(page, '#f_city')['ekh'] == 'next' and attrs(page, '#f_locZip')['ekh'] == 'go'
-    at(page, 'pay')
+    at(page, 'where')  # town, state, ZIP, then the lowest pay: the last one-line field says Go
+    assert attrs(page, '#f_city')['ekh'] == 'next' and attrs(page, '#f_locZip')['ekh'] == 'next'
     a = attrs(page, '#f_v2_payFloor')
-    assert a['ac'] == 'off' and a['cap'] == 'off' and a['ekh'] == 'next' and a['im'] == 'text', a  # text: "30/hr" and "65k" must be typable
+    assert a['ac'] == 'off' and a['cap'] == 'off' and a['ekh'] == 'go' and a['im'] == 'text', a  # text: "30/hr" and "65k" must be typable
     at(page, 'confirmSend')
     a = attrs(page, '#f_signature')
     assert a['cap'] == 'words' and a['ekh'] == 'send', a
@@ -436,20 +439,20 @@ def check_town(page, town, st, want):
 
 
 def test_town_table_for_nj_and_ny(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     for town, nj, ny in TABLE:
         check_town(page, town, 'NJ', nj)
         check_town(page, town, 'NY', ny)
 
 
 def test_towns_named_like_states_and_not_towns(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     for town, st, want in OTHER:
         check_town(page, town, st, want)
 
 
 def test_shown_equals_sent_when_typing_and_on_an_old_draft(open_page):
-    page = start(open_page)
+    page = start(open_page, NO_CITY)
     at(page, 'where')
     fill_where(page, 'Edison NJ 08817', 'NJ')
     page.locator('#f_locState').focus()

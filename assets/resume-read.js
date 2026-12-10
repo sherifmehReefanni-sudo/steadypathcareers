@@ -3,7 +3,7 @@
    read on this device only; pdf.js and mammoth load from this site (assets/vendor/, see its README for versions and sha256) only
    when a PDF or DOCX is chosen, never from another host. .doc and .rtf have no reader here (fileText rejects them), so callers
    upload them without suggestions.
-   window.SPResume = { fileText(file) -> Promise<text>, parse(text) -> profile, parseFull(text) -> { profile, jobs } }
+   window.SPResume = { fileText(file) -> Promise<text>, parse(text) -> profile, parseFull(text) -> { profile, jobs }, contact(text) -> { name, email, phone } }
    parse(text) is the intake's parseResume (same output); parseFull also returns every job it found ({ title, employer, from, to,
    current }, newest first as written), which the portal uses for "titles held". Nothing here sends anything anywhere. */
 (function () {
@@ -46,6 +46,9 @@
   var DATE = '(?:' + MONTH + '\\s+)?(?:19|20)\\d\\d|\\d{1,2}\\/(?:19|20)?\\d\\d';
   var RANGE = new RegExp('(' + DATE + ')\\s*(?:-|\u2013|\u2014|to|until|through)\\s*(' + DATE + '|present|current|now|today)', 'i');
   function yearOf(s) { var m = String(s).match(/(19|20)\d\d/); if (m) return +m[0]; var m2 = String(s).match(/\/(\d\d)$/); return m2 ? 2000 + +m2[1] : NaN; }
+  /* section headings and role words (also used by contact() below) */
+  var SEC = /^(?:((?:professional |work |relevant |career |employment )?(?:experience|history)|employment(?: history)?)|(education|academic background|training)|((?:technical |core |key )?skills|core competencies|competencies|areas of expertise|expertise)|(certifications?|licen[sc]es?|credentials)|(summary|professional summary|profile|professional profile|objective|career objective|about me)|(volunteer(?:ing| work| experience)?|awards|honors|projects|languages|interests|references|additional information|activities|publications))(?:\s+(?:and|&)\s+[a-z ]{3,30})?\s*:?$/i;
+  var ROLE = /\b(dentist|physician|doctor|nurse|assistant|associate|specialist|technician|tech|executive|manager|analyst|representative|rep|lead|director|engineer|coordinator|teacher|driver|officer|consultant|administrator|admin|clerk|agent|supervisor|developer|accountant|bookkeeper|paralegal|attorney|producer|underwriter|adjuster|therapist|hygienist|operator|associate|intern|owner|founder|president|cashier|server|electrician|plumber|carpenter|welder|mechanic|designer|writer|recruiter|generalist|advisor|counselor)\b/i;
   /* Pure: resume text in, best guesses out. Every guess is shown to the client to confirm or change; nothing is kept silently. */
   function parseFull(text) {
     var lines = String(text || '').split(/\r?\n/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(String);
@@ -55,7 +58,6 @@
     /* Sections (finding 6): a heading is a short line that is only a section name. Jobs are read from Experience sections and from
        lines before any heading; Education, Skills, Certifications and the like are skipped wherever they sit, so an Education or
        Skills block above Experience no longer ends the job scan. */
-    var SEC = /^(?:((?:professional |work |relevant |career |employment )?(?:experience|history)|employment(?: history)?)|(education|academic background|training)|((?:technical |core |key )?skills|core competencies|competencies|areas of expertise|expertise)|(certifications?|licen[sc]es?|credentials)|(summary|professional summary|profile|professional profile|objective|career objective|about me)|(volunteer(?:ing| work| experience)?|awards|honors|projects|languages|interests|references|additional information|activities|publications))(?:\s+(?:and|&)\s+[a-z ]{3,30})?\s*:?$/i;
     var secOf = [], kind = '';
     for (var i = 0; i < lines.length; i++) {
       var hm = lines[i].length <= 48 ? lines[i].match(SEC) : null;
@@ -64,7 +66,6 @@
     }
     function inJobs(n) { return secOf[n] === 'exp' || secOf[n] === 'none'; }
     var stopAt = lines.length;
-    var ROLE = /\b(dentist|physician|doctor|nurse|assistant|associate|specialist|technician|tech|executive|manager|analyst|representative|rep|lead|director|engineer|coordinator|teacher|driver|officer|consultant|administrator|admin|clerk|agent|supervisor|developer|accountant|bookkeeper|paralegal|attorney|producer|underwriter|adjuster|therapist|hygienist|operator|associate|intern|owner|founder|president|cashier|server|electrician|plumber|carpenter|welder|mechanic|designer|writer|recruiter|generalist|advisor|counselor)\b/i;
     var ORG = /\b(inc|llc|corp|corporation|company|co\.|group|dental|hospital|bank|university|college|network|health|associates|services|school|agency|center|clinic|partners|systems|solutions|usa|international)\b/i;
     var PLACE = /^[A-Z][A-Za-z.]+(?: [A-Z][A-Za-z.]+)*,\s*[A-Z]{2}\b/;
     var HEAD = /^[A-Z][A-Z &/]{3,}$/;
@@ -144,5 +145,15 @@
   }
 
   function parseResume(text) { return parseFull(text).profile; }
-  window.SPResume = { fileText: fileText, parse: parseResume, parseFull: parseFull };
+  /* Short intake (Dec 9, 2026): contact details for the intake's Contact screen, each one a guess the client checks there.
+     email: the first email address; phone: the first US 10-digit number; name: the first non-empty line when it is 2 to 4 words
+     of letters, '.', ' or - only (no digits, no @), and not a section heading, a role word or the word Resume. '' for anything not found. */
+  function contact(text) {
+    var t = String(text || ''), first = (t.split(/\r?\n/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(String)[0]) || '';
+    var em = t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/);
+    var ph = t.match(/(?:^|[^\d])((?:\+?1[\s.-]?)?\(?[2-9]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{4})(?!\d)/);
+    var nm = /^[A-Za-z][A-Za-z.'-]*(?: [A-Za-z][A-Za-z.'-]*){1,3}$/.test(first) && !SEC.test(first) && !ROLE.test(first) && !/^(?:my )?(?:resume|curriculum vitae|cover letter)$/i.test(first) ? first : '';
+    return { name: nm.slice(0, 80), email: em ? em[0].slice(0, 254) : '', phone: ph ? ph[1].trim() : '' };
+  }
+  window.SPResume = { fileText: fileText, parse: parseResume, parseFull: parseFull, contact: contact };
 })();

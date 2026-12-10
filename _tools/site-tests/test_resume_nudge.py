@@ -1,13 +1,15 @@
 """A resume is needed to start the search (Nov 20, 2026; API v1.48 adds resume {onFile, source, date} to me).
 
-1. Intake (/start/ and /start/v2/, assets/intake2.js): the resume screen says it is needed; Send with no resume file asks first
-   ("Submit without it" sends, "Add my resume" goes back), after the required answers are checked; the thank-you screen says the
-   search starts once the resume is uploaded from the portal, and how. "No resume? No problem" is unchanged.
+1. Intake (/start/ and /start/v2/, assets/intake2.js): the resume screen comes first and can be left for later ("Add it later");
+   Send with no resume file asks first unless that was chosen ("Submit without it" sends, "Add my resume" goes back), after the
+   required answers are checked; the thank-you screen says the search starts once the resume is uploaded from the portal, and
+   how. "I don't have a resume" (we build it) is its own path. Short intake, Dec 9, 2026.
 2. Portal Home (demo mode): a nudge only when resume.onFile is false; a quiet "Update it" link when it is true, null or missing
    (API v1.47); both open Search settings at the Your resume card; the nudge goes after an upload without a reload.
 Nothing is sent: the conftest blocks every POST. The thank-you screen is checked in the form's preview mode (served here with
 data-preview removed), where the form makes no backend call at all."""
 from conftest import backend_post, seed_intake, visible_text
+from test_intake_r1 import DONE
 
 ASK = "We can't start your search until we have your resume. You can submit now and upload it from your portal any time."
 
@@ -30,7 +32,7 @@ def at(page, screen):
 
 
 def sign(page):
-    for k in ('agreeAdult', 'agreeTrue', 'agreeTrial'):
+    for k in ('agreeTrue', 'agreeTrial'):  # box A sets agreeAdult and agreeTrue
         page.check('#i2 [data-b="%s"]' % k)
     page.fill('#i2 [data-k="signature"]', 'Pat Example')
 
@@ -40,11 +42,18 @@ def posts(page):
 
 
 def test_resume_screen_says_it_is_needed(open_page):
+    """the resume screen asks for it first; "Add it later" is a choice, and Send then says the search needs it"""
     for path in ('/start/', '/start/v2/'):
         page = intake(open_page, path)
         at(page, 'resume')
-        assert 'Your resume (we need it to start your search)' in page.inner_text('#i2'), path + ': resume screen heading'
-        assert page.locator('#i2 [data-act="noresume"]').count() == 1, path + ': the "No resume? No problem" path is gone'
+        assert 'Start with your resume' in page.inner_text('#i2'), path + ': resume screen heading'
+        assert page.locator('#i2 [data-act="noresume"]').count() == 1, path + ': the "I don\'t have a resume" path is gone'
+        assert page.inner_text('#i2 [data-nav=next]').strip() == 'Add it later', path
+        page.click('#i2 [data-nav=next]')
+        page.wait_for_timeout(300)
+        at(page, 'confirmSend')
+        note = page.inner_text('#i2nores')
+        assert "You chose to send without your resume. We can't start your search until we have it." in note, path + ': ' + note
 
 
 def test_required_answers_come_before_the_resume_question(open_page):
@@ -72,7 +81,7 @@ def test_send_without_a_resume_asks_first_and_add_goes_back(open_page):
     assert page.evaluate("document.activeElement && document.activeElement.id") == 'i2nores', 'the confirm did not take focus'
     box.locator('button', has_text='Add my resume').click()
     page.wait_for_timeout(300)
-    assert 'Your resume (we need it to start your search)' in page.inner_text('#i2'), '"Add my resume" did not go to the resume screen'
+    assert 'Start with your resume' in page.inner_text('#i2'), '"Add my resume" did not go to the resume screen'
 
 
 def test_submit_without_it_really_sends(open_page):
@@ -101,7 +110,7 @@ def test_thank_you_without_a_resume_says_how(open_page):
     assert 'Your search starts once you upload your resume.' in note, note
     assert 'tap Upload my resume on the Home screen' in note and 'Your search settings, under Your resume' in note, note
     assert 'use the email you gave on this form' in note, 'no sign-in hint without a token: ' + note
-    assert 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)  # r1: the done screen's one line on what happens next
+    assert DONE in visible_text(page)  # the done screen's lines on what happens next
     assert not posts(page), 'preview mode sent something'
 
 
@@ -115,19 +124,19 @@ def test_thank_you_unchanged_with_a_file_or_no_resume_path(open_page):
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(600)
     assert not page.locator('#i2nores').count(), 'asked about a resume that is attached'
-    assert not page.locator('#i2upl').count() and 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)
+    assert not page.locator('#i2upl').count() and DONE in visible_text(page)
 
     page = intake(open_page, preview=True)
     at(page, 'resume')
     page.click('#i2 [data-act="noresume"]')
     page.wait_for_timeout(300)
-    assert 'We will build your resume from these.' in page.inner_text('#i2'), 'the No resume path changed'
+    assert 'We will build your resume from these.' in page.inner_text('#i2'), 'the no-resume path changed'
     at(page, 'confirmSend')
     sign(page)
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(600)
     assert not page.locator('#i2nores').count(), 'the No resume path got the upload confirm'
-    assert not page.locator('#i2upl').count() and 'We will email you when your first matches are ready. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' in visible_text(page)
+    assert not page.locator('#i2upl').count() and DONE in visible_text(page)
 
 
 # ---------------- portal Home ----------------
@@ -212,14 +221,14 @@ def test_reminder_link_opens_the_resume_card(open_page):
 
 
 def test_intake_sends_which_no_resume_path(open_page):
-    """v1.48: "No resume? No problem" sends resumePlan build (we build it); Skip for now sends later; a file sends attached."""
+    """v1.48: "I don't have a resume" sends resumePlan build (we build it); Add it later sends later; a file sends attached."""
     page = intake(open_page)
     plan = lambda: page.evaluate('[window.__i2payload().v2.resumePlan, window.__i2payload().v2.needsResumeBuild]')
     assert plan() == ['later', False], 'no file, no choice: %s' % plan()
     at(page, 'resume')
     page.click('#i2 [data-act="noresume"]')
     page.wait_for_timeout(300)
-    assert plan() == ['build', True], 'No resume? No problem: %s' % plan()
+    assert plan() == ['build', True], 'I don\'t have a resume: %s' % plan()
     at(page, 'resume')
     page.set_input_files('#i2file', files=[{'name': 'resume.txt', 'mimeType': 'text/plain', 'buffer': b'Paralegal, Smith Law\n'}])
     page.wait_for_timeout(800)

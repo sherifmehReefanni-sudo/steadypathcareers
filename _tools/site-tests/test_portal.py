@@ -162,7 +162,8 @@ def test_c16_yes_opens_one_sheet_with_only_missing_fields(open_page):
     assert DA_TITLE in dlg.inner_text()
     assert 'Your Yes is saved. To tailor your resume and cover letter, Steady Path Careers needs a few more answers.' in dlg.inner_text()
     ids = page.evaluate("[...document.querySelectorAll('.da-dlg [data-dak]')].map(e => e.id)")
-    assert ids == ['daq-why', 'daq-start', 'daq-win', 'daq-numbers'], ids
+    # the missing required answers, then (short intake, Dec 9, 2026) the two optional ones while both are blank
+    assert ids == ['daq-why', 'daq-start', 'daq-win', 'daq-numbers', 'daq-gapWords', 'daq-neverMention'], ids
     assert page.evaluate('document.activeElement.id') == 'daH'
     assert page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1, 'the sheet scrolls sideways on a phone'
     assert page.evaluate("[...document.querySelectorAll('#app > :not(.da-dlg):not(.fx-dlgbg)')].every(e => e.inert)"), 'the screen behind the sheet can still be reached'
@@ -506,4 +507,80 @@ def test_c16_length_message_only_when_over_the_real_limit(open_page):
     assert page.locator('section.da .err[id$="-e"]').count() == 1
     err = page.locator('#das-school-e').inner_text()
     assert '200 characters' in err, err
+    no_post(page)
+
+
+# ---------------- short intake (Dec 9, 2026, owner decision D1): gap wording and "never mention" at the first Yes ----------------
+GAP_Q = 'Any gap of 3 months or more? How should it be described, in your words? Leave empty if none. (optional)'
+NEVER_Q = 'Anything you do NOT want mentioned anywhere (optional)'
+
+
+def test_short_intake_sheet_offers_gap_and_never_mention_when_both_blank(open_page):
+    """the sign-up form no longer asks these two, so the first-Yes sheet offers them, optional, after the required answers"""
+    page = open_page('/portal/?demo=1&v=home', width=390, height=844, wait=1000)
+    open_sheet_from_home(page)
+    dlg = page.locator('.da-dlg')
+    assert page.inner_text('label[for="daq-gapWords"]') == GAP_Q
+    assert page.inner_text('label[for="daq-neverMention"]') == NEVER_Q
+    hint = page.locator('.da-dlg .da-opt')
+    assert hint.count() == 1 and hint.inner_text() == 'Optional, and read every time we write for you.'
+    order = page.evaluate("[...document.querySelectorAll('.da-dlg .da-opt, .da-dlg [data-dak]')].map(e => e.id || 'hint')")
+    assert order[-3:] == ['hint', 'daq-gapWords', 'daq-neverMention'], order
+    assert page.locator('#daq-gapWords').get_attribute('aria-required') is None and page.locator('#daq-gapWords').get_attribute('maxlength') == '400'
+    assert 'Search settings' not in GAP_Q and page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1, 'the sheet scrolls sideways on a phone'
+    # the request still counts only the required answers
+    assert 'needs a few more answers' in dlg.inner_text()
+    no_post(page)
+
+
+@pytest.mark.parametrize('answered', ['gapWords', 'neverMention'])
+def test_short_intake_sheet_hides_both_when_either_is_answered(open_page, answered):
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    page.evaluate("k => { DA_DEMO[k] = 'Something the client said before'; S.data.docAnswers = Object.assign({}, DA_DEMO); }", answered)
+    open_sheet_from_home(page)
+    assert not page.locator('#daq-gapWords, #daq-neverMention, .da-dlg .da-opt').count(), 'an optional field showed although one was answered'
+    ids = page.evaluate("[...document.querySelectorAll('.da-dlg [data-dak]')].map(e => e.id)")
+    assert ids == ['daq-why', 'daq-start', 'daq-win', 'daq-numbers'], ids
+    no_post(page)
+
+
+def test_short_intake_sheet_sends_the_optional_answers_only_when_typed(open_page):
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    open_sheet_from_home(page)
+    page.fill('#daq-why', 'I want a practice where I can grow.')
+    page.select_option('#daq-start', 'Within a month')
+    page.fill('#daq-win', 'Grew new patients 30% in a year.')
+    page.fill('#daq-gapWords', '  Caring for a family member in 2024.  ')
+    page.fill('#daq-neverMention', '   ')  # spaces only: not an answer
+    page.click('[data-dasave="q"]'); page.wait_for_timeout(500)
+    sent = actions(page, 'docAnswers')
+    assert len(sent) == 1 and sent[0]['answers'] == {'why': 'I want a practice where I can grow.', 'start': 'Within a month',
+                                                     'win': 'Grew new patients 30% in a year.', 'gapWords': 'Caring for a family member in 2024.'}, sent
+    assert 'Thank you, your answers are saved. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.' in toast_text(page)
+    # answered now: the next sheet does not offer them again, and Search settings shows the answer with its usual label
+    assert page.evaluate('S.data.docAnswers.gapWords') == 'Caring for a family member in 2024.'
+    page.evaluate("go('prefs')"); page.wait_for_timeout(400)
+    assert page.inner_text('label[for="das-gapWords"]') == 'If you have a gap in your work history, how should it be described? (your words)'
+    assert page.input_value('#das-gapWords') == 'Caring for a family member in 2024.'
+    no_post(page)
+
+
+def test_short_intake_sheet_optional_only_save_keeps_the_needs(open_page):
+    """typing only an optional answer saves it; the required answers are still needed and Home keeps asking"""
+    page = open_page('/portal/?demo=1&v=home', wait=1000)
+    open_sheet_from_home(page)
+    page.fill('#daq-neverMention', 'My time at Acme Dental.')
+    page.click('[data-dasave="q"]'); page.wait_for_timeout(500)
+    sent = actions(page, 'docAnswers')
+    assert len(sent) == 1 and sent[0]['answers'] == {'neverMention': 'My time at Acme Dental.'}, sent
+    assert page.evaluate('S.data.ready.needs.length') > 0 and page.locator('[data-dahome]').count() == 1
+    no_post(page)
+
+
+def test_short_intake_sheet_for_the_resume_alone_stays_the_resume_card(open_page):
+    """a sheet that asks only for the resume does not add the two optional questions (test_c16_resume_need_reuses_the_resume_card)"""
+    page = open_page('/portal/?demo=1&v=jobs', wait=1000)
+    stub(page, 'answer', {'ok': True, 'answer': 'Yes', 'ready': {'ok': False, 'needs': ['resume'], 'waiting': ''}})
+    say_yes(page)
+    assert page.locator('.da-dlg').count() == 1 and not page.locator('#daq-gapWords, #daq-neverMention').count()
     no_post(page)

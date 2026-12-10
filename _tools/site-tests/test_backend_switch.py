@@ -477,7 +477,7 @@ def test_intake_sends_to_the_backend_and_the_portal_button_keeps_the_token_out_o
     page = go(seed_intake(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN}))), '/start/', 600)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
     page.wait_for_timeout(300)
-    for k in ('agreeAdult', 'agreeTrue', 'agreeTrial'):
+    for k in ('agreeTrue', 'agreeTrial'):  # box A sets agreeAdult and agreeTrue
         page.check('#i2 [data-b="%s"]' % k)
     page.fill('#i2 [data-k="signature"]', 'Pat Example')
     page.click('#i2 [data-nav=next]')
@@ -587,7 +587,7 @@ def test_bad_backend_intake_sends_nothing_and_says_it_did_not_send(open_page, pa
     page.wait_for_timeout(300)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
     page.wait_for_timeout(300)
-    for k in ('agreeAdult', 'agreeTrue', 'agreeTrial'):
+    for k in ('agreeTrue', 'agreeTrial'):  # box A sets agreeAdult and agreeTrue
         page.check('#i2 [data-b="%s"]' % k)
     page.fill('#i2 [data-k="signature"]', 'Pat Example')
     page.click('#i2 [data-nav=next]')
@@ -676,7 +676,7 @@ def test_fetch_options_are_exact_on_every_call_path(open_page, kind):
     page.wait_for_timeout(300)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
     page.wait_for_timeout(300)
-    for k in ('agreeAdult', 'agreeTrue', 'agreeTrial'):
+    for k in ('agreeTrue', 'agreeTrial'):  # box A sets agreeAdult and agreeTrue
         page.check('#i2 [data-b="%s"]' % k)
     page.fill('#i2 [data-k="signature"]', 'Pat Example')
     page.click('#i2 [data-nav=next]')

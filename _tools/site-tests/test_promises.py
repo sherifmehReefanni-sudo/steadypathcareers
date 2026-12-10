@@ -53,10 +53,9 @@ ALLOWED = [
     ('assets/portal-app.js', 'same day', 'Send it the same day.'),
     ('assets/portal-app.js', 'same day', 'Practice the questions they are likely to ask, and send a thank-you note the same day.'),
     ('assets/portal-app.js', 'same day', 'follow-up a week, a thank-you the same day as an interview, a nudge five business days after it.'),
-    # answer choices about the client's own job wishes and schedule
+    # answer choices about the client's own job wishes and schedule (data kept to clean and send drafts saved before the short intake)
     ('assets/intake2.js', 'runs every day', 'Weekends and holidays'),
     ('assets/intake2.js', 'guarantee', 'Guaranteed base pay (not commission or production only)'),
-    ('assets/intake2.js', 'guarantee', 'A mentor, free parking, a guaranteed daily rate'),
     ('assets/portal-app.js', 'guarantee', 'Guaranteed base pay (not commission or production only)'),
     # sentences that say nothing is guaranteed
     ('level-up/index.html', 'guarantee', 'No credential guarantees a job.'),
@@ -77,12 +76,6 @@ KNOWN = [
     ('portal/index.html', 'documents within 1 business day at most', 'For each Yes, a resume and cover letter for that job are drafted '
      'automatically, usually within about an hour, and within 1 business day at most, and checked against your own resume.',
      'portal builder, same line'),
-    ('assets/intake2.js', 'setup within 1 business day',
-     'What happens next: we go through your answers within 1 business day and email you.',
-     'intake builder: setup is "within 2 business days"'),
-    ('assets/intake2.js', 'setup within 1 business day',
-     "We go through your answers' : 'We go through your answers and resume') + '</b> within 1 business day.",
-     'intake builder, done screen'),
     ('terms/index.html', 'automated answer', 'Questions about pay numbers, accepting or declining an offer, legal matters, immigration, '
      'benefits, unemployment or tax rules, discrimination, complaints, billing, health or personal matters get a holding reply, and a '
      'person answers within 1 business day.',

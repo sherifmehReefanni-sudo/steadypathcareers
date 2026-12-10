@@ -232,3 +232,53 @@ def test_no_sam_on_pages_that_must_not_have_him():
             assert 'data-rows="5"' not in text and 'sam-hold-5' not in text, 'the 5-row checklist is used in ' + rel
             if re.match(r'(privacy|terms|pay|sample|answer|services)/', rel):
                 assert 'sam-live' not in text, 'Sam live on ' + rel
+
+
+# ---------------- the intake (short intake, Dec 9, 2026): welcome wave and done cheer, short timing ----------------
+INTAKE_SEED = '''(function () { if (sessionStorage.getItem('__s')) return; sessionStorage.setItem('__s', '1');
+  var s = %s; s._saved = Date.now(); localStorage.setItem('sp_intake2_preview', JSON.stringify(s)); })();'''
+
+
+def intake_page(site_page, reduced=False):
+    from conftest import INTAKE_DONE
+    import json
+    page = site_page('/404.html', reduced=reduced, width=390, height=844)  # a same-site page first, so the routes below are set before the form opens
+    page.route('**/start/', lambda r: r.fulfill(response=r.fetch(), body=r.fetch().text().replace(' data-preview="off"', '')))
+    page.add_init_script(INTAKE_SEED % json.dumps(INTAKE_DONE))
+    page.goto(page.url.split('/404.html')[0] + '/start/', wait_until='load')
+    return page
+
+
+def test_intake_sams_wave_and_cheer_once_each(site_page):
+    page = intake_page(site_page)
+    page.wait_for_function('() => document.querySelector("#i2 .sam-live[data-once=intake-hi] svg.sam-rig")', timeout=10000)
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-wave")', timeout=5000)
+    page.wait_for_function(SAM_IDLE, timeout=10000)
+    assert page.get_attribute('#i2 .sam-live', 'data-timing') is None, 'the intake Sam is not short timing'
+    assert page.get_attribute('#i2 .sam-live svg', 'aria-hidden') == 'true'
+    # moving on and coming back draws the welcome again: no second wave
+    for sid in ('resume', 'welcome', 'titles', 'welcome'):
+        page.evaluate('id => window.__i2go(id)', sid)
+        page.wait_for_timeout(300)
+    assert plays(page) == [['intake-hi', 'm-wave']], plays(page)
+    page.evaluate('id => window.__i2go(id)', 'confirmSend')
+    page.wait_for_timeout(200)
+    for k in ('agreeTrue', 'agreeTrial'):
+        page.check('#i2 [data-b="%s"]' % k)
+    page.fill('#i2 [data-k="signature"]', 'Pat Example')
+    page.click('#i2 [data-nav=next]')
+    page.wait_for_timeout(300)
+    page.click('#i2nores [data-act="sendnoresume"]')
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=8000)
+    page.wait_for_function(SAM_IDLE, timeout=10000)
+    assert plays(page) == [['intake-hi', 'm-wave'], ['intake-done', 'm-cheer']], plays(page)
+    assert page.evaluate('() => document.querySelectorAll(".sam-live").length') == 1
+    assert not page.errors
+
+
+def test_intake_sams_are_the_stills_under_reduced_motion(site_page):
+    page = intake_page(site_page, reduced=True)
+    page.wait_for_timeout(800)
+    assert page.evaluate('() => !!document.querySelector("#i2 .sam-live img[src^=\'/img/sam/sam-wave.svg\']") && !document.querySelector("#i2 .sam-live svg")')
+    assert not [r for r in page.requests if '/img/sam/live/' in r], 'the moving Sam was downloaded under reduced motion'
+    assert plays(page) == []

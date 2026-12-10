@@ -2170,12 +2170,14 @@ var DA_FIELDS = [
   { k: 'school', label: 'School or program, and years if you want them shown', max: 200, line: true, opt: true },
   { k: 'win', label: 'Your proudest win at work', help: 'One or two sentences. Numbers help a lot. For example: "Grew my territory 30%" or "Trained 12 new hires."', max: 600 },
   { k: 'numbers', label: 'Any numbers worth showing? People, accounts, dollars, volume', max: 600 },
-  { k: 'gapWords', label: 'If you have a gap in your work history, how should it be described? (your words)', max: 400 },
-  { k: 'neverMention', label: 'Anything you do NOT want mentioned anywhere', help: 'A hard rule. Every document is checked against it.', max: 400 },
+  { k: 'gapWords', label: 'If you have a gap in your work history, how should it be described? (your words)', qlabel: 'Any gap of 3 months or more? How should it be described, in your words? Leave empty if none.', max: 400, opt: true },
+  { k: 'neverMention', label: 'Anything you do NOT want mentioned anywhere', help: 'A hard rule. Every document is checked against it.', max: 400, opt: true },
   { k: 'licenses', label: 'Licenses and certifications: exact name, state, active or expired', max: 600 },
   { k: 'software', label: 'Software you have really used', max: 300, line: true }
 ];
 var DA_BY = {}; DA_FIELDS.forEach(function (f) { DA_BY[f.k] = f; });
+/* short intake (Dec 9, 2026): the sign-up form no longer asks these two, so the sheet offers them, optional, while both are blank */
+var DA_OPT = ['gapWords', 'neverMention'];
 /* each value of ready.needs and the fields that answer it (win: either field is enough) */
 var DA_NEED = { why: ['why'], workAuth: ['workAuth'], sponsorship: ['sponsorship'], start: ['start'], education: ['education', 'school'], win: ['win', 'numbers'], resume: [] };
 var DA_WORDS = { resume: 'your resume', why: 'why you are looking', workAuth: 'work authorization', sponsorship: 'visa sponsorship', start: 'your earliest start date', education: 'your education', win: 'your proudest win or your numbers' };
@@ -2222,6 +2224,8 @@ function daSheetOn() { return !!(S.da.open && S.status === 'ready' && S.data && 
 function daOpen(from, back) {
   var needs = daNeeds(); if (!needs.length) return;
   S.da.keys = daKeysFor(needs); S.da.res = needs.indexOf('resume') >= 0; S.da.n = needs.length; S.da.err = null; S.da.ferr = null; /* typed answers (dq) stay */
+  /* the two optional answers, while both are blank, after at least one question (a sheet that only asks for the resume stays that) */
+  var A = daAns() || {}; if (S.da.keys.length && DA_OPT.every(function (k) { return !daClean(A[k]); })) S.da.keys = S.da.keys.concat(DA_OPT);
   S.da.open = true; S.da.pend = false; S.da.from = from; S.da.back = back || null; S.focusTo = '#daH';
   return true;
 }
@@ -2249,7 +2253,7 @@ function daField(f, w, val) {
   var over = !f.opts && val.length > f.max, ov = w === 's' && S.da.ov.indexOf(f.k) >= 0;
   var desc = [f.help ? id + '-h' : '', f.opts ? '' : id + '-n', ov ? id + '-o' : '', fe ? id + '-e' : ''].filter(String).join(' ');
   var attrs = ' id="' + id + '" data-dak="' + f.k + '" data-daw="' + w + '"' + (desc ? ' aria-describedby="' + desc + '"' : '') + (fe || over ? ' aria-invalid="true"' : '');
-  var h = '<label for="' + id + '">' + esc(f.label) + (f.opt && w === 'q' ? ' (optional)' : '') + '</label>' + (f.help ? '<p class="fp-hint" id="' + id + '-h">' + esc(f.help) + '</p>' : '');
+  var h = '<label for="' + id + '">' + esc(w === 'q' && f.qlabel ? f.qlabel : f.label) + (f.opt && w === 'q' ? ' (optional)' : '') + '</label>' + (f.help ? '<p class="fp-hint" id="' + id + '-h">' + esc(f.help) + '</p>' : '');
   /* a stored answer that is not one of today's options stays chosen, as it was saved, until the client picks another */
   var opts = f.opts && val && f.opts.indexOf(val) < 0 ? [val].concat(f.opts) : f.opts;
   if (f.opts) h += '<select' + attrs + '><option value="">' + (w === 'q' ? 'Choose one' : 'Not answered') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o) + '"' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
@@ -2263,7 +2267,7 @@ function daErrHtml(w) { var e = S.da.err; return e && e.w === w ? '<p class="err
 function daSheet() {
   var A = daAns() || {}, D = S.da.dq, busy = S.da.busy === 'q', keys = S.da.keys;
   var val = function (k) { return String(D[k] != null ? D[k] : A[k] == null ? '' : A[k]); };
-  var fields = keys.map(function (k) { return (k === 'win' && keys.indexOf('numbers') >= 0 ? '<p class="fp-hint da-either">Answer either of the next two. One is enough.</p>' : '') + daField(DA_BY[k], 'q', val(k)); }).join('');
+  var fields = keys.map(function (k) { return (k === 'win' && keys.indexOf('numbers') >= 0 ? '<p class="fp-hint da-either">Answer either of the next two. One is enough.</p>' : '') + (k === DA_OPT[0] ? '<p class="fp-hint da-opt">Optional, and read every time we write for you.</p>' : '') + daField(DA_BY[k], 'q', val(k)); }).join('');
   return '<div class="fx-dlgbg" data-daclose></div><div class="fx-dlg da-dlg" role="dialog" aria-modal="true" aria-labelledby="daH" aria-describedby="daP">' +
     '<h2 id="daH" tabindex="-1">' + DA_TITLE + '</h2><p id="daP">' + (S.da.from === 'yes' ? 'Your Yes is saved. ' : '') + esc(daAsk(S.da.n)) + '</p>' +
     (S.da.res ? '<div class="da-res"><p><b>Your resume.</b> Steady Path Careers needs it to tailor your documents. You can upload it in Search settings.</p><button type="button" class="btn ' + (keys.length ? 'ghost' : 'gold') + '" data-ruopen>Upload my resume</button></div>' : '') +
@@ -2324,7 +2328,7 @@ function daSave(w) {
       S.data.docAnswers = nA; if (daReadyOf(r.ready)) S.data.ready = r.ready;
       /* overridden: field keys only; anything that is not one of the fields is ignored and nothing else from it is shown */
       S.da.ov = Array.isArray(r.overridden) ? r.overridden.filter(function (k, i, a) { return typeof k === 'string' && DA_BY.hasOwnProperty(k) && a.indexOf(k) === i; }) : [];
-      if (q) { S.da.dq = {}; daClose(true); var left = daNeeds().length; toast(!left ? 'Thank you, your answers are saved.' : left === 1 ? 'Thank you, your answers are saved. One is still needed; Home keeps it for you.' : 'Thank you, your answers are saved. A few are still needed; Home keeps them for you.'); }
+      if (q) { S.da.dq = {}; daClose(true); var left = daNeeds().length; toast(!left ? 'Thank you, your answers are saved. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.' : left === 1 ? 'Thank you, your answers are saved. One is still needed; Home keeps it for you.' : 'Thank you, your answers are saved. A few are still needed; Home keeps them for you.'); }
       else { S.da.ds = {}; S.da.msg = Object.keys(out).some(function (k) { return S.da.ov.indexOf(k) >= 0; }) ? DA_SAVED_REVIEW : DA_SAVED_USE; S.focusTo = '#daSMsg'; }
     } else daFail(w, r && r.error, r && r.field, out);
     render();
