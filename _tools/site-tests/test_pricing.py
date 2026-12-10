@@ -161,8 +161,12 @@ def test_page_shows_prices_from_pricing_json(open_page, path):
     wrong = ['"%s"' % m.group(0) for rx, ok in SEEN for m in re.finditer(rx, text) if m.group(1) not in ok]
     assert not wrong, '%s shows %s; _tools/pricing.json says %s days free, $%s a month' % (path, ', '.join(wrong), V['trial_days'], V['plan_monthly'])
     if path == '/portal/?demo=1&v=billing&region=nj':
-        for t in ['$%s a month' % V['plan_monthly'], '$%s a month with code %s' % (V['founding_monthly'], V['founding_code']), '$%s one time' % V['addon_linkedin']]:
+        for t in ['$%s a month' % V['plan_monthly'], '$%s one time' % V['addon_linkedin']]:
             assert t in text, 'the Plan & billing view does not show "%s"' % t
+        # the founding offer shows exactly while the switch in pricing.json is on (test_founding.py covers both states)
+        founding = '$%s a month with code %s' % (V['founding_monthly'], V['founding_code'])
+        assert (founding in text) == CFG['founding_open'], 'founding_open is %s but the Plan & billing view %s "%s"' % (
+            CFG['founding_open'], 'shows' if founding in text else 'does not show', founding)
 
 
 def test_live_draft_merges_cleanly():

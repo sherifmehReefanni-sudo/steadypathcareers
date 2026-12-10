@@ -3850,7 +3850,10 @@ function vBilling() {
   var planBuy = !hired && !billHasPlan(); /* the renewal terms belong with Continue: shown only when the plan can be bought */
   var notice = esc(CANCEL_NOTICE).replace('hello@steadypathcareers.com', '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>');
   var inc = ['Job matches in your portal', 'A tailored resume and cover letter for every job you say yes to', 'Answers to your questions'];
-  var gate = canBuy ? '' : '<p class="bl-ny" role="note">' + BILL_ILL.pin + '<span>' + (b.region === 'NY' ? 'Paid plans aren\'t available in New York yet.' : 'Paid plans aren\'t available in your area yet.') + ' Your free access continues.</span></p>';
+  /* who cannot buy here: a client with no plan gets the not-available line; a client who holds or held a plan (any Billing status
+     or a hired date, e.g. a paying client the backend shows billing to with "open": false while BILLING is test) gets no such
+     line: their status line and Manage billing say where they stand */
+  var gate = canBuy || x.key !== 'pilot' ? '' : '<p class="bl-ny" role="note">' + BILL_ILL.pin + '<span>' + (b.region === 'NY' ? 'Paid plans aren\'t available in New York yet.' : 'Paid plans aren\'t available in your area yet.') + ' Your free access continues.</span></p>';
   var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
     '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p></section>';
   var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><div class="bl-howwrap bl-io"><span class="bl-track" aria-hidden="true"></span><span class="bl-run" aria-hidden="true"><i></i></span><ol class="bl-how">' +

@@ -1,6 +1,7 @@
 /* Billing copy allowlist (round 9). Renders the Plan & billing view and the Jobs hello line in demo mode for every state the
-   page can show (the 128-case status matrix, NJ / NY / other regions, pilot day counts, the box ticked, busy, errors, the hired
-   steps, the paid banner, FOUNDING_OPEN off), collects every visible string, and compares the set with copy_snapshot.json.
+   page can show (the 128-case status matrix, NJ / NY / other regions with and without the backend's "open", pilot day counts,
+   the box ticked, busy, errors, the hired steps, the paid banner, the founding offer on and off whatever the site's switch is
+   set to), collects every visible string, and compares the set with copy_snapshot.json.
    Any new or changed string fails until the snapshot is updated on purpose:  node copy_test.js --update
    Second layer: the older regex guard against "billing stops by itself" lines. Third: known-bad mutations of the page (in a temp
    copy) must fail. Run: node copy_test.js   (needs playwright; serves the site itself, no network) */
@@ -8,6 +9,8 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const SITE = path.resolve(process.argv.find(a => a.startsWith('--site=')) ? process.argv.find(a => a.startsWith('--site=')).slice(7) : path.join(__dirname, '..', '..'));
 const SNAP = path.join(__dirname, 'copy_snapshot.json');
+/* both backend addresses assets/backend.js can point at; the page calls exactly one of them */
+const BACKEND_RX = /^https:\/\/(script\.google\.com\/macros\/s\/[\w-]+\/exec|[a-z]{20}\.supabase\.co\/functions\/v1\/api)(\?|$)/;
 let P = 0, F = 0;
 function ok(c, n, info) { c ? P++ : F++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c || info === undefined ? '' : '  [' + String(info).slice(0, 500) + ']')); }
 
@@ -43,19 +46,24 @@ async function collect(browser, portalHtml) {
     };
     const view = () => { go('billing'); grab(document.querySelector('#app main.bl')); grab(document.querySelector('.ptitle')); go('jobs'); const h = document.querySelector('.hello .hl-r > span'); if (h) { const t = norm(h.textContent); out.add('hello: ' + t); } };
     const base = JSON.parse(JSON.stringify(S.data.billing)), cl0 = JSON.parse(JSON.stringify(S.data.client));
-    const set = (bl, cl, bill) => { S.data.billing = Object.assign(JSON.parse(JSON.stringify(base)), bl || {}); S.data.client = Object.assign(JSON.parse(JSON.stringify(cl0)), cl || {}); S.bill = Object.assign({ agree: false, busy: '', err: '', re: false, hire: '' }, bill || {}); S.billPaid = null; };
+    const set = (bl, cl, bill) => { S.data.billing = Object.assign(JSON.parse(JSON.stringify(base)), bl || {}); if (!bl || !('open' in bl)) delete S.data.billing.open; S.data.client = Object.assign(JSON.parse(JSON.stringify(cl0)), cl || {}); S.bill = Object.assign({ agree: false, busy: '', err: '', re: false, hire: '' }, bill || {}); S.billPaid = null; };
     /* the 128-case matrix, in each region */
     const STAT = ['', 'active', 'trialing', 'past_due', 'unpaid', 'canceling', 'canceled', 'incomplete', 'paused', 'hired, cancel pending', 'hired, active', 'hired, trialing', 'hired, past_due', 'hired, canceling', 'hired, canceled', 'hired, incomplete'];
     const PT = [null, -3, 0, 6];
-    for (const region of ['NJ', 'NY', 'other']) for (const st of STAT) for (const p of PT) for (const hd of [false, true]) { set({ region, status: st, paidThrough: p == null ? '' : iso(p), hiredDate: hd ? iso(-2) : '' }); view(); }
+    /* the founding offer on for the matrix (the site's switch may be either way; the off state is collected below), so the
+       snapshot is the same whichever way founding_open in _tools/pricing.json is set */
+    const FOUNDING_NOW = BILLING_LINKS.FOUNDING_OPEN; BILLING_LINKS.FOUNDING_OPEN = true;
+    /* regions as the backend sends them: no "open" while BILLING_REGIONS is NJ, else open true or false (r2b, r5) */
+    const REGIONS = [{ region: 'NJ' }, { region: 'NY' }, { region: 'other' }, { region: 'NY', open: true }, { region: 'other', open: true }, { region: 'NJ', open: false }];
+    for (const r of REGIONS) for (const st of STAT) for (const p of PT) for (const hd of [false, true]) { set(Object.assign({ status: st, paidThrough: p == null ? '' : iso(p), hiredDate: hd ? iso(-2) : '' }, r)); view(); }
     /* pilot day counts, ended pilot, no Trial ends */
-    for (const region of ['NJ', 'NY', 'other']) for (const te of [9, 1, 0, -1, null]) { set({ region }, { trialEnds: te == null ? '' : iso(te) }); view(); }
+    for (const r of REGIONS) for (const te of [9, 1, 0, -1, null]) { set(r, { trialEnds: te == null ? '' : iso(te) }); view(); }
     /* interaction states (NJ) */
     const NJ = { region: 'NJ' };
     /* UI states reached by a tap (no messages injected; errors, busy text and the hired success come from collectReal) */
     [{ agree: true }, { hire: 'ask' }].forEach(b => { set(NJ, null, b); view(); });
     for (const region of ['NJ', 'NY', 'other']) { set({ region }); S.billPaid = 'plan'; go('billing'); grab(document.querySelector('#app main.bl')); S.billPaid = null; }
-    BILLING_LINKS.FOUNDING_OPEN = false; set(NJ); view(); BILLING_LINKS.FOUNDING_OPEN = true;
+    BILLING_LINKS.FOUNDING_OPEN = false; set(NJ); view(); set({ region: 'NY', open: true }); view(); BILLING_LINKS.FOUNDING_OPEN = FOUNDING_NOW;
     return [...out].sort();
   });
   await c.close();
@@ -85,16 +93,18 @@ async function collectReal(browser, port) {
     const c = await browser.newContext({ viewport: { width: 400, height: 860 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const pg = await c.newPage(); pg.on('pageerror', e => errs.push(e.message));
     let release, hold = new Promise(r => { release = r; }), posted = 0;
-    await pg.route('https://script.google.com/**', async route => {
-      const req = route.request();
-      if (req.method() === 'GET') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }); }
-      const b = JSON.parse(req.postData() || '{}'); if (b.action !== action) return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    /* the live backend, whichever assets/backend.js points at: Apps Script (me is a GET) or Supabase (every action is a POST) */
+    const H = { 'Access-Control-Allow-Origin': '*' };
+    await pg.route(u => BACKEND_RX.test(u.href), async route => {
+      const req = route.request(), b = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : { action: 'me' };
+      if (b.action === 'me') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(me) }); }
+      if (b.action !== action) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
       posted++; await hold; /* held so the busy text can be collected */
       if (mode === 'network') return route.abort('failed');
-      if (mode === '500 html') return route.fulfill({ status: 500, contentType: 'text/html', body: '<html><body>Error</body></html>' });
-      if (mode === '500 json') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false,"error":"server"}' });
-      if (mode === 'ok') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, error: err }) });
+      if (mode === '500 html') return route.fulfill({ status: 500, headers: H, contentType: 'text/html', body: '<html><body>Error</body></html>' });
+      if (mode === '500 json') return route.fulfill({ status: 500, headers: H, contentType: 'application/json', body: '{"ok":false,"error":"server"}' });
+      if (mode === 'ok') return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
+      return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: false, error: err }) });
     });
     await pg.route('https://buy.stripe.com/**', route => { stripe.push(action + ' ' + mode + ' ' + route.request().url()); return route.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }); });
     pg.on('framenavigated', f => { if (f === pg.mainFrame() && /stripe\.com/.test(f.url())) stripe.push(action + ' ' + mode + ' nav ' + f.url()); });
