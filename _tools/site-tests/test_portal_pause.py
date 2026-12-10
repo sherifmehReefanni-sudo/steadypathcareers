@@ -141,20 +141,41 @@ def test_paused_delete_account_help_and_legal_reachable(open_page):
     no_post(page)
 
 
-# ---- 5. from the app: no prices, no purchase; "we emailed you" only when the backend says the email went out ----
-@pytest.mark.parametrize('emailed', [False, True])
-def test_paused_from_app_shows_no_price_or_purchase(open_page, emailed):
-    page = paused_portal(open_page, 'home', extra='&from=app', emailed=emailed)
+# ---- 5. from the app: neutral words, no plan, price or purchase direction in any state ----
+APP_TITLE = 'Your job list is paused'
+APP_WHAT = 'New job matches and new documents are on hold for now, and your job list is hidden.'
+APP_KEPT = 'Nothing is lost. Your job list, your answers and your applications are kept as you left them.'
+BUY_WORDS = re.compile(r'\b(?:plans?|pick(?:ed|ing)?|prices?|billing|pay(?:s|ing|ment)?|paid|buy(?:ing)?|purchase|subscri\w*|upgrade)\b|[$\u20ac\u00a3]', re.I)
+
+
+@pytest.mark.parametrize('state', ['can buy', 'cannot buy', 'emailed'])
+def test_paused_from_app_is_neutral(open_page, state):
+    billing = 'off' if state == 'cannot buy' else 'nj'
+    page = paused_portal(open_page, 'home', billing=billing, extra='&from=app&paid=plan', emailed=state == 'emailed')
     t = main_text(page)
-    assert page.locator('.ptitle h1').inner_text() == TITLE
-    assert (FROM_APP in t) == emailed, 'the emailed line is shown %s pause.emailed: %s' % ('without' if not emailed else 'with', t)
-    assert page.locator('.pz [data-go="billing"]').count() == 0 and CLOSED not in t, t
-    assert page.locator('.pz footer a[href^="mailto:"]').count() == 1, 'the help email line is missing'
+    assert page.locator('.ptitle h1').inner_text() == APP_TITLE
+    assert re.search(r'Your free days ended on \S.+\.', t) and APP_WHAT in t and APP_KEPT in t and DOCS in t, t
+    assert (FROM_APP in t) == (state == 'emailed'), t
+    assert page.locator('.pz [data-go="docs"]').count() == 1 and page.locator('.pz [data-go="delete"]').count() == 1
+    assert page.locator('.pz [data-signout]').count() == 1 and page.locator('.pz footer a[href^="mailto:"]').count() == 1
+    assert page.locator('.pz a[href="/privacy/"]').count() == 1 and page.locator('.pz a[href="/terms/"]').count() == 1
+    bad = BUY_WORDS.findall(t)
+    assert not bad, 'purchase words on the from-app paused screen (%s): %s' % (state, bad)
+    assert page.locator('.pz [data-go="billing"], .pz [data-pzcheck]').count() == 0
     no_purchase(page, 'paused screen from the app')
-    assert not re.search(r'browser|website|online|\bbuy\b|purchase|a month', t, re.I), t
     assert not set(page.evaluate(OUT_JS)) - SAFE_OUT
+    for v in JOB_VIEWS:  # every view that draws the paused screen
+        page.evaluate('v => go(v)', v); page.wait_for_timeout(200)
+        assert not BUY_WORDS.findall(main_text(page)), v
     page.evaluate("go('billing')"); page.wait_for_timeout(400)
     no_purchase(page, 'Plan & billing from the app')
+    no_post(page)
+
+
+def test_paused_web_visit_keeps_its_copy(open_page):
+    page = paused_portal(open_page, 'home')
+    t = main_text(page)
+    assert page.locator('.ptitle h1').inner_text() == TITLE and WHAT in t and BACK in t and APP_WHAT not in t
     no_post(page)
 
 
@@ -262,4 +283,33 @@ def test_plan_needed_says_so_and_reloads_once(open_page):
     page.wait_for_timeout(2500)
     assert len(actions(page, 'me')) == n + 1, 'the portal fetched on a timer'
     assert page.evaluate("errText('plan needed', 'job')") == PLAN_NEEDED
+    no_post(page)
+
+
+# ---- deep links from emails leave nothing behind while paused (not even a note shown once the list is back) ----
+def test_paused_deep_links_leave_no_note_after_restore(open_page):
+    page = paused_portal(open_page, 'jobs')
+    page.evaluate("S.askJob = 'J-101'; S.wantReview = 'J-103'; load()"); page.wait_for_timeout(600)
+    assert page.evaluate('[S.askJob, S.wantReview, S.flash || ""]') == [None, None, '']
+    page.evaluate('window.__paid = true'); page.click('[data-pzcheck]') if page.locator('[data-pzcheck]').count() else page.evaluate('refreshData(true)')
+    page.wait_for_timeout(600)
+    t = main_text(page)
+    assert 'Sample Smiles Dental' in t and 'find that job' not in t and 'not ready yet' not in t, t
+    no_post(page)
+
+
+# ---- a deck or review screen opened while a me was on its way, and that me says paused ----
+@pytest.mark.parametrize('screen', ['deck', 'review'])
+def test_paused_me_arriving_under_a_deck_or_review_closes_it(open_page, screen):
+    page = open_page('/portal/?demo=1&v=jobs', width=390, wait=1000)
+    page.evaluate('([b, e]) => { (new Function("return " + %r))()(b, e); }' % PAUSE_JS.replace('  load();\n', ''), ['nj', False])
+    # the refresh leaves first; the screen opens while it is out (demo answers after 120 ms)
+    page.evaluate("S.lastMe = 0; refreshData(true); " + ("deckOpen()" if screen == 'deck' else "openFlow('review', 'J-103')"))
+    page.wait_for_timeout(50)
+    assert page.evaluate('!!(S.deck || S.flow)'), 'control: the screen did not open'
+    page.wait_for_timeout(500)
+    assert page.evaluate('paused()'), 'the paused me did not arrive'
+    page.evaluate('render()'); page.wait_for_timeout(200)  # any redraw (an answer, a tap) after it arrived
+    assert page.evaluate('S.deck === null && S.flow === null') and not page.evaluate("document.body.classList.contains('deck-lock')")
+    assert page.locator('.ptitle h1').inner_text() == TITLE and page.locator('.deck, .rv').count() == 0
     no_post(page)

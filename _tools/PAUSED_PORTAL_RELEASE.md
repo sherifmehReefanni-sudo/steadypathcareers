@@ -1,6 +1,6 @@
 # Paused portal after the free days: website release notes (r6, Dec 9, 2026)
 
-Branch `r6-paused-portal`, built on `r3-short-intake` (ba08f12). Spec: PAUSED_PORTAL_PLAN_2026-12-09.md, sections 5 and 9.
+Branch `r6-paused-portal`, built on site main `4ed96d4` (the live short intake). Spec: PAUSED_PORTAL_PLAN_2026-12-09.md, sections 5 and 9.
 
 ## What changed
 
@@ -23,11 +23,15 @@ Branch `r6-paused-portal`, built on `r3-short-intake` (ba08f12). Spec: PAUSED_PO
 - Then exactly one of:
   - a "Pick a plan" button to the existing Plan & billing screen, only when that screen would offer a purchase today (a billing
     object with region NJ) and the visit is not from the app;
-  - from the app (`from=app`, 24 hours): no price, no plan button, no purchase link. "We emailed you how to continue." shows
-    only when the backend sends `pause.emailed` true (set it once the free-days-ended email really went out); without it the
-    card has no line here and the help email line below is the only contact;
+  - (the web copy above; a visit from the app gets the neutral screen below);
   - no billing object, or a region that cannot buy: "Plans cannot be picked in your portal yet."
 - "Your documents are still here to download." with an Open Documents button.
+
+From the app (`from=app`, 24 hours; store rules) the screen has no plan, price or purchase direction in any state:
+heading "Your job list is paused"; "Your free days ended on <date>."; "New job matches and new documents are on hold for
+now, and your job list is hidden."; "Nothing is lost. Your job list, your answers and your applications are kept as you
+left them."; "We emailed you how to continue." only when the backend sends `pause.emailed` true; the documents line; help
+email, Delete my account, Sign out, Privacy policy and Terms. No paid banner or Check again.
 - Need help (email), Delete my account, Sign out, Privacy policy and Terms.
 - Back from Stripe (`?paid=plan`): the existing "Payment received..." line and a Check again button (one `me`).
 - No timer. The screen refreshes when a screen opens, the tab comes back, or Check again is tapped.
