@@ -8,7 +8,8 @@ effect, refunds, no promise of a result, and how clients are told about changes.
 
 1. The Terms say: "If a change affects clients, we will email you before it takes effect." Sending that email needs the
    owner's yes, and it must go out before this page is published.
-2. Every "OWNER TO CONFIRM" on the page must be replaced first (search the page for it).
+2. The effective date is the day paid billing goes live, not yet set. It is the one "OWNER TO CONFIRM" left on the page
+   (the "Last updated" line). Fill it at publish.
 3. The consent the intake records names a Terms version, so the date has to change everywhere in the same release (below).
 
 ## Where the wording lives
@@ -19,6 +20,9 @@ old place, the second the new one) and `python3 _tools/pricing.py --check`.
 
 ## Things that must ship together
 
+0. HARD DEPENDENCY: the page must not publish before the paused portal view exists in the product (after day 14 with no
+   plan: no new matches or documents, job list hidden; the client can still sign in, download documents already made,
+   choose a plan and delete their account). The draft Terms promise exactly that.
 1. `terms/index.html`: replace "Last updated OWNER TO CONFIRM" with the effective date, and set the sitemap `lastmod` for
    /terms/ to that date (left at 2026-11-09 on this branch).
 2. `assets/intake2.js` line 14: `var TERMS_VERSION = '2026-11-12';` becomes the effective date (owned by the intake builder).
@@ -31,4 +35,5 @@ Note: today these disagree (page and intake November 12, backend November 10).
 ## Before release
 
 - Owner approves the text and the client email (draft kept outside the repo; do not send without his yes).
-- Email current clients, wait the notice period, then publish.
+- Email current clients at least 14 days before the effective date (the Terms promise 14 days notice), then publish on
+  that date, together with live Stripe billing.

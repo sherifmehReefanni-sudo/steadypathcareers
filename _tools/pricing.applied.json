@@ -105,16 +105,17 @@
   "terms_price_in_writing": "Before your free days end, you'll see the price in your portal, and you only pay if you start a paid plan.",
   "terms_no_renew": "Nothing renews or charges during your free days.",
   "terms_day15": "On day 15, your free days end and nothing is charged, because we don't have a card for you.",
-  "terms_day15_open": "If you don't start a paid plan: OWNER TO CONFIRM (what stops on day 15, and what stays open, such as portal sign-in and the documents already made for you).",
+  "terms_day15_open": "If you don't start a paid plan, new job matches and new documents stop on day 15, and your job list is no longer shown. You can still sign in, download documents already made, choose a plan, and delete your account.",
   "terms_before_pay": "Before the payment page opens, you see the price, how often you pay and how to cancel, and you agree to them.",
   "terms_first_charge": "Your first charge is on the day you start your plan, and starting it during your free days ends them.",
   "terms_monthly": "Each month you are charged the same amount on the same date, to the card or wallet you used.",
   "terms_emailed": "After you pay, we email you the price and these renewal and cancel terms.",
   "terms_how_cancel": "You can cancel anytime: in your portal, open More, then Plan &amp; billing, then Manage billing, and confirm the cancel.",
   "terms_email_cancel": "You can also email <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a> and ask us to cancel.",
+  "terms_cancel_end": "If you cancel, your plan runs to the end of the month you already paid for and does not renew.",
   "terms_hired": "If you tell us you are hired, we stop your billing within 1 business day.",
   "terms_refund_3days": "You may cancel within 3 business days of signing up and get a full refund.",
-  "terms_refund_after": "Refunds after those 3 business days, for the rest of a month you paid for or for an add-on: OWNER TO CONFIRM.",
+  "terms_refund_after": "After those 3 business days, we don't refund the rest of a month you already paid for, or an add-on already delivered.",
   "terms_refund_mistake": "If we charge you by mistake, email us and we will refund the mistaken charge.",
   "terms_change_cancel": "If you have a paid plan and don't agree with a change, you can cancel before it takes effect.",
   "terms_cancel_heading": "How to cancel, and when it takes effect",
@@ -512,6 +513,9 @@
    "terms/index.html": 1
   },
   "terms_email_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_cancel_end": {
    "terms/index.html": 1
   },
   "terms_hired": {

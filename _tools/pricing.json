@@ -151,8 +151,8 @@
       "why": "Legal terms: day 15 is the day after the last free day (trial_days + 1); update by hand when trial_days changes, and change 'Last updated'."
     },
     "terms_day15_open": {
-      "text": "If you don't start a paid plan: OWNER TO CONFIRM (what stops on day 15, and what stays open, such as portal sign-in and the documents already made for you).",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "If you don't start a paid plan, new job matches and new documents stop on day 15, and your job list is no longer shown. You can still sign in, download documents already made, choose a plan, and delete your account.",
+      "why": "Legal terms: day 15 is the day after the last free day (trial_days + 1); update by hand when trial_days changes, and change 'Last updated'."
     },
     "terms_before_pay": {
       "text": "Before the payment page opens, you see the price, how often you pay and how to cancel, and you agree to them.",
@@ -178,6 +178,10 @@
       "text": "You can also email <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a> and ask us to cancel.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
+    "terms_cancel_end": {
+      "text": "If you cancel, your plan runs to the end of the month you already paid for and does not renew.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
     "terms_hired": {
       "text": "If you tell us you are hired, we stop your billing within 1 business day.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
@@ -187,7 +191,7 @@
       "why": "Legal terms: must say the same as the portal cancellation notice (portal_cancel_notice); change both together, and change 'Last updated'."
     },
     "terms_refund_after": {
-      "text": "Refunds after those 3 business days, for the rest of a month you paid for or for an add-on: OWNER TO CONFIRM.",
+      "text": "After those 3 business days, we don't refund the rest of a month you already paid for, or an add-on already delivered.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
     "terms_refund_mistake": {
