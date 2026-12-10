@@ -128,10 +128,8 @@ def test_privacy_page_lists_every_resume_file_type_the_forms_accept():
 
 
 # r8: the IP address. The backend reads it only for answerLook and answerSave (api/handler.ts clientIp, ipHash: a keyed hash
-# in a rate_counters bucket name, deleted by app.cleanup_run after 2 days unused). Only the /answer/ page calls those.
-IP_SAY = ("When you use the page our emails' Yes and No buttons open, our backend reads your IP address only to limit how many "
-          "requests one address can make; your IP address itself is never stored or logged, only a scrambled code made from it "
-          "(a keyed hash), which is deleted after it has gone unused for 2 days.")
+# in a rate_counters bucket name, deleted by the daily app.cleanup_run once unused for 2 days; the platform's own logs record IPs). Only the /answer/ page calls those.
+IP_SAY = "Like any host, Supabase's own systems log basic request details, including your IP address, for a short time. When you use the page our emails' Yes and No buttons open, our backend reads your IP address only to limit how many requests one address can make. Our own code does not store or log it; it keeps only a scrambled code made from it (a keyed hash), deleted in a daily cleanup once it has gone unused for 2 days."
 HOST_SAY = 'Like any web host, Cloudflare receives your IP address and basic browser information when you open a page of this site.'
 
 
