@@ -2,9 +2,9 @@
 
 The motion rule (owner decision, Dec 9): Sam moves when something happens or when he gives a direction, and is still while
 the person reads, types or decides. Each move lasts at most 1.6 s, then one blink by default (at most 3), then he is still.
-Never a loop. (A longer "expressive" timing set, up to 2.4 s, exists only behind a build flag while the owner decides;
-_tools/sam/test/test_same_look.js holds it to 2.4 s. The shipped CSS is checked here against 1.6 s.) The optional idle
-is off by default and runs at most 30 s on screen.
+Never a loop. Owner decision (Dec 9): a Sam marked data-timing="focus" (the focus of the moment, never beside body
+text) plays the same move at its full length, up to 2.4 s; both timings ship in one CSS file and are checked here. The
+optional idle is off by default and runs at most 30 s on screen.
 These checks hold the files to that rule, and the rigged drawing to the approved look.
 
 Sam is not on any live page yet, so these pages are made up here and served from the repo under http://sam.test/ by the
@@ -25,6 +25,7 @@ ORIGIN = 'http://sam.test'
 POSES = ['wave', 'point', 'cheer', 'hold', 'think', 'check', 'rest']
 MOVES = {'wave': 1600, 'blink': 400, 'tilt': 1400, 'point': 1600, 'point-left': 1600, 'cheer': 1600, 'tick': 1600,
          'scout': 1600, 'think': 1600, 'settle': 1600}
+FOCUS = {'wave': 2000, 'point': 1700, 'point-left': 1900, 'cheer': 2200, 'tick': 2200, 'scout': 2400, 'think': 2400}
 MAX_MOVE_MS = 1600  # the owner's rule (DECISIONS_2026-12-09 item 4); never raise this without his written yes
 OWN = {'wave': 'wave', 'blink': 'wave', 'tilt': 'think', 'point': 'point', 'point-left': 'point', 'cheer': 'cheer',
        'tick': 'hold', 'scout': 'check', 'think': 'think', 'settle': 'rest'}
@@ -128,11 +129,10 @@ def test_generator_same_look_and_built_files_current():
 # Limits per scale, from measured values (Dec 9, 2026, headless Chromium, all seven poses) with a margin of about a
 # quarter: (share of pixels that differ at all, share that differ by more than 16 of 255 on any channel). The share is
 # larger at 1x because the sleeve edges, where all the differences sit, are a larger share of a small picture.
-# Worst measured (acting-pass rig, with the forearm outline in a back layer): 1x cheer 0.562% / 0.094% for the rigged
-# SVG, and up to about 0.65% / 0.11% for the span sam-live.js upgrades (a freshly inserted SVG rasterises its
-# anti-aliased edges slightly differently at 1x, the same pixels every run); 2x wave 0.206%, cheer 0.040%;
-# 3x wave 0.122% / 0.022%.
-LIMITS = {1: (0.0082, 0.0014), 2: (0.0026, 0.0005), 3: (0.0016, 0.00028)}
+# Worst measured (wrist, cuff and forearm outline in the forearm's back layer, Dec 9): see the SAMLOOK lines; the 2x and
+# 3x limits are the original ones from the first rig and must not be loosened. 1x: a freshly inserted SVG rasterises
+# its anti-aliased edges slightly differently, up to about 0.65% / 0.11%, the same pixels every run.
+LIMITS = {1: (0.0082, 0.0014), 2: (0.0025, 0.0004), 3: (0.0015, 0.00025)}
 
 
 @pytest.mark.parametrize('scale', [1, 2, 3])
@@ -146,7 +146,7 @@ def test_rigged_pose_at_rest_draws_the_approved_still(sam_page, pose, scale):
     # each render goes into the same box at the same place: the same drawing at another place on the page differs by
     # about 0.5% of pixels from raster tiling alone, which would hide what this check is for
     page = sam_page('<span class="sam-live" id="s" data-pose="%s" style="width:320px">%s</span>' % (pose, live),
-                    reduced=True, width=400, height=600, scale=scale)
+                    width=400, height=600, scale=scale)  # motion allowed: under reduced motion a still img is kept, not upgraded; nothing plays here
     shots = {}
     # the first renders of a page can differ from later ones (raster warm-up, sometimes for two inserts at 1x), so the
     # still is inserted and shot again until two inserts in a row match; that settled render is the reference
@@ -338,12 +338,6 @@ def test_byte_budget_and_no_timers():
     for rel in ('assets/sam-live.css', 'assets/sam-live.js', '_tools/sam/APP_PORT.md', '_tools/sam/demo.html', '_tools/sam/moves.js',
                 '_tools/sam/README.md', '_tools/sam/ART_LIMITS.md', '_tools/sam/sam-live.src.js'):
         assert '\u2014' not in read(rel), 'em dash in ' + rel
-
-
-def test_sam_is_not_on_any_page_yet():
-    """this round builds Sam live only; placing him on pages is the next round"""
-    for rel in ('index.html', 'portal/index.html', 'start/index.html'):
-        assert 'sam-live' not in read(rel), 'sam-live is on ' + rel
 
 
 # ---------------- 5. review fixes (Dec 9, 2026) ----------------
@@ -572,6 +566,8 @@ def test_shipped_moves_keep_the_16_second_rule():
     assert set(durs) == set(MOVES), durs
     assert all(d <= MAX_MOVE_MS for d in durs.values()), durs
     assert durs == MOVES, durs
+    focus = {m: int(ms) for m, ms in re.findall(r'data-timing=focus\]\.m-([a-z-]+) \*\{animation-duration:(\d+)ms\}', css)}
+    assert focus == FOCUS and all(v <= 2400 for v in focus.values()), focus
 
 
 MOUTH_FRAMES = '''(m) => { const el = document.querySelector('.sam-live'); SamLive.play(el, m);

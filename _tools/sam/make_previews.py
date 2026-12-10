@@ -1,5 +1,5 @@
-"""Animated previews of each move, for the owner, at 30 fps, for both timing sets: _tools/sam/previews/v3-default-<move>.gif
-(the shipped set, within 1.6 s) and v3-expressive-<move>.gif (up to 2.4 s, pending the owner's answer). Sam on the pose
+"""Animated previews of each move, for the owner, at 30 fps, at both timings: _tools/sam/previews/v3-short-<move>.gif
+(the default, within 1.6 s) and v3-focus-<move>.gif (data-timing="focus", up to 2.4 s). Sam on the pose
 the move was made for, then the one blink that follows a move, then a moment of the still pose. Frames come from headless Chrome running the real assets/sam-live.css
 and sam-live.js, stepped frame by frame; ffmpeg joins them. The GIF loops so it can be watched; Sam on the site never does.
 Also: hold-rows5-320.png and hold-rows5-104.png, the 5-row checklist variant beside the approved 2-row hold pose, at
@@ -18,8 +18,6 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FPS = 30
 rig = json.load(open(os.path.join(ROOT, 'img', 'sam', 'live', 'sam-rig.json')))
 css = open(os.path.join(ROOT, 'assets', 'sam-live.css')).read()
-CSS_X = subprocess.run(['node', '-e', "process.stdout.write(require('./_tools/sam/build.js').build()['assets/sam-live.css'])"],
-                       cwd=ROOT, env=dict(os.environ, SAM_TIMING='expressive'), capture_output=True, text=True, check=True).stdout
 js = open(os.path.join(ROOT, 'assets', 'sam-live.js')).read()
 OUT = os.path.join(ROOT, '_tools', 'sam', 'previews')
 os.makedirs(OUT, exist_ok=True)
@@ -42,12 +40,13 @@ with sync_playwright() as pw:
         page.set_content('<style>body{margin:10px;background:#FBF7EF;display:flex}%s</style>%s' % (css, cells))
         page.screenshot(path=os.path.join(OUT, 'hold-rows5-%d.png' % w))
     page.set_viewport_size({'width': 200, 'height': 260})
-    for label, set_css, set_moves in (('default', css, rig['moves']), ('expressive', CSS_X, rig['movesExpressive'])):
-      for move, d in set_moves.items():
+    for label, timing in (('short', ''), ('focus', ' data-timing="focus"')):
+      for move, d0 in rig['moves'].items():
+          d = dict(d0, dur=d0['focusDur']) if timing else d0
           pose = d['for'] if d['for'] in rig['poses'] else 'wave'
           svg = open(os.path.join(ROOT, 'img', 'sam', 'live', 'sam-%s.svg' % pose)).read()
           page.set_content('<style>body{margin:0;background:#FBF7EF}.sam-live{width:150px;margin:8px 25px}%s</style>'
-                           '<span class="sam-live" data-pose="%s" data-ticks="2">%s</span><script>%s</script>' % (set_css, pose, svg, js))
+                           '<span class="sam-live" data-pose="%s" data-ticks="2"%s>%s</span><script>%s</script>' % (css, pose, timing, svg, js))
           page.wait_for_timeout(100)
           tmp = tempfile.mkdtemp()
           blink = rig['blinks']['cycle'] if move not in ('blink', 'settle') else 0

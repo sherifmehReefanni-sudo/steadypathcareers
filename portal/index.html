@@ -637,6 +637,7 @@ body.deck-lock { overflow: hidden; }
 }
 </style>
 <link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p4">
+<link rel="stylesheet" href="../assets/sam-live.css?v=sp-20261209r2x">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
 /* the account menu can hang below a short header; keep the header content (and its menu) above main, which is z-index 1 */
@@ -915,6 +916,7 @@ window.SP_DEMO = function () {
 <div id="app"><div class="skel">Opening your portal…</div></div>
 <script src="../assets/site.js?v=sp-20261112r43"></script>
 <script src="../assets/backend.js"></script>
+<script src="../assets/sam-live.js?v=sp-20261209r2x"></script>
 <script>
 /* The backend address and kind come from assets/backend.js, the one place they live (see the private cutover doc). They are
    read once, here, through the same check every caller uses: anything unexpected (no file, a malformed or mismatched value, a
@@ -2188,7 +2190,9 @@ function coarse() { try { return matchMedia('(pointer: coarse)').matches; } catc
 function hintOn() { return !lsGet('sp_swipehint') && coarse(); }
 /* r52: "This week" holds the weekly report, Due next, Find Your Fit, the match check-in, the note from Steady Path, the feedback ask and
    the install card, under the matches. Closed by default; open state kept for the visit. Nothing inside: no fold. */
-var R52_SAM_EMPTY = '<img class="r52-sam" src="/img/sam/sam-wave.svg?v=sp-20261115sam" alt="" width="72" height="106" loading="lazy" decoding="async">';
+/* Sam live (r2-sam): the same still, wrapped so assets/sam-live.js can wave once per page view (short timing; still under
+   reduced motion or without the script). drawView calls SamLive.scan after each render. */
+var R52_SAM_EMPTY = '<span class="sam-live sam-c" data-pose="wave" data-move="wave" data-once="portal-empty"><img class="r52-sam" src="/img/sam/sam-wave.svg?v=sp-20261115sam" alt="" width="72" height="106" loading="lazy" decoding="async"></span>';
 function r52Week(week, rest) {
   var inner = week + rest; if (!inner) return '';
   var items = dueItems(S.data).filter(function (x) { return x.who === 'you'; }), mine = items.length;
@@ -2634,6 +2638,7 @@ function drawView() {
   if (cur && cur.getAttribute('data-rv') === S.flow.job && cur.getAttribute('data-sig') === S.rvSig) patchLive(app, html); else app.innerHTML = html;
   if (daOn) [].forEach.call(app.children, function (el) { if (!el.matches('.da-dlg, .fx-dlgbg')) el.setAttribute('inert', ''); });
   rvLoadWatch(); /* r36 */
+  if (window.SamLive) SamLive.scan(app); /* Sam live: wire any Sam this screen drew (cheap; each Sam once) */
   if (!S.deck) window.scrollTo(0, y);
   jlAfter(jls);
   var target = null;

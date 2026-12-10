@@ -9,11 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { sam2 } = require('./sam_rig_source.js');
-const { MOVES: MOVES_DEFAULT, MOVES_EXPRESSIVE, BLINKS, IDLE, EASE } = require('./moves.js');
-/* the timing set built into assets/sam-live.css: the default (within the owner's 1.6 s rule) unless
-   SAM_TIMING=expressive (the longer set, pending the owner's answer) */
-const EXPRESSIVE = process.env.SAM_TIMING === 'expressive';
-const MOVES = EXPRESSIVE ? MOVES_EXPRESSIVE : MOVES_DEFAULT;
+const { MOVES, BLINKS, IDLE, EASE } = require('./moves.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 /* the approved look (same values as test/fixtures/sam_final.js) */
@@ -54,28 +50,34 @@ function keyframes(g, track, dur) {
   const hasT = track.some(([, v]) => isT(v)) || track.every(([, v]) => v.o == null && v.d == null);
   const hasO = track.some(([, v]) => v.o != null), hasD = track.some(([, v]) => v.d != null);
   const by = new Map();
-  for (const [ms, v] of track) { const k = decl(v, g, hasT, hasO, hasD); by.set(k, (by.get(k) || []).concat(num((100 * ms) / dur, 2) + '%')); }
+  for (const [ms, v] of track) { const k = decl(v, g, hasT, hasO, hasD); by.set(k, (by.get(k) || []).concat(num((100 * ms) / dur, 1) + '%')); }
   return [...by].map(([k, ts]) => `${ts.join(',').replace(/^0%/, 'from').replace(/(^|,)100%/, '$1to')}{${k}}`).join('');
 }
 /* moves -> rules and @keyframes; identical keyframes are written once */
 function moveCss(moves, prefix, kfName) {
+  /* one rule per move sets the length and easing for everything inside; each track only names its keyframes. Ticks draw
+     at an even speed and mouths cut (step-end: each holds until the next key, so one mouth shows at a time). Every track
+     starts and ends on the still values, so no fill mode is needed. */
   let rules = '', kfs = '';
   const seen = new Map();
   for (const [m, def] of Object.entries(moves)) {
-    rules += `.${prefix}${m}{animation:sam-k ${def.dur}ms linear}`;
+    rules += `.${prefix}${m}{animation:sam-k ${def.dur}ms linear}.${prefix}${m} *{animation-duration:${def.dur}ms;animation-timing-function:var(--sam-e)}`;
     for (const [g, track] of Object.entries(def.tracks)) {
       const body = keyframes(g, track, def.dur);
       let name = seen.get(body);
       if (!name) { name = kfName(seen.size); seen.set(body, name); kfs += `@keyframes ${name}{${body}}`; }
-      /* ticks draw at an even speed; mouths cut (step-end: each holds until the next key, so one mouth shows at a time) */
-      rules += `.${prefix}${m} .s-${g}{animation:${name} ${def.dur}ms ${/^tick/.test(g) ? 'linear' : MOUTHS.includes(g) ? 'step-end' : 'var(--sam-e)'} both}`;
+      rules += `.${prefix}${m} .s-${g}{animation-name:${name}}`;
     }
   }
+  rules += '.sam-live .s-tick{animation-timing-function:linear}' + MOUTHS.map((g) => `.sam-live .s-${g}`).join(',') + '{animation-timing-function:step-end}';
   return { rules, kfs };
 }
 function css(moves = MOVES) {
   const { rules, kfs } = moveCss(moves, 'm-', (i) => 'sk' + i.toString(36));
   const moveList = Object.keys(moves).join(' ');
+  /* focus timing (data-timing="focus"): the same keyframes, played at the move's full length */
+  const focus = Object.entries(moves).filter(([, d]) => d.focusDur && d.focusDur !== d.dur)
+    .map(([m, d]) => `.sam-live[data-timing=focus].m-${m},.sam-live[data-timing=focus].m-${m} *{animation-duration:${d.focusDur}ms}`).join('');
   const blinks = `.m-blinks{animation:sam-k calc(${BLINKS.cycle}ms * var(--sam-b,${BLINKS.default})) linear}.m-blinks .s-lids{animation:sam-bl ${BLINKS.cycle}ms linear var(--sam-b,${BLINKS.default})}` +
     `@keyframes sam-bl{${keyframes('lids', BLINKS.track, BLINKS.cycle)}}`;
   /* idle (optional, data-idle="on"): a breath on a 5 s cycle, 6 times, and blinks at irregular gaps, all inside 30 s */
@@ -86,16 +88,16 @@ function css(moves = MOVES) {
     `.m-idle .s-armL,.m-idle .s-armR{animation:sam-sh ${IDLE.breath.cycle}ms ease-in-out ${IDLE.breath.count}}.m-idle .s-lids{animation:sam-ib ${IDLE.dur}ms linear}` +
     `@keyframes sam-br{${keyframes('upper', IDLE.breath.upper, IDLE.breath.cycle)}}@keyframes sam-sh{${keyframes('arm', IDLE.breath.arms, IDLE.breath.cycle)}}` +
     `@keyframes sam-ib{${keyframes('lids', iB, IDLE.dur).replace(/(\d+\.\d)%/g, (x) => x)}}`;
-  return '/* Sam live: built by _tools/sam/build.js from _tools/sam/moves.js; do not edit by hand. Still by default; a move runs only\n' +
-    '   while sam-live.js sets its m- class, and only when the visitor allows motion. */\n' +
+  /* the shipped file keeps a one-line header (comments cost bytes on every page); the explanation is in README.md */
+  return '/* Sam live: built by _tools/sam/build.js, see _tools/sam/README.md */\n' +
     /* :where keeps these below any page rule. The span keeps Sam's 320 x 470 shape while empty, so the box is held
        before the SVG arrives. An SVG that took over a sized still (sam-own) keeps the still's own sizing. */
     ':where(.sam-live){display:inline-block;line-height:0;aspect-ratio:320/470;--sam-e:' + EASE + ';--sam-moves:' + moveList + '}' +
-    ':where(.sam-live svg:not(.sam-own)){display:block;width:100%;height:auto}:where(.sam-live svg){overflow:visible}.sam-live g{transform-box:view-box}\n' +
+    '.sam-live.sam-c{display:contents}:where(.sam-live svg:not(.sam-own)){display:block;width:100%;height:auto}:where(.sam-live svg){overflow:visible}\n' +
     [0, 1, 2, 3, 4].map((n) => `.sam-live[data-ticks="${n}"] .s-tick:nth-child(n+${n + 1})`).join(',') + '{visibility:hidden}\n' +
     '.sam-hold,.sam-hold *{animation-play-state:paused!important}\n' +
     '@media (prefers-reduced-motion:no-preference){' + (rules + blinks.split('@keyframes')[0] + idle.split('@keyframes')[0]).replace(/\.m-/g, '.sam-live.m-') +
-    kfs + '@keyframes' + blinks.split('@keyframes')[1] + '@keyframes' + idle.split('@keyframes').slice(1).join('@keyframes') + '@keyframes sam-k{from,to{opacity:1}}}\n';
+    focus + kfs + '@keyframes' + blinks.split('@keyframes')[1] + '@keyframes' + idle.split('@keyframes').slice(1).join('@keyframes') + '@keyframes sam-k{from,to{opacity:1}}}\n';
 }
 
 /* ---- rig JSON for the app ---- */
@@ -129,32 +131,30 @@ function rigJson(svgs) {
     for (const [g, [x, y]] of Object.entries(piv)) fig[g] = IN_HEAD.includes(g) ? [+(160 + (x - 160) * 1.3).toFixed(2), +(166 + (y - 166) * 1.3).toFixed(2)] : [x, y];
     poses[p] = { file: `img/sam/live/sam-${p}.svg`, pivots: piv, pivotsFigure: fig };
   }
-  return { about: 'Sam rig, built by _tools/sam/build.js. moves: the default set, each within 1.6 s (the owner\'s rule); movesExpressive: the same moves up to 2.4 s, pending the owner\'s answer, not shipped. Mouth tracks (m0, mSmile, mBig, mO, mSide) are hard cuts: hold each value until the next key. viewBox 0 0 320 470 for every pose. pivots: art units in each group\'s own space (what the SVG uses); head parts (inHead) are inside the head\'s scale(1.3) about 160 166. pivotsFigure: the same points in the figure\'s units (use these to place layers). r is degrees clockwise on screen; x, y are art units of the group\'s own space; t is 0..1 of dur.',
-    viewBox: [0, 0, 320, 470], inHead: IN_HEAD, groups: GROUPS.map(([k, c, what]) => ({ key: k, cls: c, what })), poses, ease: EASE, moves: MOVES_DEFAULT, movesExpressive: MOVES_EXPRESSIVE, blinks: BLINKS, idle: IDLE,
+  return { about: 'Sam rig, built by _tools/sam/build.js. moves: each move at short timing (dur, at most 1.6 s, the default everywhere); focusDur is its length at focus timing (up to 2.4 s), used only where the page marks a Sam data-timing="focus": scale every key time by focusDur / dur. Mouth tracks (m0, mSmile, mBig, mO, mSide) are hard cuts: hold each value until the next key. viewBox 0 0 320 470 for every pose. pivots: art units in each group\'s own space (what the SVG uses); head parts (inHead) are inside the head\'s scale(1.3) about 160 166. pivotsFigure: the same points in the figure\'s units (use these to place layers). r is degrees clockwise on screen; x, y are art units of the group\'s own space; t is 0..1 of dur.',
+    viewBox: [0, 0, 320, 470], inHead: IN_HEAD, groups: GROUPS.map(([k, c, what]) => ({ key: k, cls: c, what })), poses, ease: EASE, moves: MOVES, blinks: BLINKS, idle: IDLE,
     atRest: { opacity0: HIDDEN, scaleY0: ['lids', 'squint'] } };
 }
 
 /* ---- demo page ---- */
 function demo(svgs) {
-  const moves = Object.keys(MOVES_DEFAULT);
+  const moves = Object.keys(MOVES);
   /* the first build's moves (demo_v1_moves.js, frozen) for wave, cheer and point, on the same rig */
   const V1 = require('./demo_v1_moves.js').MOVES, v1 = {};
   for (const m of ['wave', 'cheer', 'point']) v1[m] = { dur: V1[m].dur, tracks: Object.fromEntries(Object.entries(V1[m].tracks).map(([g, tr]) => [g, tr.map(([t, v]) => [t * V1[m].dur, v])])) };
   const old = moveCss(v1, 'v1-', (i) => 'sv1' + i.toString(36));
-  /* the expressive set, scoped to .sam-x so both sets can play on one page */
-  const xp = moveCss(MOVES_EXPRESSIVE, 'm-', (i) => 'sx' + i.toString(36));
-  const poseFor = (m) => (svgs[MOVES_DEFAULT[m].for] ? MOVES_DEFAULT[m].for : 'wave');
+  const poseFor = (m) => (svgs[MOVES[m].for] ? MOVES[m].for : 'wave');
   const fig = (pose, cls, cap, extra = '') => `<figure class="${cls}"><span class="sam-live${cls === 'first' ? ' v1' : ''}" data-pose="${pose}"${pose === 'hold' ? ' data-ticks="2"' : ''}${extra}>${svgs[pose].svg}</span><figcaption>${cap}</figcaption></figure>`;
   const pairs = moves.map((m) => {
-    const pose = poseFor(m), d = MOVES_DEFAULT[m].dur / 1000, x = MOVES_EXPRESSIVE[m].dur / 1000;
+    const pose = poseFor(m), d = MOVES[m].dur / 1000, x = MOVES[m].focusDur / 1000;
     return `<section class="card pair"><h2>${m}</h2><div class="two">` + (v1[m] ? fig(pose, 'first', 'first build') : '') +
-      fig(pose, 'def', `default, ${d.toFixed(1)} s`) + `<div class="sam-x">${fig(pose, 'exp', `expressive, ${x.toFixed(1)} s`)}</div></div>` +
+      fig(pose, 'def', `short, ${d.toFixed(1)} s`) + fig(pose, 'exp', `focus, ${x.toFixed(1)} s`, ' data-timing="focus"') + `</div>` +
       `<button class="own" data-pair="${m}">Play ${v1[m] ? 'all three' : 'both'}</button></section>`;
   }).join('\n');
   const cards = Object.entries(svgs).map(([p, { svg }]) => {
     const base = p.split('-')[0], rows = VARIANTS[p] ? VARIANTS[p].rows : base === 'hold' ? 2 : 0;
     return `<section class="card"><h2>${p === 'hold-5' ? 'hold, 5-row checklist (pending owner approval)' : p}</h2><span class="sam-live" data-pose="${base}"${rows ? ` data-ticks="${rows}"` : ''}${VARIANTS[p] ? ` data-rows="${rows}"` : ''}>${svg}</span>` +
-      `<div class="btns">${moves.map((m) => `<button data-m="${m}"${MOVES_DEFAULT[m].for === base ? ' class="own"' : ''}>${m} <small>${(MOVES_DEFAULT[m].dur / 1000).toFixed(1)} s</small></button>`).join('')}</div>` +
+      `<div class="btns">${moves.map((m) => `<button data-m="${m}"${MOVES[m].for === base ? ' class="own"' : ''}>${m} <small>${(MOVES[m].dur / 1000).toFixed(1)} s</small></button>`).join('')}</div>` +
       (rows ? `<label>Ticks shown <select class="ticks">${Array.from({ length: rows + 1 }, (_, k) => `<option${k === rows ? ' selected' : ''}>${k}</option>`).join('')}</select></label>` : '') + `</section>`;
   }).join('\n');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -167,14 +167,14 @@ p{margin:0 0 12px;color:#55647C;max-width:78ch}.bar{display:flex;gap:18px;align-
 figcaption{font-size:12px;color:#55647C}.exp figcaption{color:#8A5A00}.first figcaption{color:#999}.btns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}small{opacity:.7}
 button{font:inherit;font-size:13px;padding:5px 9px;border-radius:8px;border:1px solid #C9BFA8;background:#FBF7EF;cursor:pointer;margin-top:6px}button.own{background:#2E4C78;color:#fff;border-color:#2E4C78}
 label{font-size:13px;display:block;margin-top:8px}.bar label{display:inline;margin:0}.state{font-size:13px;color:#55647C}
-@media (prefers-reduced-motion:no-preference){${old.rules.replace(/\.v1-/g, '.sam-live.v1-')}${old.kfs}${xp.rules.replace(/\.m-/g, '.sam-x .sam-live.m-')}${xp.kfs}}</style></head><body>
+@media (prefers-reduced-motion:no-preference){${old.rules.replace(/\.v1-/g, '.sam-live.v1-')}${old.kfs}}</style></head><body>
 <h1>Sam live: every pose and move</h1>
-<p>The rule today: a move lasts at most 1.6 seconds and ends in the approved still pose, then one blink, then Sam is still. That is the <b>default</b> set, which the site uses. The <b>expressive</b> set is the same acting given more time (up to 2.4 seconds). It is shown here so you can choose; it is not used anywhere unless you say yes.</p>
+<p>Each move ends in the approved still pose, then one blink, then Sam is still. <b>Short</b> timing (at most 1.6 seconds) is the default, for any Sam beside text someone is reading. <b>Focus</b> timing (up to 2.4 seconds, <code>data-timing="focus"</code>) is the same acting with more time, only where Sam is the focus of the moment: a welcome, a finished step, a cheer.</p>
 <div class="bar"><label><input type="checkbox" id="calm"> Preview reduced motion (Sam stays still, as for visitors who turn motion off)</label>
 <label><input type="checkbox" id="idle"> Idle on (optional, off on the site: a faint breath and a few blinks for at most 30 seconds on screen, then still)</label><span class="state" id="sys"></span></div>
-<h3>Choose the timing: default (1.6 s rule) or expressive (up to 2.4 s)</h3>
+<h3>Short and focus timing, side by side</h3>
 <div class="grid pairs">${pairs}</div>
-<h3>Every pose, every move (default set)</h3>
+<h3>Every pose, every move (short timing)</h3>
 <div class="grid">
 ${cards}
 </div>
@@ -222,7 +222,7 @@ function build() {
   return out;
 }
 
-module.exports = { build, css, POSES, VARIANTS, FINAL, live, MOVES_DEFAULT, MOVES_EXPRESSIVE };
+module.exports = { build, css, POSES, VARIANTS, FINAL, live };
 if (require.main === module) {
   const out = build();
   for (const [rel, text] of Object.entries(out)) { fs.mkdirSync(path.dirname(path.join(ROOT, rel)), { recursive: true }); fs.writeFileSync(path.join(ROOT, rel), text); }

@@ -86,18 +86,19 @@ function rigArm(p, o, SK, SKD, left, rig, at, f, ang) {
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m1 = mid(s0, e), m2 = mid(e, end), m = mid(m1, m2);
   const dU = `M${s0[0]} ${s0[1]} Q${pt(m1)} ${pt(m)}`, dF = `M${pt(m)} Q${pt(m2)} ${pt(end)}`;
   const st = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}"/>`;
-  let up = '', fo = '';
+  let up = '', fo = '', back = '';
   if (o.cuffs) {
     up += `<circle cx="${s0[0]}" cy="${s0[1]}" r="15" fill="${o.jacketD}"/><circle cx="${s0[0]}" cy="${s0[1]}" r="13" fill="${o.jacket}"/>`;
-    fo += `<path d="M${f(at(10))} L${f(at(30))}" stroke="${SK}" stroke-width="14" stroke-linecap="round"/>`;
-    fo += `<path d="M${f(at(35))} L${f(at(28))}" stroke="${C.shirt}" stroke-width="22" stroke-linecap="butt"/><path d="M${f(at(28.6))} L${f(at(28))}" stroke="#E2D6BD" stroke-width="22" stroke-linecap="butt"/>`;
+    /* wrist and shirt cuff: in the forearm's back layer, under its outline, in the approved order */
+    back += `<path d="M${f(at(10))} L${f(at(30))}" stroke="${SK}" stroke-width="14" stroke-linecap="round"/>`;
+    back += `<path d="M${f(at(35))} L${f(at(28))}" stroke="${C.shirt}" stroke-width="22" stroke-linecap="butt"/><path d="M${f(at(28.6))} L${f(at(28))}" stroke="#E2D6BD" stroke-width="22" stroke-linecap="butt"/>`;
   }
   /* the forearm's dark outline sits in a back layer (s-fore? s-fd: same class, so it moves with the forearm) drawn
      before the upper arm's fill, so at rest the order is the approved one (both outlines, then both fills) and in a bend
      the upper sleeve's fill covers the forearm's outline: no crease inside the elbow at any angle. The discs fill the
      outer side of the joint. */
   up += st(dU, o.jacketD, 30) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="15" fill="${o.jacketD}"/>` +
-    RG(`s-fore${S} s-fd`, pt(m), st(dF, o.jacketD, 30)) + st(dU, o.jacket, 26);
+    RG(`s-fore${S} s-fd`, pt(m), back + st(dF, o.jacketD, 30)) + st(dU, o.jacket, 26);
   fo += st(dF, o.jacket, 26) + `<circle cx="${n2(m[0])}" cy="${n2(m[1])}" r="13" fill="${o.jacket}"/>`;
   if (o.cuffs) fo += `<path d="M${f(at(34))} L${f(at(35.2))}" stroke="${o.jacketD}" stroke-width="30" stroke-linecap="butt"/>`;
   fo += RG(`s-hand${S}`, pt(at(20)), `<circle cx="${h[0]}" cy="${h[1]}" r="13.5" fill="${SK}"/><circle cx="${h[0] - 3}" cy="${h[1] - 3}" r="4.5" fill="${SKD}" opacity=".35"/>`);

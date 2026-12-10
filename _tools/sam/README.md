@@ -13,18 +13,41 @@ only, never a second source: do not edit them and do not draw from them.
 | `moves.js` | Every move: length, groups, keyframes, expression tracks, the optional idle. The one place timings live. |
 | `sam-live.src.js` | The page script, with its comments. The build writes it to `assets/sam-live.js` without comments. |
 | `build.js` | `node _tools/sam/build.js` writes `img/sam/live/*`, `assets/sam-live.css`, `assets/sam-live.js` and `demo.html`. |
-| `demo_v1_moves.js` | The first build's moves, frozen, only for the before/after in `demo.html`. Delete both together. |
+| `demo_v1_moves.js` | The first build's moves, frozen, only for the first-build column in `demo.html`. Delete both together. |
 | `test/test_same_look.js` | `node _tools/sam/test/test_same_look.js`: rig off equals the approved generator; the shipped stills are the approved output; the built files are current. The site checks run it too (`_tools/site-tests/test_sam_live.py`), with the pixel comparisons at 1x, 2x and 3x. |
-| `make_previews.py` | `previews/v2-<move>.gif` (30 fps) and the 5-row checklist images, in `previews/`. |
+| `make_previews.py` | `previews/v3-short-<move>.gif` and `v3-focus-<move>.gif` (30 fps), and the 5-row checklist images. |
 | `ART_LIMITS.md` | What this code-drawn rig can and cannot do, and a brief for a character animator. |
 | `demo.html` | Every pose and move on one page. Open it from disk; the site does not serve `/_tools`. |
 | `APP_PORT.md` | How the app reads the same rig. |
 
+## Timing: short and focus (owner decision, Dec 9, 2026)
+
+- **Short** (the default): every move within 1.6 s. Use it for any Sam beside text someone is reading.
+- **Focus** (`data-timing="focus"`): the same move at its full length, up to 2.4 s. Only where Sam is the focus of the
+  moment: a welcome, a finished step, a cheer.
+- **Rule: a focus Sam is never placed inside or beside a paragraph of body text.** `_tools/site-tests/test_sam_placements.py`
+  fails if a focus Sam's step, card or section holds a text block longer than 120 characters, and if any script builds
+  a focus Sam.
+- Both timings ship in one CSS file. Each move is written once at its full length; short timing plays the same
+  keyframes faster.
+
+## On the site now
+
+All of these replace a still Sam that was already there, wrapped in `<span class="sam-live sam-c" ...>` so the page's
+sizing of the image applies unchanged:
+
+| Where | Pose | Move | Timing |
+| --- | --- | --- | --- |
+| Home, "Your first week", four steps (`index.html`) | think, check, point, hold | tick | short |
+| Home, closing "Ready when you are." (`index.html`) | cheer | wave | focus |
+| Portal, empty Documents and empty Jobs (`portal/index.html`, `R52_SAM_EMPTY`) | wave | wave | short |
+
+Each plays once per page view (`data-once`), is decorative, and is the exact old still image without JavaScript or
+under reduced motion. No Sam on Privacy, Terms, pricing or any sample or review page. The intake has no still Sam, so
+none was added there.
+
 ## Owner choices
 
-- **Move length.** The site ships the default set, every move within 1.6 s (the owner's rule). An expressive set (the
-  same acting at up to 2.4 s) is built only with `SAM_TIMING=expressive node _tools/sam/build.js` and is pending the
-  owner's answer. `demo.html` shows both side by side.
 - **Idle** (`data-idle="on"`) is **off by default** and is the owner's choice to turn on for a given place. When on, it
   starts when Sam appears, with no event, which departs from the rule that he is still while the person reads; it runs
   at most 30 s of on-screen time per appearance or move (paused, never restarted, while off screen), then he is still.

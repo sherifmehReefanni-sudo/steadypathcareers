@@ -63,12 +63,13 @@ it) and `tracks`: group key to keyframes `[ms, { r, x, y, sx, sy, d, o }]`, from
 value. Easing between keyframes: `ease` (`cubic-bezier(.45,0,.25,1)`; ticks are linear; mouth tracks are hard cuts:
 hold each value until the next key, so exactly one mouth shows at any moment).
 
-Two timing sets from one source (`moves.js`). `moves` is the **default** set the site ships: every move within 1.6 s,
-the owner's rule (DECISIONS item 4). `movesExpressive` is the same acting at its written lengths, up to 2.4 s, built only
-with `SAM_TIMING=expressive` and **pending the owner's answer**; do not ship it in the app until he says yes. The default
-set is the expressive one with its key times scaled to fit.
+Timing, one source: each move in `moves` is stored once, at **short** timing (`dur`, at most 1.6 s, the default
+everywhere), with `focusDur`, its full length (up to 2.4 s). The app picks per placement, as the site does with
+`data-timing="focus"`: short beside any text someone reads; focus only where Sam is the focus of the moment (a welcome,
+a finished step, a cheer). For focus, multiply every key time by `focusDur / dur`; the keyframes are otherwise the same.
+There is no second list of moves to pick up by mistake.
 
-| Move | ms (default / expressive) | Made for | Body | Face |
+| Move | ms (short / focus) | Made for | Body | Face |
 | --- | --- | --- | --- | --- |
 | wave | 1600 / 2000 | wave | knees give, arm draws in then rises with the shoulder, forearm rocks outward with the hand trailing, lean in, head tilts away | eyes lead toward the hand, brows lift, smile grows, a blink at the top |
 | blink | 400 / 400 | any | none | one blink |
@@ -155,9 +156,11 @@ then `SamLive.scan(screenElement)` once after building the screen (cheap and saf
   false for an unknown move. `SamLive.stop(el)` returns him to the still pose.
 - `data-blinks` (0 to 3, default 1). `data-idle="on"`: the optional idle (see above). `data-ticks` is clamped to 0..the rows of that clipboard (2, or 5 with
   `data-rows="5"`).
+- Place Sam only where a still Sam already stands: wrap the img in `<span class="sam-live sam-c" data-pose data-move
+  data-once>` (see `sam-live.src.js`). `data-timing="focus"` only where Sam is the focus of the moment.
 - Cost, gzip, per live SVG (inline or one fetch): rest 2,358 B, cheer 2,551, wave 2,582, point 2,574, think 2,596,
   check 2,679, hold 2,740, hold-5 2,789 (hold-5 is pending owner approval: not on any page). Five different poses
-  inline on one page: 4,226 B together; fetched: 13,043 B. Shared CSS and script: 6,130 B (default set; the expressive set would be 6,173 B). Before the
+  inline on one page: 4,226 B together; fetched: 13,043 B. Shared CSS and script, both timings: 6,131 B (limit 6,144 B). Before the
   review round one Sam cost 4.6 KB (the still and the live file both downloaded).
 - When the site uses these files, add them to `sw.js` with a new version and bump `?v=`.
 - The owner's preview of every pose and move: open `_tools/sam/demo.html` in a browser (it is not served by the site).

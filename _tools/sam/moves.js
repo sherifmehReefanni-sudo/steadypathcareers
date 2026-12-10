@@ -5,11 +5,12 @@
    direction; he is still while the person reads, types or decides. Each move lasts at most 1.6 s, then at most 3 blinks
    (one by default), then he is still. Never an endless loop.
 
-   TWO TIMING SETS, ONE SOURCE, while the owner decides whether he wants longer moves:
-   - DEFAULT (what the site ships): MOVES, every move within 1.6 s, as the rule says. Moves written longer than 1.6 s are
-     retimed to fit by scaling all their key times (the poses, order and expression stay the same).
-   - EXPRESSIVE (pending the owner's answer, not shipped): MOVES_EXPRESSIVE, the same moves at their written lengths, up
-     to 2.4 s. Built only with  SAM_TIMING=expressive node _tools/sam/build.js ; demo.html shows both side by side.
+   TWO TIMINGS PER MOVE (owner decision, Dec 9, 2026, after seeing both): each move is written once, at its full length
+   (focusDur, up to 2.4 s). Each Sam on a page picks one:
+   - short, the default: every move within 1.6 s, for any Sam beside text someone is reading. A move written longer is
+     played faster: every key time is scaled by the same factor, so the keyframes are the same and only the length differs.
+   - focus (data-timing="focus"): the full length, only where Sam is the focus of the moment (a welcome, a finished step,
+     a cheer), never inside or beside a paragraph of body text.
    The optional idle (data-idle="on") is off by default and stops itself.
 
    Acting (the owner asked for more life): the whole body takes part. Each gesture has an anticipation (a small opposite
@@ -26,8 +27,8 @@
    field is the still value (opacity: 1, or 0 for the extra mouths). Sides are the viewer's. */
 const NECK = [160, 190];
 const SHOULDER_R = [192, 190];
-const MAX_MOVE_MS = 1600; /* the owner's rule; the expressive set (pending his answer) may run to EXPRESSIVE_MAX_MS */
-const EXPRESSIVE_MAX_MS = 2400;
+const MAX_MOVE_MS = 1600; /* short timing: the owner's rule */
+const FOCUS_MAX_MS = 2400; /* focus timing (data-timing="focus") */
 
 /* turn a group about another point than its own pivot: the same turn about its pivot plus an offset */
 function about(pivot, centre, r, extra = {}) {
@@ -79,7 +80,7 @@ function TICKS(n) {
   return t;
 }
 
-const MOVES_EXPRESSIVE = {
+const WRITTEN = {
   /* a friendly wave: dips, the arm rises with the shoulder, the forearm rocks with the hand trailing, he leans in,
      brows lift, the smile grows, a blink at the top of the wave */
   wave: move(2000, 'wave', Object.assign({
@@ -222,16 +223,14 @@ const MOVES_EXPRESSIVE = {
   }, knees([[0, {}], [500, { y: 1.5 }], [1000, {}], [1600, {}]]), mouth([[380, 'mSmile'], [1300, 'm0']], 1600))),
 };
 
-/* DEFAULT set: every move within MAX_MOVE_MS. A longer move keeps its keyframes in the same order and proportion, its
-   times scaled to fit (blinks and mouth cuts scale with it, so they stay on the same beats). */
+/* MOVES: each move at short timing (within MAX_MOVE_MS), with focusDur, its full written length for focus timing.
+   Key times are scaled exactly (not rounded), so both timings share the same keyframes in proportion. */
 function fit(def, max) {
-  if (def.dur <= max) return def;
-  const k = max / def.dur, sc = (ms) => Math.round(ms * k);
-  const tracks = {};
-  for (const [g, tr] of Object.entries(def.tracks)) tracks[g] = tr.map(([ms, v]) => [sc(ms), v]);
-  return { dur: max, for: def.for, tracks };
+  const k = Math.min(1, max / def.dur), tracks = {};
+  for (const [g, tr] of Object.entries(def.tracks)) tracks[g] = tr.map(([ms, v]) => [+(ms * k).toFixed(3), v]);
+  return { dur: Math.min(def.dur, max), focusDur: def.dur, for: def.for, tracks };
 }
-const MOVES = Object.fromEntries(Object.entries(MOVES_EXPRESSIVE).map(([m, d]) => [m, fit(d, MAX_MOVE_MS)]));
+const MOVES = Object.fromEntries(Object.entries(WRITTEN).map(([m, d]) => [m, fit(d, MAX_MOVE_MS)]));
 
 /* the blink after a move: one by default, at most 3, one per cycle near its end */
 const BLINKS = { cycle: 1800, max: 3, default: 1, track: [[0, { sy: 0 }], [1476, { sy: 0 }], [1548, { sy: 1 }], [1656, { sy: 0 }], [1800, { sy: 0 }]] };
@@ -248,4 +247,4 @@ const IDLE = {
 
 const EASE = 'cubic-bezier(.45,0,.25,1)';
 
-module.exports = { MOVES, MOVES_EXPRESSIVE, BLINKS, IDLE, EASE, MAX_MOVE_MS, EXPRESSIVE_MAX_MS };
+module.exports = { MOVES, BLINKS, IDLE, EASE, MAX_MOVE_MS, FOCUS_MAX_MS };

@@ -64,16 +64,20 @@ for (const [rel, text] of Object.entries(out)) {
   check(fs.existsSync(f) && fs.readFileSync(f, 'utf8') === text, `${rel} is not what build.js writes (run node _tools/sam/build.js)`);
 }
 
-// 5. the timing sets: the default (shipped) set keeps the owner's 1.6 s rule; the expressive set (behind
-//    SAM_TIMING=expressive, pending his answer) stays within 2.4 s; both have the same moves
+// 5. timing: short (the default, at most 1.6 s, the owner's rule) and focus (data-timing="focus", up to 2.4 s), one
+//    source: each move's keyframes are the same at both timings (only the length differs)
 const M = require('../moves.js');
-check(M.MAX_MOVE_MS === 1600, 'MAX_MOVE_MS is not the owner\'s 1.6 s');
-check(Object.values(M.MOVES).every((d) => d.dur <= 1600), 'a default move is longer than 1.6 s');
-check(Object.values(M.MOVES_EXPRESSIVE).every((d) => d.dur <= M.EXPRESSIVE_MAX_MS) && M.EXPRESSIVE_MAX_MS === 2400, 'an expressive move is longer than 2.4 s');
-check(Object.keys(M.MOVES).join() === Object.keys(M.MOVES_EXPRESSIVE).join(), 'the two timing sets have different moves');
-const B = require('../build.js');
-const clocks = (css) => [...css.matchAll(/\.m-([a-z-]+)\{animation:sam-k (\d+)ms/g)].filter((x) => x[1] !== 'idle').map((x) => +x[2]);
-check(Math.max(...clocks(B.css(M.MOVES))) <= 1600, 'default CSS has a move over 1.6 s');
-check(Math.max(...clocks(B.css(M.MOVES_EXPRESSIVE))) <= 2400, 'expressive CSS has a move over 2.4 s');
+check(M.MAX_MOVE_MS === 1600 && M.FOCUS_MAX_MS === 2400, 'the timing limits are not 1.6 s and 2.4 s');
+check(Object.values(M.MOVES).every((d) => d.dur <= 1600 && d.focusDur <= 2400 && d.focusDur >= d.dur), 'a move is too long at short or focus timing');
+const B = require('../build.js'), cssNow = out['assets/sam-live.css'];
+const clocks = [...cssNow.matchAll(/\.m-([a-z-]+)\{animation:sam-k (\d+)ms/g)].filter((x) => x[1] !== 'idle');
+check(clocks.length === Object.keys(M.MOVES).length && clocks.every((x) => +x[2] <= 1600), 'shipped CSS: a short move over 1.6 s');
+const foc = [...cssNow.matchAll(/data-timing=focus\]\.m-([a-z-]+) \*\{animation-duration:(\d+)ms\}/g)];
+check(foc.length && foc.every((x) => +x[2] <= 2400 && +x[2] === M.MOVES[x[1]].focusDur), 'shipped CSS: a focus move over 2.4 s or not its focusDur');
+// no two keyframes of one animation land on the same offset (the offsets are rounded to 0.1%)
+for (const k of cssNow.matchAll(/@keyframes ([\w-]+)\{(.*?\})\}/g)) {
+  const offs = [...k[2].matchAll(/(?:^|\})([^{}]+)\{/g)].flatMap((x) => x[1].split(','));
+  check(new Set(offs).size === offs.length, `@keyframes ${k[1]}: two keyframes at one offset`);
+}
 console.log(bad ? `FAIL: ${bad} of ${n} checks failed` : `PASS: all ${n} checks (rig off identical to the approved generator in ${combos} drawings; built files current)`);
 process.exit(bad ? 1 : 0);
