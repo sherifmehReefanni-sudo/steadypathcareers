@@ -9,6 +9,8 @@ Branch `r6-paused-portal`, built on `r3-short-intake` (ba08f12). Spec: PAUSED_PO
   links (`?ask=`, `?review=`) while paused and moves focus to the screen's heading. Documents hides "Ask for changes" while paused
   (the backend refuses it). The paid banner text is one constant shared by Plan & billing and the paused screen.
 - `assets/portal-app.js`: More hides the "Your tools" group while paused.
+- A job action refused with `plan needed` shows "Not saved. Your job list is paused." and fetches `me` once (no timer, no
+  loop: once per paused spell), so the paused screen appears with focus on its heading.
 - `assets/answer.js`: the answer page explains the backend's `plan needed` refusal.
 - `_tools/pricing.json`: 8 new phrases (`portal_paused_*`), recorded with `python3 _tools/pricing.py`.
 - Without `pause` in `me` nothing on screen changes.
@@ -21,8 +23,9 @@ Branch `r6-paused-portal`, built on `r3-short-intake` (ba08f12). Spec: PAUSED_PO
 - Then exactly one of:
   - a "Pick a plan" button to the existing Plan & billing screen, only when that screen would offer a purchase today (a billing
     object with region NJ) and the visit is not from the app;
-  - from the app (`from=app`, 24 hours): "We emailed you how to continue. Questions? Email hello@steadypathcareers.com." No
-    price, no plan button, no purchase link;
+  - from the app (`from=app`, 24 hours): no price, no plan button, no purchase link. "We emailed you how to continue." shows
+    only when the backend sends `pause.emailed` true (set it once the free-days-ended email really went out); without it the
+    card has no line here and the help email line below is the only contact;
   - no billing object, or a region that cannot buy: "Plans cannot be picked in your portal yet."
 - "Your documents are still here to download." with an Open Documents button.
 - Need help (email), Delete my account, Sign out, Privacy policy and Terms.
@@ -32,11 +35,12 @@ Branch `r6-paused-portal`, built on `r3-short-intake` (ba08f12). Spec: PAUSED_PO
 ## Release order
 
 1. Backend r6, switches missing (inert). Old site and app see no change.
-2. This site. Inert until a `me` carries `pause`. Bump at publish: `sw.js` `V` (the `?v=` stamps for `assets/portal-app.js`
-   and `assets/answer.js` are already new: `sp-20261209r6`). No new asset joins the `sw.js` cache list.
+2. This site. Inert until a `me` carries `pause`. At publish set `sw.js` `V` to a new stamp (live is `sp-20261210r3short4`;
+   use for example `sp-20261210r6`). The `?v=` stamps for `assets/portal-app.js` and `assets/answer.js` are already new
+   (`sp-20261209r6`). No new asset joins the `sw.js` cache list.
 3. App build (store review takes time).
 4. Only then, and only after live Stripe, BILLING on, the TRIAL_ENDED_EMAIL ready and the Terms line, the owner switches
-   `PAUSE_AFTER_TRIAL` on. The from-app line says "We emailed you how to continue", so `TRIAL_ENDED_EMAIL` must be on with it.
+   `PAUSE_AFTER_TRIAL` on. The backend sends `pause.emailed` only once the free-days-ended email exists and went out.
 
 ## Mixed states
 

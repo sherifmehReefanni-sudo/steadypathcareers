@@ -2158,8 +2158,8 @@ document.addEventListener('click', function (e) {
    After a Yes that needs answers one sheet asks only for what is missing; Home keeps asking with a card until nothing is
    missing; Search settings has every answer to edit at any time. No timers: the portal's one refresh (refreshData in
    portal/index.html) brings fresh ready and docAnswers when a screen opens or the tab comes back. */
-/* The option lists are copied from the intake form (assets/intake2.js, O.start and O.education) and must stay identical to
-   it: the backend accepts only these values. A site check compares the two. */
+/* The backend accepts only these values. DA_EDU is copied from the intake form's O.education (assets/intake2.js) and a site
+   check compares the two; DA_START is pinned by its own site check (the intake no longer asks for a start date). */
 var DA_START = ['Immediately', 'Within 2 weeks', 'Within a month', '1 to 3 months'];
 var DA_EDU = ['High school or GED', 'Some college', "Associate's degree", "Bachelor's degree", "Master's or higher", 'Doctorate', 'Trade or certificate program', 'Prefer not to show'];
 var DA_FIELDS = [
