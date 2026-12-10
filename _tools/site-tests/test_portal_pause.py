@@ -313,3 +313,25 @@ def test_paused_me_arriving_under_a_deck_or_review_closes_it(open_page, screen):
     assert page.evaluate('S.deck === null && S.flow === null') and not page.evaluate("document.body.classList.contains('deck-lock')")
     assert page.locator('.ptitle h1').inner_text() == TITLE and page.locator('.deck, .rv').count() == 0
     no_post(page)
+
+
+# ---- paused, unpaused by a screen refresh, paused again: the second "plan needed" gets its own refresh ----
+def test_plan_needed_again_after_an_unpause_refreshes_once(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', width=390, wait=1000)
+    page.evaluate("""(js) => { (new Function('return ' + js))()('nj', false); }""", PAUSE_JS.replace('  load();\n', ''))
+    page.evaluate("""() => { var o = demoApi; demoApi = function (b) { if (b.action === 'answer' && !window.__paid) { S.demoLog.push(JSON.parse(JSON.stringify(b)));
+        return Promise.resolve({ ok: false, error: 'plan needed' }); } return o(b); }; }""")
+    me = lambda: len(actions(page, 'me'))
+    n = me()
+    page.evaluate("answer('J-101', 'yes')"); page.wait_for_timeout(800)
+    assert me() == n + 1 and page.locator('.ptitle h1').inner_text() == TITLE, 'first pause'
+    # paid: a screen that opens refreshes, and the list is back
+    page.evaluate("window.__paid = true; S.lastMe = 0; go('docs')"); page.wait_for_timeout(600)
+    page.evaluate("go('jobs')"); page.wait_for_timeout(400)
+    assert not page.evaluate('paused()') and 'Demo Dental Partners' in main_text(page), 'not unpaused'
+    # paused again on the server
+    page.evaluate('window.__paid = false'); n = me()
+    page.evaluate("answer('J-102', 'no')"); page.wait_for_timeout(800)
+    assert me() == n + 1, 'the second plan needed sent %d me' % (me() - n)
+    assert page.locator('.ptitle h1').inner_text() == TITLE and PLAN_NEEDED in main_text(page)
+    no_post(page)
