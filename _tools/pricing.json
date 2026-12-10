@@ -124,7 +124,10 @@
     "portal_paused_button": "Pick a plan",
     "portal_paused_docs": "Your documents are still here to download.",
     "portal_paused_fromapp": "We emailed you how to continue.",
-    "portal_paused_closed": "Plans cannot be picked in your portal yet."
+    "portal_paused_closed": "Plans cannot be picked in your portal yet.",
+    "portal_paused_app_title": "Your job list is paused",
+    "portal_paused_app_what": "New job matches and new documents are on hold for now, and your job list is hidden.",
+    "portal_paused_app_kept": "Nothing is lost. Your job list, your answers and your applications are kept as you left them."
   },
   "by_hand": {
     "video_transcript_price": {

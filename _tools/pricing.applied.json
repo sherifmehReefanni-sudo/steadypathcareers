@@ -106,6 +106,9 @@
   "portal_paused_docs": "Your documents are still here to download.",
   "portal_paused_fromapp": "We emailed you how to continue.",
   "portal_paused_closed": "Plans cannot be picked in your portal yet.",
+  "portal_paused_app_title": "Your job list is paused",
+  "portal_paused_app_what": "New job matches and new documents are on hold for now, and your job list is hidden.",
+  "portal_paused_app_kept": "Nothing is lost. Your job list, your answers and your applications are kept as you left them.",
   "video_transcript_price": "Free for 14 days. Then $99 a month, only if you choose to continue.",
   "video_caption_price": "Then $99 a month, only if you choose to continue.",
   "video_no_card": "It takes about fifteen minutes, and there is no card.",
@@ -469,7 +472,7 @@
    "portal/index.html": 1
   },
   "portal_paused_ended": {
-   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "_tools/PAUSED_PORTAL_RELEASE.md": 2,
    "portal/index.html": 1
   },
   "portal_paused_what": {
@@ -494,6 +497,17 @@
   },
   "portal_paused_closed": {
    "_tools/PAUSED_PORTAL_RELEASE.md": 2,
+   "portal/index.html": 1
+  },
+  "portal_paused_app_title": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 2,
+   "assets/answer.js": 1,
+   "portal/index.html": 2
+  },
+  "portal_paused_app_what": {
+   "portal/index.html": 1
+  },
+  "portal_paused_app_kept": {
    "portal/index.html": 1
   },
   "video_transcript_price": {

@@ -1080,7 +1080,7 @@ function load() {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
     S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
-    if (d.pause) { S.askJob = null; S.wantReview = null; } else S.pnDone = false; /* r6: paused, so no job to open */
+    if (d.pause) { S.askJob = null; S.wantReview = null; } /* r6: paused, so no job to open */
     S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
@@ -1118,6 +1118,7 @@ function load() {
 }
 /* me as the API sent it, made ready for the screens (load and refreshData share it) */
 function prepData(d) {
+  if (!d.pause) S.pnDone = false; /* r6: a me that is not paused allows the next "plan needed" its own refresh */
   d.jobs = d.jobs || []; d.docs = d.docs || []; d.apps = d.apps || []; d.client = d.client || {};
   /* Closed postings leave the active list, so no count, next step, swipe deck or review screen ever points at them.
      Their documents stay in Documents, marked closedJob, with no Approve buttons. */
@@ -2676,20 +2677,21 @@ function vPaused() {
   /* the button to Plan & billing only where that screen offers a purchase today: a billing object, the NJ gate, not an app visit.
      From the app: the emailed line only when the backend says the free-days-ended email went out (pause.emailed); otherwise
      nothing here (the help line below stays), so no purchase direction and no price. */
-  var next = !billNJ() ? '<p>Plans cannot be picked in your portal yet.</p>' :
-    S.fromApp ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
-    '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
-  return shell(S.view, 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain pz">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
-    '<section class="card pz-card" aria-label="Your plan"><p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
-    '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>' + next + '</section>' +
+  /* From the app (store rules): neutral words only, with no plan, price or purchase direction in any state. */
+  var app = S.fromApp, next = app ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
+    !billNJ() ? '<p>Plans cannot be picked in your portal yet.</p>' : '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
+  return shell(S.view, app ? 'Your job list is paused' : 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
+    '<main class="pmain pz">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (S.billPaid && !app ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
+    '<section class="card pz-card" aria-label="Your job list">' + (app ? '<p>New job matches and new documents are on hold for now, and your job list is hidden.</p>' +
+    '<p>Nothing is lost. Your job list, your answers and your applications are kept as you left them.</p>' : '<p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
+    '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>') + next + '</section>' +
     '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>' +
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p><div class="pz-acts"><button type="button" class="linkbtn" data-go="delete">Delete my account</button><button type="button" class="linkbtn" data-signout>Sign out on this device</button></div></footer>' +
     legalLinks() + '</main>' + tabbar(S.view);
 }
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pzcheck]')) refreshData(true); });
 /* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
-   screen appears. Once per paused spell: S.pnDone is cleared only by a me that is not paused. No timer. */
+   screen appears. Once per paused spell: S.pnDone is cleared by any me that is not paused (prepData). No timer. */
 var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
 function planNeeded() {
   S.pzMsg = PLAN_NEEDED_MSG;
