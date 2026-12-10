@@ -1046,6 +1046,7 @@ function get(params) { if (S.demo) return demoApi(params); if (!API) return Prom
 function post(body, keepalive) {
   var w = writeStart(body), p = S.demo ? demoApi(body) : !API ? Promise.reject(new Error('no backend')) : fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', keepalive: !!keepalive, cache: 'no-store' }).then(function (r) { return r.json(); });
   if (w) p.then(writeEnd, writeEnd);
+  p.then(function (d) { if (d && d.error === 'plan needed') planNeeded(); }, function () {});
   return p;
 }
 /* r1 round 2 (review blocker 1): every API action that is not one of these reads is a client write (answers, notes, documents,
@@ -1061,6 +1062,7 @@ function errText(e, thing) {
   e = String(e || '');
   /* r1 (review B5.6): say plainly what was lost and what to do */
   if (e === 'expired') return thing === 'job' ? 'Your sign-in has expired, so your answer was not saved. Sign in again, then tap your answer once more.' : thing ? 'Your sign-in has expired, so this was not saved. Sign in again, then try once more.' : 'Your sign-in has expired.';
+  if (e === 'plan needed') return PLAN_NEEDED_MSG;
   if (e === 'closed') return 'This posting has just closed, so nothing was saved. Refresh this page to see the latest.';
   if (e === 'changed') return 'This document changed since you opened it, so it was not approved. Showing you the latest version now.';
   if (e === 'network') return 'That didn\'t save. Please check your connection and try again.';
@@ -1078,7 +1080,7 @@ function load() {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
     S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
-    if (d.pause) { S.askJob = null; S.wantReview = null; } /* r6: paused, so no job to open */
+    if (d.pause) { S.askJob = null; S.wantReview = null; } else S.pnDone = false; /* r6: paused, so no job to open */
     S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
@@ -2640,7 +2642,8 @@ function drawView() {
   if (S.view === 'fit' && !(typeof fitOn === 'function' && fitOn())) S.view = 'home'; /* r27: no fit object from the API, no fit screen (r42: Home) */
   if (S.view === 'billing' && !billOn()) S.view = 'home'; /* round 25: no billing object from the API, no billing screen (r42: Home) */
   if (S.view !== 'feedback' || S.flow || S.deck) S.fbHelp = false; /* r36: Help mode ends as soon as any other screen is shown, however it was reached */
-  if (paused()) S.flow = null; /* r6: no job screen while paused (there are no jobs to show) */
+  if (S.pnFocus && paused() && !PAUSE_OPEN.test(S.view)) { S.pnFocus = false; S.focusTo = '.ptitle h1'; } /* r6: arrived after a "plan needed" */
+  if (paused()) { S.flow = null; if (S.deck) { S.deck = null; document.body.classList.remove('deck-lock'); } } /* r6: no job screen while paused (there are no jobs to show) */
   var html = paused() && !PAUSE_OPEN.test(S.view) ? vPaused() : S.deck ? vDeck() : S.flow ? (S.flow.kind === 'apply' ? vApply : vReview)() : ({ home: vHome, jobs: vJobs, docs: vDocs, apps: vApps, iv: vIv, more: vMore, 'delete': vDelete, practice: typeof vPractice === 'function' ? vPractice : vHome, fu: typeof vFu === 'function' ? vFu : vHome, offer: typeof vOffer === 'function' ? vOffer : vHome, training: typeof vTraining === 'function' ? vTraining : vHome, feedback: vFeedback, prefs: vPrefs, prep: vPrep, fit: vFit, billing: vBilling }[S.view] || vHome)();
   var daOn = typeof daSheetOn === 'function' && daSheetOn(); if (daOn) html += daSheet(); /* C16: the answers sheet, over any screen but the deck and the review and apply screens */
   var cur = !S.deck && S.flow && S.flow.kind === 'review' ? app.querySelector('.rv[data-rv]') : null;
@@ -2670,12 +2673,14 @@ function paused() { return !!(S.data && S.data.pause); }
 var BILL_PAID_MSG = 'Payment received. It can take up to 30 minutes to show here.';
 function vPaused() {
   var p = S.data.pause || {}, ends = /^\d{4}-\d\d-\d\d/.test(String(p.trialEnds || '')) ? 'Your free days ended on ' + fmtDate(String(p.trialEnds).slice(0, 10)) + '.' : '';
-  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, the NJ gate, not an app visit */
+  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, the NJ gate, not an app visit.
+     From the app: the emailed line only when the backend says the free-days-ended email went out (pause.emailed); otherwise
+     nothing here (the help line below stays), so no purchase direction and no price. */
   var next = !billNJ() ? '<p>Plans cannot be picked in your portal yet.</p>' :
-    S.fromApp ? '<p>We emailed you how to continue. Questions? ' + helpHtml() + '</p>' :
+    S.fromApp ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
     '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
   return shell(S.view, 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain pz">' + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
+    '<main class="pmain pz">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
     '<section class="card pz-card" aria-label="Your plan"><p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
     '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>' + next + '</section>' +
     '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>' +
@@ -2683,6 +2688,16 @@ function vPaused() {
     legalLinks() + '</main>' + tabbar(S.view);
 }
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pzcheck]')) refreshData(true); });
+/* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
+   screen appears. Once per paused spell: S.pnDone is cleared only by a me that is not paused. No timer. */
+var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
+function planNeeded() {
+  S.pzMsg = PLAN_NEEDED_MSG;
+  if (S.pnDone || !S.token) return;
+  S.pnDone = true; S.pnFocus = true; S.flow = null; if (S.view === 'prep') S.view = 'home';
+  if (S.deck) { S.deck = null; document.body.classList.remove('deck-lock'); }
+  refreshData(true);
+}
 /* round 12: the full-page error, with the logo, Try again, Sign in again and the help links. A connection problem and a page
    that could not be built get different words; the real error is in the console. */
 function vError() {
@@ -2724,7 +2739,7 @@ function go(view, help) {
   } catch (e) {}
   S.flowBase = null; S.fxSig = null; S.fxHn = 0;
   if (typeof daLeave === 'function') daLeave(view); /* C16: the answers sheet's settings state */
-  S.justNo = {}; S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); refreshData(); /* r1: a screen that opens shows fresh data */ }
+  S.justNo = {}; S.view = view; S.flow = null; S.changesFor = null; S.flash = ''; S.pzMsg = ''; S.menu = false; S.reauthMsg = false; if (view === 'feedback') S.fbDone = false; S.fbHelp = view === 'feedback' && !!help; /* r36: the Help button opens this view with the urgent box */ S.focusTo = '.ptitle h1'; var sc = S.scrollApp; render(); if (!sc || S.scrollApp) window.scrollTo(0, 0); refreshData(); /* r1: a screen that opens shows fresh data */ }
 function signOut(msg) {
   if (typeof r44Wipe === 'function') { r44TimerStop(); r44Wipe(); } /* r44: stop the practice timer and remove what the tools kept on this device (again at the end) */
   S.tweekOpen = null;

@@ -16,13 +16,13 @@ BACK = 'Nothing is lost. When your plan starts, your job list, your answers and 
 DOCS = 'Your documents are still here to download.'
 FROM_APP = 'We emailed you how to continue.'
 CLOSED = 'Plans cannot be picked in your portal yet.'
-NOTE = ('Your job list is paused for now, so new job matches and new documents are on hold. Your documents are still here. '
-        'To see your options, open your portal in a web browser and sign in with this email.')
+NOTE = 'Your free days have ended, so your job list is paused. The documents we already made are still here.'
+PLAN_NEEDED = 'Not saved. Your job list is paused.'
 JOB_VIEWS = ['home', 'jobs', 'apps', 'iv', 'practice', 'fu', 'offer', 'training', 'fit']
 PRICE = re.compile(r'\$\d')
 
 # the demo me, as the paused backend sends it (app.me_paused): same keys and types, no jobs, no applications, docs as today
-PAUSE_JS = """(billing) => {
+PAUSE_JS = """(billing, emailed) => {
   window.__paid = false;
   window.SP_DEMO = (function (o) { return function () {
     var d = o(); if (window.__paid) return d;
@@ -34,16 +34,16 @@ PAUSE_JS = """(billing) => {
     d.milestones = { on: false, reached: [], unseen: [] };
     var c = d.client; c.trialEnds = iso(-3); c.payFloor = ''; c.weeklyNote = %s; c.lastTouch = ''; c.lastFeedback = ''; c.home = ''; c.std = '';
     if (billing === 'off') delete d.billing; else if (billing === 'nj') d.billing.region = 'NJ';
-    d.pause = { since: iso(-2), trialEnds: iso(-3) };
+    d.pause = { reason: 'trial_ended', since: iso(-2), trialEnds: iso(-3) }; if (emailed) d.pause.emailed = true;
     return d;
   }; })(window.SP_DEMO);
   load();
 }""" % repr(NOTE)
 
 
-def paused_portal(open_page, view='home', billing='nj', width=390, extra=''):
+def paused_portal(open_page, view='home', billing='nj', width=390, extra='', emailed=False):
     page = open_page('/portal/?demo=1&v=' + view + extra, width=width, height=844 if width < 500 else 900, wait=1000)
-    page.evaluate(PAUSE_JS, billing)
+    page.evaluate('([b, e]) => (%s)(b, e)' % PAUSE_JS, [billing, emailed])
     page.wait_for_timeout(600)
     return page
 
@@ -141,12 +141,15 @@ def test_paused_delete_account_help_and_legal_reachable(open_page):
     no_post(page)
 
 
-# ---- 5. from the app: no prices, no purchase ----
-def test_paused_from_app_shows_no_price_or_purchase(open_page):
-    page = paused_portal(open_page, 'home', extra='&from=app')
+# ---- 5. from the app: no prices, no purchase; "we emailed you" only when the backend says the email went out ----
+@pytest.mark.parametrize('emailed', [False, True])
+def test_paused_from_app_shows_no_price_or_purchase(open_page, emailed):
+    page = paused_portal(open_page, 'home', extra='&from=app', emailed=emailed)
     t = main_text(page)
     assert page.locator('.ptitle h1').inner_text() == TITLE
-    assert FROM_APP in t and page.locator('.pz [data-go="billing"]').count() == 0, t
+    assert (FROM_APP in t) == emailed, 'the emailed line is shown %s pause.emailed: %s' % ('without' if not emailed else 'with', t)
+    assert page.locator('.pz [data-go="billing"]').count() == 0 and CLOSED not in t, t
+    assert page.locator('.pz footer a[href^="mailto:"]').count() == 1, 'the help email line is missing'
     no_purchase(page, 'paused screen from the app')
     assert not re.search(r'browser|website|online|\bbuy\b|purchase|a month', t, re.I), t
     assert not set(page.evaluate(OUT_JS)) - SAFE_OUT
@@ -209,7 +212,7 @@ def test_paused_screen_never_fetches_on_a_timer(open_page):
     page.clock.install()
     page.goto(page.base + '/portal/?demo=1&v=home', wait_until='load')
     page.clock.run_for(2000)
-    page.evaluate(PAUSE_JS, 'nj')
+    page.evaluate('([b, e]) => (%s)(b, e)' % PAUSE_JS, ['nj', False])
     page.clock.run_for(2000)
     assert page.locator('.ptitle h1').inner_text() == TITLE
     n = len(actions(page, 'me'))
@@ -238,3 +241,25 @@ def test_answer_page_says_plan_needed(open_page):
     page.wait_for_timeout(500)
     t = page.inner_text('main')
     assert 'Your job list is paused, so nothing was saved. Open your portal to see your options.' in t, t
+
+
+# ---- a job action refused with "plan needed" ----
+def test_plan_needed_says_so_and_reloads_once(open_page):
+    page = open_page('/portal/?demo=1&v=jobs', width=390, wait=1000)
+    # the server paused the client after this page loaded: job actions answer "plan needed", me answers paused
+    page.evaluate("""(js) => { (new Function('return ' + js))()('nj', false); }""", PAUSE_JS.replace('  load();\n', ''))
+    page.evaluate("""() => { var o = demoApi; demoApi = function (b) { if (b.action === 'answer') { S.demoLog.push(JSON.parse(JSON.stringify(b)));
+        return Promise.resolve({ ok: false, error: 'plan needed' }); } return o(b); }; }""")
+    n = len(actions(page, 'me'))
+    page.evaluate("answer('J-101', 'yes')"); page.wait_for_timeout(800)
+    assert len(actions(page, 'me')) == n + 1, 'the portal did not fetch me exactly once'
+    assert page.locator('.ptitle h1').inner_text() == TITLE, 'the paused screen did not appear'
+    assert page.evaluate("document.activeElement === document.querySelector('.ptitle h1')")
+    assert PLAN_NEEDED in main_text(page) and 'Please try again in a minute' not in main_text(page)
+    # a second refused action (another tab) asks for no more me while still paused
+    page.evaluate("post({ action: 'answer', t: 'demo', job: 'J-102', a: 'no' })"); page.wait_for_timeout(600)
+    assert len(actions(page, 'me')) == n + 1, 'a second plan needed fetched me again'
+    page.wait_for_timeout(2500)
+    assert len(actions(page, 'me')) == n + 1, 'the portal fetched on a timer'
+    assert page.evaluate("errText('plan needed', 'job')") == PLAN_NEEDED
+    no_post(page)
