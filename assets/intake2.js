@@ -248,7 +248,7 @@
   }
   fixMod();
   var cur = 0 /* set from the saved place once the screens exist (atToCur) */, file = null, parsing = false, readOk = false, noFileOk = false /* "Add it later" or "Submit without it" */, askNoRes = false /* the Send confirm when no resume is attached */, leaving = false, msg = '', msgKind = '', bad = [], busy = false, sent = null, payOk = '';
-  var laterOpen = false, laterBusy = false, laterMsg = '', laterKind = '', parseT = null;
+  var laterOpen = false, laterBusy = false, laterMsg = '', laterKind = '', laterEmail = null /* what is typed in the finish-later email box, so a redraw keeps it */, parseT = null;
   /* in this page only, never saved: titles read from the resume, which contact boxes the resume filled, whether education came
      from the resume, what is open ("Fix this", "Browse by field", the optional links), and the one-time notes already shown
      (a one-word name, a state outside New York and New Jersey) */
@@ -817,7 +817,7 @@
   function laterBox() {
     var lm = laterMsg ? '<div class="' + (laterKind === 'err' ? 'i2-err' : 'i2-info') + '" id="i2latermsg" role="' + (laterKind === 'err' ? 'alert' : 'status') + '" tabindex="-1">' + laterMsg + '</div>' : '';
     return '<div class="i2-laterbox" id="i2laterbox"><p class="i2-note">We will email you a private link that opens this form where you left off. This link works for 30 days. Once you open it and pick up where you left off, it stops working. Your agreement boxes, signature and resume file are not saved in it.</p>' +
-      '<div class="i2-own"><label class="vh" for="i2lateremail">Email for the link</label><input id="i2lateremail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(D.email || '') + '"><button type="button" class="btn ghost" data-act="latersend"' + (laterBusy ? ' disabled' : '') + '>' + (laterBusy ? 'Sending…' : 'Send me the link') + '</button></div>' + lm + '</div>';
+      '<div class="i2-own"><label class="vh" for="i2lateremail">Email for the link</label><input id="i2lateremail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(laterEmail != null ? laterEmail : D.email || '') + '"><button type="button" class="btn ghost" data-act="latersend"' + (laterBusy ? ' disabled' : '') + '>' + (laterBusy ? 'Sending…' : 'Send me the link') + '</button></div>' + lm + '</div>';
   }
   function pathbar(st) {
     var pts = [[20, 34], [110, 18], [200, 30], [290, 14], [380, 26]];
@@ -1030,8 +1030,13 @@
     if (t.dataset.b2) { V[t.dataset.b2] = t.checked; save(); return; }
     if (t.dataset.title != null) { var tl = titleList().filter(function (x) { return x !== t.dataset.title; }); if (t.checked && tl.length < 5) tl.push(t.dataset.title); V.titles = tl; clearBad('v2.titles'); save(); render(false); return; }
   });
+  /* the visitor is doing something else on the resume screen (a field focused or typed in): Continue tapped while the resume
+     was being read no longer moves on by itself */
+  ROOT.addEventListener('focusin', function (e) { var t = e.target; if (goAfterRead && t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) goAfterRead = false; });
   ROOT.addEventListener('input', function (e) {
     var t = e.target;
+    goAfterRead = false;
+    if (t.id === 'i2lateremail') { laterEmail = t.value; return; }
     if (t.dataset.loc) {
       var lk = t.dataset.loc; locSet(lk, t.value); /* the non-US line changes while typing, never on leaving the box, so a tap on Continue never moves under the finger */
       if (lk === 't') { ['city', 'locBad', 'locMismatch', 'locComma'].forEach(clearBad); var nu = document.getElementById('i2nonus'); if (nu) nu.hidden = !nonUS(t.value); } else clearBad(lk === 'z' ? 'locZip' : 'locState'); sayLoc();
@@ -1073,12 +1078,12 @@
     if (d.untag) { var ta = arr(V[d.untag]).slice(); ta.splice(+d.i, 1); V[d.untag] = ta; save(); render(false); return; }
     if (d.jump != null) { goAfterRead = false; cur = Math.max(0, Math.min(S.length - 1, +d.jump || 0)); msg = ''; bad = []; laterOpen = false; save(); render(); return; }
     if (d.open && own(MORE_SET, d.open)) { opened[d.open] = !moreOpen(d.open); render(false); return; }
-    if (d.act === 'fix') { fixOpen = !fixOpen; render(false); return; }
+    if (d.act === 'fix') { goAfterRead = false; fixOpen = !fixOpen; render(false); return; }
     if (d.act === 'browse') { browseOpen = !(browseOpen || !!field()); render(false); return; }
     if (d.act === 'sendnoresume') { noFileOk = true; msg = ''; bad = []; if (S[cur].id === 'confirmSend') { go(1); return; } render(false); return; }
-    if (d.act === 'noresume') { goAfterRead = false; V.noResume = true; file = null; noFileOk = false; readOk = false; D.resumeName = ''; parsing = false; resTitles = []; fixOpen = false; save(); render(false); var jt = document.getElementById('f_jobNowTitle'); if (jt) jt.focus(); return; }
+    if (d.act === 'noresume') { goAfterRead = false; clearTimeout(parseT); parseT = null; V.noResume = true; file = null; noFileOk = false; readOk = false; D.resumeName = ''; parsing = false; resTitles = []; fixOpen = false; save(); render(false); var jt = document.getElementById('f_jobNowTitle'); if (jt) jt.focus(); return; }
     if (d.act === 'restart') { leaving = true; try { localStorage.removeItem(KEY); } catch (er) {} location.reload(); return; }
-    if (d.act === 'later') { laterOpen = !laterOpen; laterMsg = ''; render(false); var le = document.getElementById('i2lateremail'); if (le) le.focus(); return; }
+    if (d.act === 'later') { goAfterRead = false; laterOpen = !laterOpen; laterMsg = ''; render(false); var le = document.getElementById('i2lateremail'); if (le) le.focus(); return; }
     if (d.act === 'latersend') { sendLater(); return; }
   });
   /* "Email me a link to finish later" (backend v1.27 intakeDraftSave). In PREVIEW it shows what would be sent and sends nothing. */

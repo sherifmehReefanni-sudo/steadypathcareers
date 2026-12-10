@@ -546,8 +546,9 @@ def test_send_shows_what_is_sent(open_page):
 
 
 # ---------------- Continue while the resume is being read ----------------
-SLOW_READER = ("\n;(function () { var f = window.SPResume.fileText; window.SPResume.fileText = function (x) {"
-               " return new Promise(function (ok) { window.__release = function () { ok(f(x)); }; }); }; })();\n")
+# each read waits until the test releases it: __release() the latest, __rels[i]() the i-th
+SLOW_READER = ("\n;(function () { var f = window.SPResume.fileText; window.__rels = []; window.SPResume.fileText = function (x) {"
+               " return new Promise(function (ok) { var go = function () { ok(f(x)); }; window.__rels.push(go); window.__release = go; }); }; })();\n")
 # every 20-second reading limit started is also cleared
 TIMER_LOG = """window.__long = []; window.__cleared = [];
 (function () { var st = window.setTimeout, ct = window.clearTimeout;
@@ -609,3 +610,120 @@ def test_going_back_while_the_resume_is_read_cancels_the_move(open_page):
     assert screen_id(page) == 'welcome', 'the form jumped ahead after the person went back'
     at(page, 'resume')
     assert page.inner_text('#i2readsay').startswith('We read: Account Executive at Acme Payroll')
+
+
+def test_typing_in_the_finish_later_box_during_a_read_cancels_the_move(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    assert page.inner_text('#i2msg') == 'Still reading your resume. One moment.'
+    page.click('#i2 [data-act="later"]')
+    page.wait_for_timeout(200)
+    page.fill('#i2lateremail', '')
+    page.type('#i2lateremail', 'half@exam')
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(700)
+    assert screen_id(page) == 'resume', 'the form jumped away while the visitor was typing'
+    assert page.input_value('#i2lateremail') == 'half@exam', 'the half-typed email was lost'
+    assert page.evaluate('document.activeElement && document.activeElement.id') == 'i2lateremail', 'focus was pulled away'
+    assert page.inner_text('#i2readsay').startswith('We read: Account Executive at Acme Payroll')
+    assert page.evaluate('window.__long.every(id => window.__cleared.includes(id))')
+    assert not [b for b in page.blocked if b.startswith('POST')]
+
+
+def test_typing_in_a_resume_field_during_a_read_cancels_the_move(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    page.locator('#i2file').focus()  # any field on the resume screen
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(600)
+    assert screen_id(page) == 'resume'
+
+
+def test_a_new_file_during_a_read_is_read_and_nothing_moves(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    page.set_input_files('#i2file', files=[{'name': 'second.txt', 'mimeType': 'text/plain',
+                                             'buffer': b'Casey Morgan\ncasey@example.test\nExperience\nBarista, Starbucks, Jan 2022 - Present\n'}])
+    page.wait_for_timeout(300)
+    assert page.evaluate('window.__rels.length') == 2
+    page.evaluate('window.__rels[0]()')  # the first file's read ends late: ignored
+    page.wait_for_timeout(400)
+    assert screen_id(page) == 'resume' and 'Reading your resume' in page.inner_text('#i2')
+    page.evaluate('window.__rels[1]()')
+    page.wait_for_timeout(600)
+    assert screen_id(page) == 'resume', 'a new file was read and the form moved on by itself'
+    assert page.inner_text('#i2readsay').startswith('We read: Barista at Starbucks'), page.inner_text('#i2readsay')
+    assert page.evaluate('window.__long.length') == 2 and page.evaluate('window.__long.every(id => window.__cleared.includes(id))')
+
+
+def test_back_and_return_during_a_read_moves_on_once_and_only_when_asked(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    page.click('#i2 [data-nav=back]')
+    page.wait_for_timeout(250)
+    cont(page)  # welcome -> resume again, still reading
+    assert screen_id(page) == 'resume' and 'Reading your resume' in page.inner_text('#i2')
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(600)
+    assert screen_id(page) == 'resume', 'a Continue from before going Back moved the form on'
+    cont(page)
+    assert screen_id(page) == 'titles'
+    # Back, return, Continue again while reading: exactly one move, to titles
+    page = slow_page(open_page)
+    cont(page)
+    page.click('#i2 [data-nav=back]')
+    page.wait_for_timeout(250)
+    cont(page)
+    cont(page)
+    assert screen_id(page) == 'resume' and page.inner_text('#i2msg') == 'Still reading your resume. One moment.'
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(800)
+    assert screen_id(page) == 'titles', 'expected exactly one move to titles'
+
+
+def test_no_resume_during_a_read_stops_the_reading_timer(open_page):
+    page = slow_page(open_page)
+    cont(page)
+    page.click('#i2 [data-act="noresume"]')
+    page.wait_for_timeout(300)
+    assert page.evaluate('window.__long.length') == 1 and page.evaluate('window.__long.every(id => window.__cleared.includes(id))'), 'the 20-second reading limit was left running'
+    page.evaluate('window.__release()')
+    page.wait_for_timeout(500)
+    assert screen_id(page) == 'resume' and page.locator('#f_history').count() == 1
+    assert page.evaluate('window.__i2payload().v2.resumePlan') == 'build'
+
+
+def _variant(**kw):
+    st = copy.deepcopy(FULL)
+    v2 = kw.pop('v2', {})
+    st.update(kw)
+    st['v2'].update(v2)
+    return st
+
+
+ORACLE_DRAFTS = {
+    'required only': dict(copy.deepcopy(INTAKE_DONE), _at=35),
+    'no resume, hourly pay, remote only': _variant(_at=6, history='Front desk at a clinic, 2019 to 2024', jobNowTitle='',
+                                                   v2={'noResume': True, 'payUnit': 'Hourly', 'payFloor': '28/hr', 'settingsPick': ['Remote'], 'commuteMin': 30}),
+    'clinical field, open to all, town in an old shape': _variant(_at=120, city='Edison NJ 08817',
+                                                                  v2={'field': 'clinical', 'alsoOpen': [], 'settingsPick': ['Open to all'],
+                                                                      'mod': {'clinical': {'specialty': 'Physical therapy'}}}),
+    'flat module answers, legal field': _variant(_at=13, v2={'field': 'legal', 'alsoOpen': ['office'], 'mod': {'role': ['Attorney', 'Paralegal']}}),
+    'old r46 place, no gap': _variant(_at=133, gaps='No', gapWords='', v2={'titles': ['Office Manager', 'Practice Manager', 'Office Administrator']}),
+}
+
+
+@pytest.mark.parametrize('name', sorted(ORACLE_DRAFTS))
+def test_more_old_drafts_send_what_the_older_form_sent(open_page, name):
+    """re-proof on five more drafts saved by the older form (bf55758 is the oracle): the same body, apart from version and profileStrength"""
+    draft = ORACLE_DRAFTS[name]
+    old = start(open_page, None, preview=True)
+    old.route('**/assets/intake2.js*', lambda r: r.fulfill(status=200, content_type='text/javascript', body=old_script()))
+    open_saved(old, draft)
+    before = payload(old)
+    page = start(open_page, None, preview=True)
+    open_saved(page, draft)
+    after = payload(page)
+    assert before['v2'].pop('version') == '3' and after['v2'].pop('version') == '4'
+    before['v2'].pop('profileStrength')
+    assert before == after, name
