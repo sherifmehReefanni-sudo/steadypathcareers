@@ -88,6 +88,7 @@
   "portal_how_free_heading": "Free days",
   "portal_founding_ribbon": "Founding member offer",
   "portal_founding_code_hint": "Have a founding member code? Enter it on the next page.",
+  "portal_founding_switch": "FOUNDING_OPEN: true",
   "portal_renew_heading": "How your plan renews, and how to cancel",
   "portal_no_minimum": "There is no minimum. Cancel anytime online with Manage billing, or by emailing",
   "portal_cancelling_stops": "Cancelling stops all future charges.",
@@ -437,6 +438,9 @@
   "portal_founding_code_hint": {
    "portal/index.html": 1
   },
+  "portal_founding_switch": {
+   "portal/index.html": 1
+  },
   "portal_renew_heading": {
    "portal/index.html": 1
   },
@@ -485,7 +489,7 @@
   },
   "portal_paused_button": {
    "_tools/PAUSED_PORTAL_RELEASE.md": 1,
-   "portal/index.html": 1
+   "portal/index.html": 2
   },
   "portal_paused_docs": {
    "_tools/PAUSED_PORTAL_RELEASE.md": 1,

@@ -2668,18 +2668,18 @@ function drawView() {
    The backend sends me.pause ({ since, trialEnds }) with no jobs and no applications when the free days ended and no plan was
    picked. Without it nothing here applies. While paused, every view outside these draws vPaused in its place: Documents (download
    and approve), More, Plan & billing, Feedback, Delete my account and Search settings (the delete screen points there for a copy
-   of the client's data). Plan & billing keeps its own rules (no prices or purchase from an app visit, the NJ buy gate). */
+   of the client's data). Plan & billing keeps its own rules (no prices or purchase from an app visit, the billOpen buy gate). */
 var PAUSE_OPEN = /^(docs|more|billing|feedback|delete|prefs)$/;
 function paused() { return !!(S.data && S.data.pause); }
 var BILL_PAID_MSG = 'Payment received. It can take up to 30 minutes to show here.';
 function vPaused() {
   var p = S.data.pause || {}, ends = /^\d{4}-\d\d-\d\d/.test(String(p.trialEnds || '')) ? 'Your free days ended on ' + fmtDate(String(p.trialEnds).slice(0, 10)) + '.' : '';
-  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, the NJ gate, not an app visit.
+  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, billOpen(), not an app visit.
      From the app: the emailed line only when the backend says the free-days-ended email went out (pause.emailed); otherwise
      nothing here (the help line below stays), so no purchase direction and no price. */
   /* From the app (store rules): neutral words only, with no plan, price or purchase direction in any state. */
   var app = S.fromApp, next = app ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
-    !billNJ() ? '<p>Plans cannot be picked in your portal yet.</p>' : '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
+    !billOpen() ? '<p>Plans cannot be picked in your portal yet.</p>' : '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
   return shell(S.view, app ? 'Your job list is paused' : 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain pz">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (S.billPaid && !app ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
     '<section class="card pz-card" aria-label="Your job list">' + (app ? '<p>New job matches and new documents are on hold for now, and your job list is hidden.</p>' +
@@ -3746,8 +3746,8 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
 </style>
 <script>
 /* ===================== Round 25: Plan & billing (S.view 'billing', S.bill). Shown only when the API's me answer has a billing object
-   (the backend sends it only when billing is switched on for this client). Only NJ clients get the consent box and buy buttons; NY or
-   unknown get one plain line instead. Every buy first records consent (POST billingConsent); Stripe opens only after that succeeds.
+   (the backend sends it only when billing is switched on for this client). Only a client billOpen() lets buy gets the consent box, the
+   buy buttons and the founding offer; anyone else gets one plain line instead. Every buy first records consent (POST billingConsent); Stripe opens only after that succeeds.
    Demo mode never opens Stripe. ===================== */
 /* Stripe TEST mode links. Switching to live links later is an edit here only. */
 var BILLING_LINKS = {
@@ -3756,7 +3756,8 @@ var BILLING_LINKS = {
   salary: 'https://buy.stripe.com/test_3cI7sEfZyd4G4pl4NE6Vq02',
   call: 'https://buy.stripe.com/test_fZu3codRq5Cef3Zfsi6Vq03',
   portal: 'https://billing.stripe.com/p/login/test_7sYdR26oY5Ce4pla7Y6Vq00',
-  /* Founding offer line and ribbon. Set this to false once all 10 FOUNDING codes are used. */
+  /* The founding offer switch (ribbon, offer line and renewal-terms lines). Never edit it here: it is written by _tools/pricing.py
+     from "founding_open" in _tools/pricing.json, which also switches the offer off on every other page (_tools/FOUNDING_SWITCH.md). */
   FOUNDING_OPEN: true
 };
 /* ATTORNEY REVIEW (NJ career consulting rules: exact wording, business vs calendar days). */
@@ -3775,7 +3776,10 @@ S.bill = { agree: false, busy: '', err: '', re: false, hire: '' };
   } catch (e) {}
 })();
 function billOn() { return !!(S.data && S.data.billing && typeof S.data.billing === 'object'); }
-function billNJ() { return billOn() && S.data.billing.region === 'NJ'; }
+/* may this client buy? The backend's rule (app.billing_open, from BILLING_REGIONS): it sends billing.open once the owner changes
+   BILLING_REGIONS from its default (NJ); until then only region NJ may buy. The buy buttons, the consent box, the paused screen's
+   Pick a plan and the founding offer all ask this one function. */
+function billOpen() { var b = billOn() ? S.data.billing : null; return !!b && (Object.prototype.hasOwnProperty.call(b, 'open') ? b.open === true : b.region === 'NJ'); }
 function billEmail() { var e = String((S.data && S.data.billing && S.data.billing.email) || '').trim(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : ''; }
 function billRef() { return String((S.data && S.data.client && S.data.client.id) || '').replace(/[^A-Za-z0-9_-]/g, ''); }
 function billBuyUrl(item) {
@@ -3837,7 +3841,7 @@ var BILL_ILL = {
 var BILL_ADD_ART = { linkedin: ['a1', 'li', 'Get found by recruiters.'], salary: ['a2', 'sal', 'Walk in with a number and a plan.'], call: ['a3', 'call', 'Talk it through with us.'] };
 function billCheck(i) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="--i:' + i + '"><circle cx="12" cy="12" r="11"/><path pathLength="1" d="M7 12.5l3.2 3.2L17.2 8.6" style="--i:' + i + '"/></svg>'; }
 function vBilling() {
-  var b = S.data.billing, nj = billNJ(), x = billState(), hired = billHired(), B = S.bill;
+  var b = S.data.billing, canBuy = billOpen(), x = billState(), hired = billHired(), B = S.bill;
   /* Automatic renewal terms, shown in the box directly above the button (NY GBL 527-a style: continues until cancelled, price, how often,
      no minimum, how to cancel online). The same terms go out by email after sign-up (backend v1.46d renewalTermsEmail_). */
   var RENEW_TERMS = ['<b>Your plan renews automatically every month until you cancel.</b> You pay $99 today' + (BILLING_LINKS.FOUNDING_OPEN ? ' ($79 with code FOUNDING)' : '') + ', then the same amount every month on the same date, charged to the card or wallet you use.']
@@ -3846,20 +3850,20 @@ function vBilling() {
   var planBuy = !hired && !billHasPlan(); /* the renewal terms belong with Continue: shown only when the plan can be bought */
   var notice = esc(CANCEL_NOTICE).replace('hello@steadypathcareers.com', '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>');
   var inc = ['Job matches in your portal', 'A tailored resume and cover letter for every job you say yes to', 'Answers to your questions'];
-  var gate = nj ? '' : '<p class="bl-ny" role="note">' + BILL_ILL.pin + '<span>' + (b.region === 'NY' ? 'Paid plans aren\'t available in New York yet.' : 'Paid plans aren\'t available in your area yet.') + ' Your free access continues.</span></p>';
+  var gate = canBuy ? '' : '<p class="bl-ny" role="note">' + BILL_ILL.pin + '<span>' + (b.region === 'NY' ? 'Paid plans aren\'t available in New York yet.' : 'Paid plans aren\'t available in your area yet.') + ' Your free access continues.</span></p>';
   var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
     '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p></section>';
   var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><div class="bl-howwrap bl-io"><span class="bl-track" aria-hidden="true"></span><span class="bl-run" aria-hidden="true"><i></i></span><ol class="bl-how">' +
     '<li class="bl-step bl-io" style="--i:1"><b><i>1</i>Free days</b><span>Try everything, no card needed.</span></li>' +
     '<li class="bl-step bl-io" style="--i:2"><b><i>2</i>Your plan</b><span>$99 a month while you search.</span></li>' +
     '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>Tap I got hired, confirm the cancel, and no more charges.</span></li></ol></div></section>';
-  var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (nj && BILLING_LINKS.FOUNDING_OPEN ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
+  var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (canBuy && BILLING_LINKS.FOUNDING_OPEN ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
     '<div><h2 class="bl-h" id="blPlanH">Steady Path Plan</h2><p class="bl-price"><span aria-hidden="true">$<span class="n"><span class="nv">99</span><span class="nw">99</span></span><small>a month</small></span><span class="sr">$99 a month</span></p></div>' +
     '<div><b>What\'s included</b><ul class="bl-inc" style="margin-top:8px">' + inc.map(function (t, i) { return '<li style="--i:' + i + '">' + billCheck(i) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>' +
     '<p>When you\'re hired, billing stops as soon as you confirm the cancel.</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
-    (nj ? (BILLING_LINKS.FOUNDING_OPEN ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
+    (canBuy ? (BILLING_LINKS.FOUNDING_OPEN ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
   var buy = '';
-  if (nj) {
+  if (canBuy) {
     buy = '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (planBuy ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + RENEW_TERMS.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you sign up.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
       '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (planBuy ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
       '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
@@ -3927,7 +3931,7 @@ function billConfetti(el) {
 }
 function billBuy(item) {
   if (S.fromApp) return; /* r1 round 2: never a purchase from an app visit */
-  if (!billNJ() || !S.bill.agree || S.bill.busy || !BILL_NAMES.hasOwnProperty(item)) return;
+  if (!billOpen() || !S.bill.agree || S.bill.busy || !BILL_NAMES.hasOwnProperty(item)) return;
   var url = billBuyUrl(item); if (!url) return;
   S.bill.busy = item; S.bill.err = ''; S.bill.re = false; render();
   post({ action: 'billingConsent', t: S.token, item: item }).then(function (d) {

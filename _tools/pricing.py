@@ -20,7 +20,14 @@ The check fails when:
   - a phrase is not in the files, or not as many times, as recorded (a sentence edited by hand);
   - a phrase or value in pricing.json is no longer used anywhere (delete it, or put the sentence back);
   - a 'not_ours' entry's file is gone or no longer has that text;
-  - one of our files is loaded with different ?v= stamps in different places."""
+  - one of our files is loaded with different ?v= stamps in different places;
+  - the founding offer switch is not set up as FOUNDING_SWITCH below says.
+
+The founding offer switch (FOUNDING_SWITCH): 'founding_open' (true or false) in pricing.json is the one switch for the founding
+offer on every page. Phrases may use {founding_open}, which is written as true or false (the portal's FOUNDING_OPEN line is one,
+and the portal shows its founding lines only while it is true). While it is false, each phrase listed in 'founding_closed' is
+written with its closed text instead (for a static page whose sentence names the offer). A phrase that names the founding offer
+and has no closed text may only be in portal/index.html, where FOUNDING_OPEN hides it."""
 import datetime
 import json
 import os
@@ -55,10 +62,18 @@ def load_config(root=ROOT):
         return json.load(f)
 
 
+def founding_open(cfg):
+    return cfg.get('founding_open') is True
+
+
 def render(cfg):
-    """{key: text} for every phrase, by-hand ones included."""
-    v = cfg['values']
-    out = {k: t.format(**v) for k, t in cfg['phrases'].items()}
+    """{key: text} for every phrase, by-hand ones included. While the founding offer is closed, a phrase with a closed text in
+    'founding_closed' is written with that text."""
+    v = dict(cfg['values'], founding_open='true' if founding_open(cfg) else 'false')
+    phrases = dict(cfg['phrases'])
+    if not founding_open(cfg):
+        phrases.update({k: t for k, t in cfg.get('founding_closed', {}).items() if k in phrases})
+    out = {k: t.format(**v) for k, t in phrases.items()}
     out.update({k: x['text'].format(**v) for k, x in cfg['by_hand'].items()})
     return out
 
@@ -196,6 +211,7 @@ def problems(cfg, applied, files):
         if t in seen:
             out.append('pricing.json: phrases %s and %s say the same thing; keep one' % (seen[t], k))
         seen[t] = k
+    out += founding_problems(cfg)
     if applied is None or applied['phrases'] != phrases:
         out.append('pricing.json was changed but the pages were not updated: run  python3 _tools/pricing.py')
     used_vals = set(re.findall(r'\{(\w+)\}', json.dumps([cfg['phrases'], cfg['by_hand']])))
@@ -229,6 +245,12 @@ def problems(cfg, applied, files):
             out.append('%s is loaded with different ?v= stamps: %s. Give every reference the same one.' % (
                 ref, '; '.join('?v=%s in %s' % (v, ', '.join(sorted(set(fs)))) for v, fs in sorted(vals.items()))))
     now = where(phrases, files)
+    gated = founding_gated(cfg)
+    for k in sorted(gated):
+        outside = sorted(f for f in now.get(k, {}) if f != PORTAL)
+        if outside:
+            out.append('%s names the founding offer and has no closed text, but is in %s, where FOUNDING_OPEN cannot hide it. Give it a '
+                       'closed text in founding_closed in pricing.json.' % (k, ', '.join(outside)))
     for k in phrases:
         if not now[k]:
             if k in cfg['by_hand']:
@@ -244,14 +266,50 @@ def problems(cfg, applied, files):
     return out
 
 
+PORTAL = 'portal/index.html'
+NAMES_FOUNDING = re.compile(r'(?i)\bfounding\b|\{founding_(?:monthly|seats|code)\}')
+
+
+def founding_gated(cfg):
+    """phrase keys that name the founding offer and have no closed text: only the portal may hold them"""
+    closed = cfg.get('founding_closed', {})
+    return {k for k, t in cfg['phrases'].items() if NAMES_FOUNDING.search(t) and k not in closed}
+
+
+def founding_problems(cfg):
+    out = []
+    if not isinstance(cfg.get('founding_open'), bool):
+        out.append('pricing.json: founding_open must be true or false (the founding offer switch)')
+    closed = cfg.get('founding_closed')
+    if not isinstance(closed, dict):
+        return out + ['pricing.json: founding_closed must be a map of phrase key to the text shown while the founding offer is closed']
+    for k, t in sorted(closed.items()):
+        if k not in cfg['phrases']:
+            out.append('pricing.json: founding_closed names %s, which is not a phrase' % k)
+        elif NAMES_FOUNDING.search(t) or '{founding_open}' in t:
+            out.append('pricing.json: the closed text of %s still names the founding offer' % k)
+    if not any('{founding_open}' in t for t in cfg['phrases'].values()):
+        out.append('pricing.json: no phrase uses {founding_open}, so the portal cannot follow the founding offer switch')
+    return out
+
+
 def merge(config_text, draft):
-    """pricing.json text with each phrase in draft['phrases'] put in place of the line that holds that phrase now; the rest of
-    the file (values, by-hand items, layout) is left as it is. A draft key that pricing.json does not have is an error."""
+    """pricing.json text with each phrase in draft['phrases'] put in place of the line that holds that phrase now, and the
+    draft's 'founding_closed' texts added to that map (on its one line); the rest of the file (values, by-hand items, layout) is
+    left as it is. A draft key that pricing.json does not have is an error."""
     for k, v in draft.get('phrases', {}).items():
         rx = re.compile(r'^(\s*"%s": )"(?:[^"\\]|\\.)*"' % re.escape(k), re.M)
         if len(rx.findall(config_text)) != 1:
             raise SystemExit('pricing.json has no single phrase line for %s; add the phrase there first' % k)
         config_text = rx.sub(lambda m: m.group(1) + json.dumps(v, ensure_ascii=False), config_text)
+    if draft.get('founding_closed'):
+        # the draft's closed texts join pricing.json's founding_closed map, written back on its one line
+        m = re.search(r'^(\s*"founding_closed": )', config_text, re.M)
+        if not m:
+            raise SystemExit('pricing.json has no founding_closed line; add "founding_closed": {} there first')
+        old, end = json.JSONDecoder().raw_decode(config_text, m.end())
+        new = dict(old, **draft['founding_closed'])
+        config_text = config_text[:m.end()] + json.dumps(new, ensure_ascii=False) + config_text[end:]
     json.loads(config_text)
     return config_text
 

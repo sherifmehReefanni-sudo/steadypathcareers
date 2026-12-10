@@ -7,6 +7,7 @@
     "The site check (_tools/site-tests/test_pricing.py) fails when: pricing.json was edited and the tool was not run; any file states a trial length or one of our prices ($N a month, $N today, $N with code, the add-on prices) that is not inside a phrase here; any billing wording (refund, renew, charge, cancel anytime or within, billing stops or ends, paid plan, payment page, free pilot or days, no card, founding, subscription, first charge) is not inside a phrase here or in that file's 'not_ours'; a phrase is no longer where it was recorded; a 'not_ours' entry's file is gone or no longer has that text; one of our files is loaded with different ?v= stamps in different places; or a served page (all its text, closed FAQ answers and meta descriptions included) states another number.",
     "Not caught: a reworded billing sentence that uses none of those words and no number, unless it replaced a recorded phrase (then the place check fails); weekly prices outside the phrases here; text inside images or the video's sound.",
     "'not_ours' maps a file to text in it about other people's prices or charges (third-party fees, EEOC charges, job titles) that the check must not read as ours. Each entry counts only in its own file, so the same words on any other page are still checked.",
+    "The founding offer switch: 'founding_open' (true or false) turns the founding offer on or off on every page at once. Flip it, then run  python3 _tools/pricing.py : it rewrites the portal's FOUNDING_OPEN line (phrase portal_founding_switch; the portal shows its founding ribbon, offer line and renewal-terms lines only while it is true), and writes each phrase in 'founding_closed' with its closed text instead (static pages, such as the FAQ after the live release). A phrase that names the founding offer and has no closed text may only be in portal/index.html; the check fails otherwise. When and how to flip it: _tools/FOUNDING_SWITCH.md.",
     "Not in this repo, so not covered: Stripe prices and the FOUNDING coupon, the renewal-terms email in the Apps Script backend (renewalTermsEmail_), and the store listings. The Steady Path app states no prices or trial length on purpose; its own test keeps it that way."
   ],
   "values": {
@@ -19,6 +20,8 @@
     "addon_salary": "99",
     "addon_call": "59"
   },
+  "founding_open": true,
+  "founding_closed": {},
   "phrases": {
     "free_for": "Free for {trial_days} days.",
     "free_for_heading": "Free for {trial_days} days",
@@ -107,6 +110,7 @@
     "portal_how_free_heading": "Free days",
     "portal_founding_ribbon": "Founding member offer",
     "portal_founding_code_hint": "Have a founding member code? Enter it on the next page.",
+    "portal_founding_switch": "FOUNDING_OPEN: {founding_open}",
     "portal_renew_heading": "How your plan renews, and how to cancel",
     "portal_no_minimum": "There is no minimum. Cancel anytime online with Manage billing, or by emailing",
     "portal_cancelling_stops": "Cancelling stops all future charges.",

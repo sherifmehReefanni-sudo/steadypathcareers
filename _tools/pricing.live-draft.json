@@ -4,8 +4,12 @@
     "To use it in that release, from the site root:  python3 _tools/pricing.py --merge _tools/pricing.live-draft.json  It copies each phrase below into _tools/pricing.json in place of the phrase line with the same key, then rewrites every page, script and page builder that says it, exactly like a normal run. Prices and the trial length are not here: they stay in pricing.json 'values' (free for 14 days, then $99 a month; founding $79 a month with code FOUNDING for the first 10 members).",
     "Still by hand in that same release (pricing.py never edits them, and the site check fails until a person does): the Terms sections 'The free pilot' and 'Paid service' and the Terms meta description (by_hand terms_*), the Privacy line 'Paid plans are not available to every client yet.' (privacy_not_all), and the attorney-reviewed 3-business-day cancellation notice (portal_cancel_notice). Owner approval needed for the legal text (decision 7). The Terms date the backend records at consent must change with them.",
     "The portal phrases (portal_*) change text inside portal/index.html, which the portal builders own: they must agree the hired wording with the code (today the client confirms the cancel in Manage billing, and the owner is alerted). portal_not_ny and portal_not_area are left as they are: the code that shows them (billNJ) changes in the same release.",
+    "The FAQ's founding sentence (in faq_not_open) follows the founding offer switch: 'founding_closed' below gives the text the FAQ shows instead while founding_open in pricing.json is false (the same sentence without the offer). The merge adds it to pricing.json's founding_closed.",
     "Keep this file in step if pricing.json changes before the release: every key here must still be a phrase key in pricing.json (the merge stops with an error otherwise). The site check test_live_draft_merges_cleanly proves the merge leaves only the by-hand items above."
   ],
+  "founding_closed": {
+    "faq_not_open": "If you continue, your plan renews every month until you cancel."
+  },
   "phrases": {
     "card_terms": "If you continue, your plan renews every month until you cancel, and you can cancel anytime online.",
     "faq_not_open": "If you continue, your plan renews every month until you cancel. The first {founding_seats} members pay ${founding_monthly} a month with code {founding_code}, for as long as they keep the plan.",
