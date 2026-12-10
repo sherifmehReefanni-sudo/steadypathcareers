@@ -116,7 +116,15 @@
     "portal_hired_confirm": "We'll stop your billing. Confirm?",
     "portal_paid_banner": "Payment received. It can take up to 30 minutes to show here.",
     "portal_consent_failed": "We couldn't record your agreement, so the payment page did not open.",
-    "portal_payment_not_opened": "The payment page did not open."
+    "portal_payment_not_opened": "The payment page did not open.",
+    "portal_paused_title": "Pick a plan to continue",
+    "portal_paused_ended": "Your free days ended on",
+    "portal_paused_what": "New job matches and new documents are paused, and your job list is hidden until you pick a plan.",
+    "portal_paused_back": "Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.",
+    "portal_paused_button": "Pick a plan",
+    "portal_paused_docs": "Your documents are still here to download.",
+    "portal_paused_fromapp": "We emailed you how to continue.",
+    "portal_paused_closed": "Plans cannot be picked in your portal yet."
   },
   "by_hand": {
     "video_transcript_price": {

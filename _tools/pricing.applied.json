@@ -98,6 +98,14 @@
   "portal_paid_banner": "Payment received. It can take up to 30 minutes to show here.",
   "portal_consent_failed": "We couldn't record your agreement, so the payment page did not open.",
   "portal_payment_not_opened": "The payment page did not open.",
+  "portal_paused_title": "Pick a plan to continue",
+  "portal_paused_ended": "Your free days ended on",
+  "portal_paused_what": "New job matches and new documents are paused, and your job list is hidden until you pick a plan.",
+  "portal_paused_back": "Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.",
+  "portal_paused_button": "Pick a plan",
+  "portal_paused_docs": "Your documents are still here to download.",
+  "portal_paused_fromapp": "We emailed you how to continue.",
+  "portal_paused_closed": "Plans cannot be picked in your portal yet.",
   "video_transcript_price": "Free for 14 days. Then $99 a month, only if you choose to continue.",
   "video_caption_price": "Then $99 a month, only if you choose to continue.",
   "video_no_card": "It takes about fifteen minutes, and there is no card.",
@@ -345,6 +353,7 @@
    "portal/index.html": 1
   },
   "portal_pilot_ended": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
    "portal/index.html": 1
   },
   "portal_pilot_left": {
@@ -453,6 +462,38 @@
    "portal/index.html": 1
   },
   "portal_payment_not_opened": {
+   "portal/index.html": 1
+  },
+  "portal_paused_title": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_ended": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_what": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_back": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_button": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_docs": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_fromapp": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 1,
+   "portal/index.html": 1
+  },
+  "portal_paused_closed": {
+   "_tools/PAUSED_PORTAL_RELEASE.md": 2,
    "portal/index.html": 1
   },
   "video_transcript_price": {
