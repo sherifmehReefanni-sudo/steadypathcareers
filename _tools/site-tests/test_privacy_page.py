@@ -29,6 +29,8 @@ SAY = {
     'resume': 'Your resume, if you upload one.',
     'older': 'Answers from our earlier, longer intake form:',
     'older_auth': 'It also asked, for example, whether you are authorized to work in the US, whether you need visa sponsorship, your licenses, software you\'ve used',
+    'older_private': 'It also asked an optional, private question, "Anything we should plan around?" (such as schedule needs or a workplace '
+                     'accommodation). Your answer is stored with your intake answers, marked private, and is kept out of the answers we use on your documents.',
     'not_info': None,  # not information about the person: the request name, the hidden spam trap, the payload version
 }
 PAYLOAD_SAYS = {
@@ -51,6 +53,7 @@ OLDER = ['linkedin', 'contactBy', 'times', 'types', 'notWant', 'notWantOther', '
          'v2.workStyle', 'v2.strengths', 'v2.proudestWin', 'v2.whyShare', 'v2.whyLooking', 'v2.accommodations', 'v2.resumeStyle',
          'v2.coverTone', 'v2.linkedinMakeover', 'v2.fieldAnswers']
 PAYLOAD_SAYS.update({k: 'older' for k in OLDER})
+PAYLOAD_SAYS['v2.accommodations'] = 'older_private'  # r8: named on its own
 # older answers the form fills in by itself from short-form answers (not asked of the person), with the reason
 DERIVED = {
     'types': 'the kind of work, from the field picked on the titles screen',
@@ -96,7 +99,7 @@ def test_older_form_answers_are_not_asked_by_the_short_form(open_page):
     form = start(open_page, SHORT_ONLY, preview=True)
     p = form.evaluate('window.__i2payload()')
     val = lambda k: p['v2'][k[3:]] if k.startswith('v2.') else p[k]
-    asked = [k for k, s in PAYLOAD_SAYS.items() if s in ('older', 'older_auth') and k in keys_of(p) and k not in DERIVED and not blank(val(k))]
+    asked = [k for k, s in PAYLOAD_SAYS.items() if s.startswith('older') and k in keys_of(p) and k not in DERIVED and not blank(val(k))]
     assert not asked, ('the short form now sends %s without an older answer. Describe it on /privacy/ as asked on the intake form '
                        'and move it out of OLDER here.' % asked)
 
@@ -122,3 +125,28 @@ def test_privacy_page_lists_every_resume_file_type_the_forms_accept():
     assert accepts == {'.pdf,.doc,.docx,.rtf,.txt'}, 'a resume picker accepts other file types now (%s): update the Privacy page' % accepts
     assert 'accept a PDF, Word (.docx or .doc), .rtf or .txt file.' in page
     assert 'Steady Path Careers LLC is a job search service' in page
+
+
+# r8: the IP address. The backend reads it only for answerLook and answerSave (api/handler.ts clientIp, ipHash: a keyed hash
+# in a rate_counters bucket name, deleted by app.cleanup_run after 2 days unused). Only the /answer/ page calls those.
+IP_SAY = ("When you use the page our emails' Yes and No buttons open, our backend reads your IP address only to limit how many "
+          "requests one address can make; your IP address itself is never stored or logged, only a scrambled code made from it "
+          "(a keyed hash), which is deleted after it has gone unused for 2 days.")
+HOST_SAY = 'Like any web host, Cloudflare receives your IP address and basic browser information when you open a page of this site.'
+
+
+def test_privacy_page_says_who_reads_your_ip_address(open_page):
+    import os
+    callers = []
+    for d, _, fs in os.walk(ROOT):
+        if '/_tools' in d or '/.git' in d or '/graphify-out' in d:
+            continue
+        for n in fs:
+            if n.endswith(('.js', '.html')):
+                with open(os.path.join(d, n), encoding='utf-8', errors='ignore') as f:
+                    if re.search(r'answer(Look|Save)', f.read()):
+                        callers.append(os.path.relpath(os.path.join(d, n), ROOT))
+    assert callers == ['assets/answer.js'], ('the actions whose IP address the backend reads (answerLook, answerSave) are now called '
+                                             'from %s: update the IP sentence on /privacy/' % callers)
+    text = visible_text(open_page('/privacy/'))
+    assert IP_SAY in text and HOST_SAY in text
