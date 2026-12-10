@@ -83,10 +83,6 @@ KNOWN = [
     ('assets/intake2.js', 'setup within 1 business day',
      "We go through your answers' : 'We go through your answers and resume') + '</b> within 1 business day.",
      'intake builder, done screen'),
-    ('terms/index.html', 'automated answer', 'Questions about pay numbers, accepting or declining an offer, legal matters, immigration, '
-     'benefits, unemployment or tax rules, discrimination, complaints, billing, health or personal matters get a holding reply, and a '
-     'person answers within 1 business day.',
-     "branch r2-terms-held (needs the owner's yes and a client email first)"),
 ]
 TEXT = re.compile(r'\.(html|js|json|vtt)$')
 SKIP = re.compile(r'^(_tools/(?!build-)|assets/vendor/|\.github/|pay/data\.json|testimonials\.json|manifest\.webmanifest)')

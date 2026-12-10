@@ -131,7 +131,7 @@
       "why": "Said in the recorded welcome video: re-record the video, then update the transcript and captions."
     },
     "terms_trial": {
-      "text": "While Steady Path is in its pilot, the service is free for {trial_days} days for anyone who signs up on or after November 10, 2026.",
+      "text": "The service is free for {trial_days} days for anyone who signs up on or after November 10, 2026.",
       "why": "Legal terms: write the new trial rule and keep the earlier sign-up dates, then change 'Last updated' on the terms page."
     },
     "terms_no_card": {
@@ -139,24 +139,72 @@
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
     "terms_price_in_writing": {
-      "text": "Before your pilot ends, you'll get the price in writing, and you only pay if you say yes.",
+      "text": "Before your free days end, you'll see the price in your portal, and you only pay if you start a paid plan.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
     "terms_no_renew": {
-      "text": "Nothing renews or charges on its own.",
+      "text": "Nothing renews or charges during your free days.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
-    "terms_paid_service": {
-      "text": "If you choose to keep going after the pilot, the fees, refunds and how to cancel are set out in a written agreement before any charge.",
+    "terms_day15": {
+      "text": "On day 15, your free days end and nothing is charged, because we don't have a card for you.",
+      "why": "Legal terms: day 15 is the day after the last free day (trial_days + 1); update by hand when trial_days changes, and change 'Last updated'."
+    },
+    "terms_day15_open": {
+      "text": "If you don't start a paid plan: OWNER TO CONFIRM (what stops on day 15, and what stays open, such as portal sign-in and the documents already made for you).",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
-    "terms_ok_in_writing": {
-      "text": "Nothing is charged without your OK in writing.",
+    "terms_before_pay": {
+      "text": "Before the payment page opens, you see the price, how often you pay and how to cancel, and you agree to them.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
-    "portal_cancel_notice": {
-      "text": "You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
-      "why": "Attorney-reviewed NJ cancellation notice (portal/index.html, CANCEL_NOTICE): change only with the attorney's wording."
+    "terms_first_charge": {
+      "text": "Your first charge is on the day you start your plan, and starting it during your free days ends them.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_monthly": {
+      "text": "Each month you are charged the same amount on the same date, to the card or wallet you used.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_emailed": {
+      "text": "After you pay, we email you the price and these renewal and cancel terms.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_how_cancel": {
+      "text": "You can cancel anytime: in your portal, open More, then Plan &amp; billing, then Manage billing, and confirm the cancel.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_email_cancel": {
+      "text": "You can also email <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a> and ask us to cancel.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_hired": {
+      "text": "If you tell us you are hired, we stop your billing within 1 business day.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_refund_3days": {
+      "text": "You may cancel within 3 business days of signing up and get a full refund.",
+      "why": "Legal terms: must say the same as the portal cancellation notice (portal_cancel_notice); change both together, and change 'Last updated'."
+    },
+    "terms_refund_after": {
+      "text": "Refunds after those 3 business days, for the rest of a month you paid for or for an add-on: OWNER TO CONFIRM.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_refund_mistake": {
+      "text": "If we charge you by mistake, email us and we will refund the mistaken charge.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_change_cancel": {
+      "text": "If you have a paid plan and don't agree with a change, you can cancel before it takes effect.",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_cancel_heading": {
+      "text": "How to cancel, and when it takes effect",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_refunds_heading": {
+      "text": "Refunds",
+      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
     "terms_earlier_pilots": {
       "text": "If you signed up earlier, you keep the free pilot you signed up under: 60 days if you signed up before November 1, 2026, or 30 days if you signed up from November 1 to November 9, 2026.",
@@ -166,13 +214,13 @@
       "text": "Every free pilot is counted from the day your first job matches arrive, not the day you sign up.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
-    "terms_heading": {
-      "text": "The free pilot",
+    "terms_meta": {
+      "text": "free days, billing and cancelling, how AI is used, and your rights.",
       "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
     },
-    "terms_meta": {
-      "text": "the free pilot, how AI is used, and your rights.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+    "portal_cancel_notice": {
+      "text": "You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
+      "why": "Attorney-reviewed NJ cancellation notice (portal/index.html, CANCEL_NOTICE): change only with the attorney's wording."
     },
     "privacy_not_all": {
       "text": "Paid plans are not available to every client yet.",

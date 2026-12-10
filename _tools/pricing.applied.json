@@ -100,17 +100,29 @@
   "video_transcript_price": "Free for 14 days. Then $99 a month, only if you choose to continue.",
   "video_caption_price": "Then $99 a month, only if you choose to continue.",
   "video_no_card": "It takes about fifteen minutes, and there is no card.",
-  "terms_trial": "While Steady Path is in its pilot, the service is free for 14 days for anyone who signs up on or after November 10, 2026.",
+  "terms_trial": "The service is free for 14 days for anyone who signs up on or after November 10, 2026.",
   "terms_no_card": "No card is needed.",
-  "terms_price_in_writing": "Before your pilot ends, you'll get the price in writing, and you only pay if you say yes.",
-  "terms_no_renew": "Nothing renews or charges on its own.",
-  "terms_paid_service": "If you choose to keep going after the pilot, the fees, refunds and how to cancel are set out in a written agreement before any charge.",
-  "terms_ok_in_writing": "Nothing is charged without your OK in writing.",
-  "portal_cancel_notice": "You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
+  "terms_price_in_writing": "Before your free days end, you'll see the price in your portal, and you only pay if you start a paid plan.",
+  "terms_no_renew": "Nothing renews or charges during your free days.",
+  "terms_day15": "On day 15, your free days end and nothing is charged, because we don't have a card for you.",
+  "terms_day15_open": "If you don't start a paid plan: OWNER TO CONFIRM (what stops on day 15, and what stays open, such as portal sign-in and the documents already made for you).",
+  "terms_before_pay": "Before the payment page opens, you see the price, how often you pay and how to cancel, and you agree to them.",
+  "terms_first_charge": "Your first charge is on the day you start your plan, and starting it during your free days ends them.",
+  "terms_monthly": "Each month you are charged the same amount on the same date, to the card or wallet you used.",
+  "terms_emailed": "After you pay, we email you the price and these renewal and cancel terms.",
+  "terms_how_cancel": "You can cancel anytime: in your portal, open More, then Plan &amp; billing, then Manage billing, and confirm the cancel.",
+  "terms_email_cancel": "You can also email <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a> and ask us to cancel.",
+  "terms_hired": "If you tell us you are hired, we stop your billing within 1 business day.",
+  "terms_refund_3days": "You may cancel within 3 business days of signing up and get a full refund.",
+  "terms_refund_after": "Refunds after those 3 business days, for the rest of a month you paid for or for an add-on: OWNER TO CONFIRM.",
+  "terms_refund_mistake": "If we charge you by mistake, email us and we will refund the mistaken charge.",
+  "terms_change_cancel": "If you have a paid plan and don't agree with a change, you can cancel before it takes effect.",
+  "terms_cancel_heading": "How to cancel, and when it takes effect",
+  "terms_refunds_heading": "Refunds",
   "terms_earlier_pilots": "If you signed up earlier, you keep the free pilot you signed up under: 60 days if you signed up before November 1, 2026, or 30 days if you signed up from November 1 to November 9, 2026.",
   "terms_pilot_counted": "Every free pilot is counted from the day your first job matches arrive, not the day you sign up.",
-  "terms_heading": "The free pilot",
-  "terms_meta": "the free pilot, how AI is used, and your rights.",
+  "terms_meta": "free days, billing and cancelling, how AI is used, and your rights.",
+  "portal_cancel_notice": "You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
   "privacy_not_all": "Paid plans are not available to every client yet.",
   "privacy_payments_record": "if you buy a paid plan or add-on in your portal: before the payment page opens, we record what you agreed to buy, the time, and the date of the terms you were shown.",
   "privacy_hired_record": "If you tell us in your portal that you were hired, we record that date and get a note, so your plan can end.",
@@ -132,7 +144,8 @@
    "questions/index.html": 1
   },
   "free_for_heading": {
-   "index.html": 1
+   "index.html": 1,
+   "terms/index.html": 1
   },
   "free_for_pilot": {
    "_tools/build-app.py": 1,
@@ -264,7 +277,8 @@
    "portal/index.html": 1
   },
   "portal_renews": {
-   "portal/index.html": 1
+   "portal/index.html": 1,
+   "terms/index.html": 1
   },
   "portal_pay_today": {
    "portal/index.html": 1
@@ -279,7 +293,8 @@
    "portal/index.html": 1
   },
   "portal_not_ny": {
-   "portal/index.html": 1
+   "portal/index.html": 1,
+   "terms/index.html": 1
   },
   "portal_not_area": {
    "portal/index.html": 1
@@ -323,7 +338,8 @@
    "delete-account/index.html": 1
   },
   "delete_page_not_cancel": {
-   "delete-account/index.html": 1
+   "delete-account/index.html": 1,
+   "terms/index.html": 1
   },
   "delete_page_cancel_first": {
    "delete-account/index.html": 1
@@ -428,7 +444,8 @@
    "portal/index.html": 1
   },
   "portal_cancelling_stops": {
-   "portal/index.html": 1
+   "portal/index.html": 1,
+   "terms/index.html": 1
   },
   "portal_terms_emailed": {
    "portal/index.html": 1
@@ -473,14 +490,50 @@
   "terms_no_renew": {
    "terms/index.html": 1
   },
-  "terms_paid_service": {
+  "terms_day15": {
    "terms/index.html": 1
   },
-  "terms_ok_in_writing": {
+  "terms_day15_open": {
    "terms/index.html": 1
   },
-  "portal_cancel_notice": {
-   "portal/index.html": 1
+  "terms_before_pay": {
+   "terms/index.html": 1
+  },
+  "terms_first_charge": {
+   "terms/index.html": 1
+  },
+  "terms_monthly": {
+   "terms/index.html": 1
+  },
+  "terms_emailed": {
+   "terms/index.html": 1
+  },
+  "terms_how_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_email_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_hired": {
+   "terms/index.html": 1
+  },
+  "terms_refund_3days": {
+   "terms/index.html": 1
+  },
+  "terms_refund_after": {
+   "terms/index.html": 1
+  },
+  "terms_refund_mistake": {
+   "terms/index.html": 1
+  },
+  "terms_change_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_cancel_heading": {
+   "terms/index.html": 1
+  },
+  "terms_refunds_heading": {
+   "terms/index.html": 1
   },
   "terms_earlier_pilots": {
    "terms/index.html": 1
@@ -488,11 +541,11 @@
   "terms_pilot_counted": {
    "terms/index.html": 1
   },
-  "terms_heading": {
-   "terms/index.html": 1
-  },
   "terms_meta": {
    "terms/index.html": 2
+  },
+  "portal_cancel_notice": {
+   "portal/index.html": 1
   },
   "privacy_not_all": {
    "privacy/index.html": 1
