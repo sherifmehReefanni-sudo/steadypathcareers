@@ -518,7 +518,7 @@
   add({ id: 'welcome', stop: 0, bare: 1, html: function () {
     var resume = D._saved && D.name ? '<p class="i2-note">Welcome back, ' + esc(String(D.name).split(' ')[0]) + '. Your answers are saved on this device, so you can pick up where you left off.</p>' : '';
     return '<div class="i2-hi">' + SAM_HI + '<div><p class="i2-k">Steady Path Careers</p><h2 class="i2-h">Hi, welcome.</h2><p class="i2-p">About 3 minutes. Have your resume handy if you can.</p></div></div>' +
-      '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 14 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never sell your answers. Nothing goes to an employer unless you send it yourself.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 2 business days and email you. Matches show up in your portal.</span></li><li>' + icon('pin', 'ic sm') + '<span>We search jobs in New York and New Jersey, and remote jobs anywhere in the US.</span></li></ul>' +
+      '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 14 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never sell your answers. Nothing goes to an employer unless you send it yourself.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 2 business days and email you. Matches show up in your portal.</span></li><li>' + icon('pin', 'ic sm') + '<span>We search on-site and hybrid jobs in New Jersey, New York City and nearby counties (Nassau, Suffolk, Westchester, Rockland), and remote jobs open to people in your state.</span></li></ul>' +
       '<p class="i2-note i2-saves">Your answers save on this device as you go. Until you tap Send or ask for a finish-later link, we only see which step you are on. No name, no answers.</p>' + resume +
       (PREVIEW ? '<p class="i2-warn"><b>Preview.</b> This version sends nothing. At the end you will see exactly what it would send.</p>' : '');
   }, next: "Let's go", after: '<p class="i2-talk">Want to talk to a person first? Call or text <a href="tel:+17327590008">(732) 759-0008</a>.</p>' });
@@ -565,7 +565,7 @@
   /* the town cleaner and its markup are unchanged from the r1 location screen (passed review Dec 9, 2026) */
   add({ id: 'where', stop: 2, need: ['city', 'locBad', 'locMismatch', 'locComma', 'locState', 'locZip', 'locConfirm', 'v2.settingsPick', 'v2.payFloor'], html: function () {
     var l = locRaw(), hr = V.payUnit === 'Hourly';
-    return h('Where, and what pay?', 'We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland counties, and remote jobs anywhere in the US.') +
+    return h('Where, and what pay?', 'We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland counties, and remote jobs open to people in your state.') +
       '<div class="i2-loc"><div class="q i2-loct" id="q_f_city"><label class="lab" for="f_city">Town or city <span class="req" aria-hidden="true">*</span></label><input id="f_city" data-loc="t" type="text" aria-required="true" autocomplete="address-level2" autocapitalize="words" spellcheck="false" value="' + esc(l.t) + '"></div>' +
       '<div class="q" id="q_f_locState"><label class="lab" for="f_locState">State <span class="req" aria-hidden="true">*</span></label><select id="f_locState" data-loc="s" aria-required="true" autocomplete="address-level1"><option value="">Pick one</option>' + STATES.map(function (x) { return '<option value="' + x[0] + '"' + (l.s === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="q" id="q_f_locZip"><label class="lab" for="f_locZip">ZIP (optional)</label><input id="f_locZip" data-loc="z" type="text" inputmode="numeric" autocomplete="postal-code" autocapitalize="off" maxlength="10" value="' + esc(l.z) + '"></div></div>' +
@@ -847,8 +847,22 @@
     if (!hr && ty > 1000000) return 'Is ' + money(ty) + ' a year right for the pay you are aiming for? If it is right, tap Continue again.';
     return '';
   }
-  /* outside New York and New Jersey we search remote jobs: said once, never blocks */
-  function mktKey() { var l = locNow(), s = arr(V.settingsPick); return l.s && l.s !== 'NJ' && l.s !== 'NY' && s.indexOf('Remote') < 0 && s.indexOf('Open to all') < 0 ? l.s + '|' + s.join(',') : ''; }
+  /* where we search on-site and hybrid jobs (the Job matcher's SERVICE AREA): New Jersey, the five New York City boroughs and
+     Nassau, Suffolk, Westchester and Rockland counties; elsewhere, remote jobs only. Said once, never blocks.
+     New York is told apart by the ZIP's first 3 digits only where that is certain: 100-104 (the five boroughs, with 110-114
+     and 116), 106-108 (Westchester) and 110-119 (Queens, Nassau, Suffolk) are in the area; 120-149 is upstate. With no ZIP,
+     or 105 and 109 (shared with Putnam and Orange counties), the note says which areas get on-site and hybrid matches. */
+  var NY_IN = /^1(0[0-4678]|1\d)/, NY_OUT = /^1([2-3]\d|4\d)/;
+  function mktNote() {
+    var l = locNow(), s = arr(V.settingsPick), z = /^\d{5}/.test(l.z) ? l.z.slice(0, 3) : '', rem = s.indexOf('Remote') >= 0 || s.indexOf('Open to all') >= 0;
+    var tail = rem ? ' Tap Continue to keep your answers.' : ' Add Remote, or tap Continue to keep your answers.';
+    if (!l.s || l.s === 'NJ') return null;
+    if (l.s !== 'NY') return rem ? null : { key: l.s + '|' + s.join(','), msg: 'Outside New York and New Jersey we search remote jobs.' + tail };
+    if (remoteOnly() || NY_IN.test(z)) return null;
+    return { key: 'NY|' + z + '|' + s.join(','), msg: NY_OUT.test(z)
+      ? 'For now, in your part of New York we send remote jobs only, not on-site or hybrid jobs near you.' + tail
+      : 'In New York, on-site and hybrid matches cover New York City and Nassau, Suffolk, Westchester and Rockland counties. Elsewhere in New York we send remote jobs only, not on-site or hybrid jobs.' + tail };
+  }
   function go(dir) {
     goAfterRead = false;
     if (dir > 0) {
@@ -868,7 +882,7 @@
       if (m.length) { bad = m; msgKind = 'err'; msg = msgFor(m); render(); return; }
       if (s.id === 'where') {
         var pq = payQuestion(), pk = (V.payUnit || 'Yearly') + '|' + V.payFloor + '|' + V.payTarget; if (pq && payOk !== pk) { payOk = pk; bad = []; msgKind = 'info'; msg = esc(pq); render(); return; }
-        var mk = mktKey(); if (mk && mktOk !== mk) { mktOk = mk; bad = []; msgKind = 'info'; msg = esc('Outside New York and New Jersey we search remote jobs. Add Remote, or tap Continue to keep your answers.'); render(); return; }
+        var mk = mktNote(); if (mk && mktOk !== mk.key) { mktOk = mk.key; bad = []; msgKind = 'info'; msg = esc(mk.msg); render(); return; }
       }
       if (s.id === 'contact') { var nm = String(D.name || '').trim(); if (nm.split(/\s+/).length < 2 && nameOk !== nm) { nameOk = nm; bad = []; msgKind = 'info'; msg = esc('Is that your full name? Tap Continue to keep it.'); render(); return; } }
       if (s.id === 'resume' && !file && !V.noResume) noFileOk = true; /* "Add it later" */

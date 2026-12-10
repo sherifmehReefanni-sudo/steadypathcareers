@@ -16,6 +16,8 @@ so the location checks start from saved answers that hold those two (NO_CITY), a
 import copy
 import re
 
+import pytest
+
 from conftest import INTAKE_DONE, visible_text
 from test_backend_switch import go as go_to, replies, with_backend
 from test_intake import at, cont, screen_id, sign, start
@@ -44,16 +46,83 @@ def test_where_screen_has_town_state_and_zip_with_autofill(open_page):
         assert box and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'a location field runs off a phone screen'
 
 
+AREAS_WHERE = ('We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland '
+               'counties, and remote jobs open to people in your state.')
+AREAS_WELCOME = ('We search on-site and hybrid jobs in New Jersey, New York City and nearby counties (Nassau, Suffolk, Westchester, '
+                 'Rockland), and remote jobs open to people in your state.')
+NY_OUT_NOTE = 'For now, in your part of New York we send remote jobs only, not on-site or hybrid jobs near you.'
+NY_ANY_NOTE = ('In New York, on-site and hybrid matches cover New York City and Nassau, Suffolk, Westchester and Rockland counties. '
+               'Elsewhere in New York we send remote jobs only, not on-site or hybrid jobs.')
+
+
 def test_where_screen_names_the_areas_the_matcher_covers(open_page):
-    """the "Where, and what pay?" line says only what the Job matcher does (SERVICE AREA: on site and hybrid jobs in New
-    Jersey, the five New York City boroughs, and Nassau, Suffolk, Westchester or Rockland County; remote jobs open to US
-    workers). "Near you in New York" was false for upstate New York (owner review, Dec 10, 2026)."""
+    """the welcome and "Where, and what pay?" lines say only what the Job matcher does (SERVICE AREA: on site and hybrid jobs in
+    New Jersey, the five New York City boroughs, and Nassau, Suffolk, Westchester or Rockland County; remote jobs only when
+    they hire in the client's state, as the Questions page says). "Near you in New York" and "remote jobs anywhere in the US"
+    overstated it (owner review, Dec 10, 2026)."""
     page = start(open_page)
+    text = visible_text(page)
+    assert AREAS_WELCOME in text, 'the welcome screen does not name the areas'
     at(page, 'where')
     text = visible_text(page)
-    assert ('We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland '
-            'counties, and remote jobs anywhere in the US.') in text
-    assert 'near you in New York' not in text
+    assert AREAS_WHERE in text
+    for wrong in ('near you in New York', 'remote jobs anywhere in the US', 'We search jobs in New York and New Jersey'):
+        assert wrong not in text, wrong
+
+
+def _where(page, town, state, zip_='', settings=('On site',)):
+    """fill the where screen: town, state, ZIP and exactly these work settings (the saved answers hold Remote)"""
+    at(page, 'where')
+    page.fill('#f_city', town)
+    page.select_option('#f_locState', state)
+    page.fill('#f_locZip', zip_)
+    for v in ('On site', 'Hybrid', 'Remote', 'Open to all'):
+        card = page.locator('#i2 [data-card][data-v="%s"]' % v)
+        on = card.get_attribute('aria-pressed') == 'true' or card.get_attribute('aria-checked') == 'true' or 'on' in (card.get_attribute('class') or '').split()
+        if on != (v in settings):
+            card.click()
+    cont(page)
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_out_of_area_note_for_new_york(open_page, width):
+    """the out-of-area note: upstate New York (ZIP 120 to 149) is told it gets remote jobs only; a New York ZIP that is
+    surely in the area (NYC, Westchester 106-108, Long Island) gets no note; New York with no ZIP, or 105 and 109 (shared with
+    Putnam and Orange counties), is told which areas get on-site and hybrid matches. Said once, never blocks, nothing saved
+    changes."""
+    page = start(open_page, NO_CITY, width=width)
+    _where(page, 'Albany', 'NY', '12207')
+    assert screen_id(page) == 'where'
+    note = page.inner_text('#i2msg')
+    assert note == NY_OUT_NOTE + ' Add Remote, or tap Continue to keep your answers.', note
+    box = page.locator('#i2msg').bounding_box()
+    assert box and box['x'] >= 0 and box['x'] + box['width'] <= width, 'the note runs off the screen'
+    cont(page)
+    assert screen_id(page) == 'contact', 'the note blocked'
+    assert payload(page)['city'] == 'Albany, NY 12207'
+
+    page = start(open_page, NO_CITY, width=width)
+    _where(page, 'Ithaca', 'NY', '', ('Hybrid', 'Remote'))
+    assert page.inner_text('#i2msg') == NY_ANY_NOTE + ' Tap Continue to keep your answers.'
+    cont(page)
+    assert screen_id(page) == 'contact'
+
+    page = start(open_page, NO_CITY, width=width)
+    _where(page, 'Carmel', 'NY', '10512')  # 105: Westchester and Putnam share it
+    assert page.inner_text('#i2msg').startswith(NY_ANY_NOTE)
+
+    for town, z in (('Brooklyn', '11201'), ('White Plains', '10601'), ('Riverhead', '11901')):
+        page = start(open_page, NO_CITY, width=width)
+        _where(page, town, 'NY', z)
+        assert screen_id(page) == 'contact', '%s %s got a note: %s' % (town, z, page.inner_text('#i2msg'))
+
+    page = start(open_page, NO_CITY, width=width)
+    _where(page, 'Albany', 'NY', '12207', ('Remote',))  # remote only: nothing to say
+    assert screen_id(page) == 'contact'
+
+    page = start(open_page, NO_CITY, width=width)
+    _where(page, 'Trenton', 'NJ', '', ('On site',))
+    assert screen_id(page) == 'contact'
 
 
 def test_town_without_state_asks_for_the_state(open_page):
