@@ -44,6 +44,18 @@ def test_where_screen_has_town_state_and_zip_with_autofill(open_page):
         assert box and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'a location field runs off a phone screen'
 
 
+def test_where_screen_names_the_areas_the_matcher_covers(open_page):
+    """the "Where, and what pay?" line says only what the Job matcher does (SERVICE AREA: on site and hybrid jobs in New
+    Jersey, the five New York City boroughs, and Nassau, Suffolk, Westchester or Rockland County; remote jobs open to US
+    workers). "Near you in New York" was false for upstate New York (owner review, Dec 10, 2026)."""
+    page = start(open_page)
+    at(page, 'where')
+    text = visible_text(page)
+    assert ('We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland '
+            'counties, and remote jobs anywhere in the US.') in text
+    assert 'near you in New York' not in text
+
+
 def test_town_without_state_asks_for_the_state(open_page):
     page = start(open_page, NO_CITY)
     at(page, 'where')

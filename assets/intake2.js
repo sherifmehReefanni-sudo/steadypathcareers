@@ -565,7 +565,7 @@
   /* the town cleaner and its markup are unchanged from the r1 location screen (passed review Dec 9, 2026) */
   add({ id: 'where', stop: 2, need: ['city', 'locBad', 'locMismatch', 'locComma', 'locState', 'locZip', 'locConfirm', 'v2.settingsPick', 'v2.payFloor'], html: function () {
     var l = locRaw(), hr = V.payUnit === 'Hourly';
-    return h('Where, and what pay?', 'We search jobs near you in New York and New Jersey, and remote jobs anywhere in the US.') +
+    return h('Where, and what pay?', 'We search on-site and hybrid jobs in New Jersey, New York City and Nassau, Suffolk, Westchester and Rockland counties, and remote jobs anywhere in the US.') +
       '<div class="i2-loc"><div class="q i2-loct" id="q_f_city"><label class="lab" for="f_city">Town or city <span class="req" aria-hidden="true">*</span></label><input id="f_city" data-loc="t" type="text" aria-required="true" autocomplete="address-level2" autocapitalize="words" spellcheck="false" value="' + esc(l.t) + '"></div>' +
       '<div class="q" id="q_f_locState"><label class="lab" for="f_locState">State <span class="req" aria-hidden="true">*</span></label><select id="f_locState" data-loc="s" aria-required="true" autocomplete="address-level1"><option value="">Pick one</option>' + STATES.map(function (x) { return '<option value="' + x[0] + '"' + (l.s === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="q" id="q_f_locZip"><label class="lab" for="f_locZip">ZIP (optional)</label><input id="f_locZip" data-loc="z" type="text" inputmode="numeric" autocomplete="postal-code" autocapitalize="off" maxlength="10" value="' + esc(l.z) + '"></div></div>' +
