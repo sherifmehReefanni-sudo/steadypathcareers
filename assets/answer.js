@@ -25,7 +25,8 @@
     closed: 'This job posting has closed, so nothing was saved.',
     answered: 'You already answered this one. You can change it in your portal.',
     limit: 'Too many tries just now. Please try again in a few minutes.',
-    'not found': 'We could not find that job for you. Nothing was saved.'
+    'not found': 'We could not find that job for you. Nothing was saved.',
+    'plan needed': 'Your job list is paused, so nothing was saved. Open your portal to see your options.'
   };
   function fail(e) { show('Nothing was saved', '<p class="err">' + esc(WHY[e] || 'This link is not active. Nothing was saved.') + '</p>' + SIGNIN); }
   function call(action) {

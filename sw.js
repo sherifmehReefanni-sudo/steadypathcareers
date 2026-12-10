@@ -5,7 +5,7 @@ var ASSETS = ['/', '/offline.html', '/assets/site.css?v=sp-20261110r30', '/asset
 /* r26: new logo. Install fetches every file above past the browser's HTTP cache (cache: 'reload'), so the new mark and icons arrive fresh. */
 /* the portal's app shell: the page and its two files (Nov 15, 2026: one portal-app.css and one portal-app.js replace the round
    files). Never client data: the API is cross-origin and never touched. */
-ASSETS = ASSETS.concat(['/portal/', '/assets/portal-app.css?v=sp-20261209r1p4', '/assets/portal-app.js?v=sp-20261209r3a']);
+ASSETS = ASSETS.concat(['/portal/', '/assets/portal-app.css?v=sp-20261209r1p4', '/assets/portal-app.js?v=sp-20261209r6']);
 /* Sam live (r2-sam): the portal's moving Sam (empty states); without them offline he is the still image */
 ASSETS = ASSETS.concat(['/assets/sam-live.css?v=sp-20261209r2x', '/assets/sam-live.js?v=sp-20261209r2x', '/img/sam/live/sam-wave.svg?v=sp-20261209r2x']);
 /* r37: new home page files */

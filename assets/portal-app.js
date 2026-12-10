@@ -970,6 +970,7 @@ function vMore() {
   if (typeof vOffer === 'function') tools.push(['<button type="button" data-go="offer">', 'Offer check', 'Compare an offer with posted pay.', '</button>']); /* r44 */
   if (typeof vTraining === 'function') tools.push(['<button type="button" data-go="training">', 'Training and benefits', 'Public programs, with links to their official pages.', '</button>']); /* r45 */
   if (typeof fitOn === 'function' && fitOn()) tools.push(['<button type="button" data-go="fit">', FIT_NAME, 'An interest guide. Optional.', '</button>']);
+  if (paused()) tools = []; /* r6: paused, so the job tools wait until a plan starts */
   rows.push(['<button type="button" data-help>', 'Help', 'Something broken or urgent, and how to reach us.', '</button>']);
   if (billOn()) rows.push(['<button type="button" data-go="billing">', 'Plan &amp; billing', '', '</button>']);
   rows.push(['<button type="button" data-go="prefs">', 'Search settings', 'Roles, pay floor, commute and how we contact you.', '</button>']);

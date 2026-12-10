@@ -48,6 +48,12 @@ body { overflow-x: hidden; }
 /* round 12: help links; an email address never breaks mid-word */
 .hnw { white-space: nowrap; }
 .hlink { color: var(--navy); font-weight: 800; white-space: nowrap; display: inline-block; min-height: 24px; }
+/* r6: the paused screen (free days ended, no plan yet) */
+.pz .pz-card { display: grid; gap: 12px; }
+.pz .pz-card p { margin: 0; }
+.pz .pz-card .btn { justify-self: start; }
+.pz .hlink { display: inline-flex; align-items: center; min-height: 44px; }
+.pz .pz-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .acct .menu a[role="menuitem"] { display: flex; align-items: center; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--navy); text-decoration: none; box-sizing: border-box; }
 .acct .menu a[role="menuitem"]:hover { background: var(--sunk); }
 .acct .menu .mlegal { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
@@ -1072,6 +1078,7 @@ function load() {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
     S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
+    if (d.pause) { S.askJob = null; S.wantReview = null; } /* r6: paused, so no job to open */
     S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
@@ -1097,6 +1104,7 @@ function load() {
       else if (rj) S.flash = 'Your documents for ' + coName(rj) + ' are not ready yet. ' + whenReady();
       else S.flash = 'We couldn\'t find that job. Here are all your jobs.';
     }
+    if (paused() && !PAUSE_OPEN.test(S.view) && !S.focusTo) S.focusTo = '.ptitle h1'; /* r6: the paused screen's heading */
     render();
     if (S.scrollRu) { S.scrollRu = false; var ruh = document.getElementById('ruH'); if (ruh) { try { ruh.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { ruh.scrollIntoView(); } } }
     if (typeof r18AfterLoad === 'function') r18AfterLoad(); /* round 18: a milestone not celebrated yet on any device */
@@ -2252,7 +2260,7 @@ function vDocs() {
   groups.sort(function (a, b) { var ca = a.job && a.job.closed ? 1 : 0, cb = b.job && b.job.closed ? 1 : 0; return ca - cb || a.r - b.r || (a.k ? 1 : 0) - (b.k ? 1 : 0) || a.i - b.i; });
   var n = docsReady(), kits = groups.filter(function (g) { return g.job && g.docs.some(needsOk); }).length, anyPrep = d.docs.some(function (x) { return docKind(x.name) === 'prep'; });
   var dTitle = kits ? kits + (kits === 1 ? ' job has' : ' jobs have') + ' documents to review' : n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK' : 'Your documents';
-  return shell('docs', dTitle, (kits && n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK.' : 'Open, approve or ask for changes.') + (anyPrep ? ' Interview prep is for reading; it needs no OK.' : '')) +
+  return shell('docs', dTitle, (kits && n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK.' : paused() ? 'Open, download or approve.' : 'Open, approve or ask for changes.') + (anyPrep ? ' Interview prep is for reading; it needs no OK.' : '')) +
     '<div class="pband" aria-hidden="true"></div><main class="pmain">' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + (d.docs.length ? groups.map(function (g) {
       return '<section class="dgrp' + (g.docs.some(function (x) { return x.closedJob; }) ? ' closed' : '') + '"><h2>' + (g.job ? esc(g.job.title) + '<span>' + esc(g.job.company) + '</span>' : g.k ? 'For job ' + esc(g.k) : 'General') + '</h2>' +
         (g.docs.some(function (x) { return x.closedJob; }) ? '<p class="cnote">This posting is no longer open, so these don\'t need your OK. They stay here for your records.</p>' : '') +
@@ -2275,7 +2283,7 @@ function docCard(x, i, grp) {
     docVerHtml(x) + (x.request ? '<p class="meta">Your note: ' + esc(x.request) + '</p>' : '') +
     '<div class="acts' + (f ? ' files' : '') + '">' + fileBtns(f, { pdf: 'PDF', word: 'Word', pdfAria: 'Download ' + noun + ' as PDF', wordAria: 'Download ' + noun + ' as Word' }) +
       (link ? '<a class="kbtn" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer"' + (f && gdocId(x.link) ? ' aria-label="' + esc('Open ' + noun + ' in Google Docs') + '">' + IC.ext + 'Google Docs' : '>' + IC.ext + 'Open') + '</a>' : '') +
-    (ready ? '<button class="kbtn ok" data-approve="' + id + '"' + (busy ? ' disabled' : '') + '>' + IC.check + (busy ? 'Saving…' : 'Approve') + '</button>' : '') + (ready || prepRd ? '<button class="kbtn" data-changes="' + id + '"' + (busy ? ' disabled' : '') + '>Ask for changes</button>' : '') + '</div>' + (x.closedJob ? '' : heldNote(x, 'meta')) +
+    (ready ? '<button class="kbtn ok" data-approve="' + id + '"' + (busy ? ' disabled' : '') + '>' + IC.check + (busy ? 'Saving…' : 'Approve') + '</button>' : '') + ((ready || prepRd) && !paused() ? '<button class="kbtn" data-changes="' + id + '"' + (busy ? ' disabled' : '') + '>Ask for changes</button>' : '') + '</div>' + (x.closedJob ? '' : heldNote(x, 'meta')) +
     (S.changesFor === x.id ? '<div class="notebox"><label class="sr" for="changesText">What should change?</label>' + (S.changesErr ? '<p class="err" role="alert" id="chErr">' + esc(S.changesErr) + '</p>' : '') + '<textarea placeholder="What should change?" id="changesText"' + (S.changesErr ? ' aria-invalid="true" aria-describedby="chErr"' : '') + '>' + esc(S.changesDraft || '') + '</textarea><button class="btn" data-sendchanges="' + id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Sending…' : 'Send') + '</button></div>' : '') + '</div>';
 }
 
@@ -2632,7 +2640,8 @@ function drawView() {
   if (S.view === 'fit' && !(typeof fitOn === 'function' && fitOn())) S.view = 'home'; /* r27: no fit object from the API, no fit screen (r42: Home) */
   if (S.view === 'billing' && !billOn()) S.view = 'home'; /* round 25: no billing object from the API, no billing screen (r42: Home) */
   if (S.view !== 'feedback' || S.flow || S.deck) S.fbHelp = false; /* r36: Help mode ends as soon as any other screen is shown, however it was reached */
-  var html = S.deck ? vDeck() : S.flow ? (S.flow.kind === 'apply' ? vApply : vReview)() : ({ home: vHome, jobs: vJobs, docs: vDocs, apps: vApps, iv: vIv, more: vMore, 'delete': vDelete, practice: typeof vPractice === 'function' ? vPractice : vHome, fu: typeof vFu === 'function' ? vFu : vHome, offer: typeof vOffer === 'function' ? vOffer : vHome, training: typeof vTraining === 'function' ? vTraining : vHome, feedback: vFeedback, prefs: vPrefs, prep: vPrep, fit: vFit, billing: vBilling }[S.view] || vHome)();
+  if (paused()) S.flow = null; /* r6: no job screen while paused (there are no jobs to show) */
+  var html = paused() && !PAUSE_OPEN.test(S.view) ? vPaused() : S.deck ? vDeck() : S.flow ? (S.flow.kind === 'apply' ? vApply : vReview)() : ({ home: vHome, jobs: vJobs, docs: vDocs, apps: vApps, iv: vIv, more: vMore, 'delete': vDelete, practice: typeof vPractice === 'function' ? vPractice : vHome, fu: typeof vFu === 'function' ? vFu : vHome, offer: typeof vOffer === 'function' ? vOffer : vHome, training: typeof vTraining === 'function' ? vTraining : vHome, feedback: vFeedback, prefs: vPrefs, prep: vPrep, fit: vFit, billing: vBilling }[S.view] || vHome)();
   var daOn = typeof daSheetOn === 'function' && daSheetOn(); if (daOn) html += daSheet(); /* C16: the answers sheet, over any screen but the deck and the review and apply screens */
   var cur = !S.deck && S.flow && S.flow.kind === 'review' ? app.querySelector('.rv[data-rv]') : null;
   if (cur && cur.getAttribute('data-rv') === S.flow.job && cur.getAttribute('data-sig') === S.rvSig) patchLive(app, html); else app.innerHTML = html;
@@ -2651,6 +2660,29 @@ function drawView() {
   appScroll();
   if (S.scrollJob && S.status === 'ready') { var sj = document.querySelector('#app [data-jc="' + cssq(S.scrollJob) + '"]'); S.scrollJob = null; if (sj) { try { sj.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { sj.scrollIntoView(); } } }
 }
+/* ---- r6: paused after the free days ----
+   The backend sends me.pause ({ since, trialEnds }) with no jobs and no applications when the free days ended and no plan was
+   picked. Without it nothing here applies. While paused, every view outside these draws vPaused in its place: Documents (download
+   and approve), More, Plan & billing, Feedback, Delete my account and Search settings (the delete screen points there for a copy
+   of the client's data). Plan & billing keeps its own rules (no prices or purchase from an app visit, the NJ buy gate). */
+var PAUSE_OPEN = /^(docs|more|billing|feedback|delete|prefs)$/;
+function paused() { return !!(S.data && S.data.pause); }
+var BILL_PAID_MSG = 'Payment received. It can take up to 30 minutes to show here.';
+function vPaused() {
+  var p = S.data.pause || {}, ends = /^\d{4}-\d\d-\d\d/.test(String(p.trialEnds || '')) ? 'Your free days ended on ' + fmtDate(String(p.trialEnds).slice(0, 10)) + '.' : '';
+  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, the NJ gate, not an app visit */
+  var next = !billNJ() ? '<p>Plans cannot be picked in your portal yet.</p>' :
+    S.fromApp ? '<p>We emailed you how to continue. Questions? ' + helpHtml() + '</p>' :
+    '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
+  return shell(S.view, 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
+    '<main class="pmain pz">' + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
+    '<section class="card pz-card" aria-label="Your plan"><p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
+    '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>' + next + '</section>' +
+    '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>' +
+    '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p><div class="pz-acts"><button type="button" class="linkbtn" data-go="delete">Delete my account</button><button type="button" class="linkbtn" data-signout>Sign out on this device</button></div></footer>' +
+    legalLinks() + '</main>' + tabbar(S.view);
+}
+document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pzcheck]')) refreshData(true); });
 /* round 12: the full-page error, with the logo, Try again, Sign in again and the help links. A connection problem and a page
    that could not be built get different words; the real error is in the console. */
 function vError() {
@@ -3836,7 +3868,7 @@ function vBilling() {
   }
   if (S.fromApp) { how = ''; pass = ''; buy = ''; } /* r1 round 2: from the app, status only: no prices, plan pitch, agree box, buy or add-on buttons */
   return shell('billing', 'Plan &amp; billing', '') + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain bl">' + (S.billPaid ? '<div class="sent" role="status">Payment received. It can take up to 30 minutes to show here.</div>' : '') +
+    '<main class="pmain bl">' + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div>' : '') +
     hero + how + pass + buy +
     '<section class="bl-manage bl-io" aria-labelledby="blManH"><h2 class="bl-h" id="blManH" style="font-size:17px">Receipts, card and cancel</h2><div>' + billManage() + '</div>' + hire + '</section>' +
     '<footer class="help"><p><b>Questions about billing?</b> ' + helpHtml() + '</p></footer>' +
@@ -3922,6 +3954,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261209r3a"></script>
-<script src="../assets/portal-app.js?v=sp-20261209r3a"></script>
+<script src="../assets/portal-app.js?v=sp-20261209r6"></script>
 </body>
 </html>
