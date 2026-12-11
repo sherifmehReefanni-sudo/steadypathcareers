@@ -975,7 +975,7 @@ function vMore() {
   if (billOn()) rows.push(['<button type="button" data-go="billing">', 'Plan &amp; billing', '', '</button>']);
   rows.push(['<button type="button" data-go="prefs">', 'Search settings', 'Roles, pay floor, commute and how we contact you.', '</button>']);
   rows.push(['<button type="button" data-go="feedback">', 'Feedback', 'Tell us how it is going.', '</button>']);
-  if (!standalone() && !S.fromApp) rows.push(['<a href="/app/">', 'Get the app', 'For your phone. No app store needed.', '</a>']); /* r1: not for a visitor already in the app */
+  if (!standalone() && !S.fromApp) rows.push(['<a href="/app/">', APP_PWA[0], APP_PWA[1], '</a>']); /* r1: not for a visitor already in the app; r10: words from APP_PWA in portal/index.html */
   rows.push(['<button type="button" data-signout>', 'Sign out', 'On this device.', '</button>']);
   rows.push(['<button type="button" data-go="delete">', 'Delete my account', 'Ask us to delete your account and your data.', '</button>']);
   var list = function (rs) { return '<ul class="m-list">' + rs.map(function (r) { return '<li>' + r[0] + '<span class="m-tx"><b>' + r[1] + '</b>' + (r[2] ? '<span>' + r[2] + '</span>' : '') + '</span>' + IC.chev + r[3] + '</li>'; }).join('') + '</ul>'; };

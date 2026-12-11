@@ -1398,6 +1398,9 @@ function helpHtml() {
 /* r10: the app store buttons for the More view (assets/portal-app.js vMore). Written by _tools/app_badges.py from _tools/app_badges.json;
    an empty string while both store flags are off. Never edit it here. */
 var APP_BADGES = "";
+/* r10: the words of the add-to-home-screen links (More row title, More row line, sign-in screen line), written by the same tool:
+   "No app store needed" while both store flags are off, other words once a store button shows. Never edit it here. */
+var APP_PWA = ["Get the app", "For your phone. No app store needed.", "<a href=\"/app/\">Get the app<\/a> for your phone. No app store needed."];
 function legalLinks(cls) { return '<p class="' + (cls || 'legal') + '"><a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms</a></p>'; }
 function shell(active, title, sub) {
   var cl = S.data.client, first = cl.firstName || String(cl.name || '').split(' ')[0] || 'You';
@@ -1428,7 +1431,7 @@ function vSignin() {
       '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button> · <button type="button" class="linkbtn" data-changeemail>Wrong address? Change it</button></p>' :
       '<p class="psub">We\'ll email you a sign-in link and a code. Each works once. No password to remember.</p>' + (S.err ? '<div class="warn" role="alert">' + esc(S.err) + '</div>' : '') +
       '<form id="linkForm"><input type="email" id="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" value="' + esc(S.lastEmail || '') + '"><button class="btn gold" id="linkBtn" type="submit" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>') +
-    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine"><a href="/app/">Get the app</a> for your phone. No app store needed.</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
+    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine">' + APP_PWA[2] + '</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
 }
 
 /* ---- feedback ---- */

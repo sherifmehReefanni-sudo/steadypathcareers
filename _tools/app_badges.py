@@ -3,7 +3,8 @@
 Run  python3 _tools/app_badges.py  from the site root after changing a flag. It writes:
   - index.html: the block between the two app-badges markers (nothing between them while both flags are off);
   - portal/index.html: the APP_BADGES line (an empty string while both flags are off), which the More view in
-    assets/portal-app.js shows under Your account.
+    assets/portal-app.js shows under Your account, and the APP_PWA line: the words of the portal's two add-to-home-screen links
+    (More row and sign-in screen), which change only once a store button shows.
 python3 _tools/app_badges.py --check  lists what does not match the switch file and changes nothing (the site check does the same).
 
 The buttons are the site's own (a phone glyph and the words), not Google's or Apple's badge artwork."""
@@ -20,6 +21,13 @@ START = '<!-- app-badges: written by _tools/app_badges.py from _tools/app_badges
 END = '<!-- /app-badges -->'
 HOME_RX = re.compile(re.escape(START) + r'.*?' + re.escape(END), re.S)
 PORTAL_RX = re.compile(r'^var APP_BADGES = .*;$', re.M)
+PWA_RX = re.compile(r'^var APP_PWA = .*;$', re.M)
+# The add-to-home-screen links in the portal (the More row and the sign-in screen line, both to /app/). While both store flags are
+# off they keep their words from before r10 ("No app store needed"); once a store button shows, they say what /app/ really is, so
+# they never contradict the store buttons. [More row title, More row line, sign-in screen line (HTML)].
+PWA_OFF = ['Get the app', 'For your phone. No app store needed.', '<a href="/app/">Get the app</a> for your phone. No app store needed.']
+PWA_ON = ['Add to home screen', 'Use the website like an app, no download.',
+          '<a href="/app/">Add Steady Path to your home screen</a> to use the website like an app, no download.']
 ORDER = [('play', 'Get it on', 'Google Play'), ('appstore', 'Download on the', 'App Store')]
 # a plain phone with a down arrow; drawn for this site, not a store logo
 GLYPH = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
@@ -62,7 +70,7 @@ def badges(cfg):
 
 
 def render(cfg):
-    """(the home block with its markers, the portal APP_BADGES line)"""
+    """(the home block with its markers, the portal APP_BADGES line, the portal APP_PWA line)"""
     b = badges(cfg)
     home = START + ('\n<section class="getapp" id="get-the-app" aria-labelledby="getappH">' + STYLE +
                     '<div class="wrap getapp-in"><div class="getapp-tx"><h2 id="getappH">Already a client? Get the app</h2>'
@@ -70,7 +78,8 @@ def render(cfg):
                     if b else '') + END
     portal = ('<section class="m-grp getapp-p" aria-labelledby="mAppH">' + STYLE + '<h2 class="sec-h" id="mAppH">Phone app</h2>'
               + b + '</section>') if b else ''
-    return home, 'var APP_BADGES = %s;' % json.dumps(portal).replace('</', '<\\/')
+    pwa = PWA_ON if b else PWA_OFF
+    return home, 'var APP_BADGES = %s;' % json.dumps(portal).replace('</', '<\\/'), 'var APP_PWA = %s;' % json.dumps(pwa).replace('</', '<\\/')
 
 
 def problems(cfg, files):
@@ -78,7 +87,7 @@ def problems(cfg, files):
     for k in ('play', 'appstore'):
         if not isinstance(cfg.get(k), bool):
             out.append('%s: "%s" must be true or false' % (CONFIG, k))
-    home, portal = render(cfg)
+    home, portal, pwa = render(cfg)
     if len(HOME_RX.findall(files[HOME])) != 1:
         out.append('%s: the app-badges markers are missing or doubled' % HOME)
     elif HOME_RX.search(files[HOME]).group(0) != home:
@@ -88,13 +97,19 @@ def problems(cfg, files):
         out.append('%s: the APP_BADGES line is missing or doubled' % PORTAL)
     elif found[0] != portal:
         out.append('%s: the APP_BADGES line does not match %s; run python3 _tools/app_badges.py' % (PORTAL, CONFIG))
+    found = PWA_RX.findall(files[PORTAL])
+    if len(found) != 1:
+        out.append('%s: the APP_PWA line is missing or doubled' % PORTAL)
+    elif found[0] != pwa:
+        out.append('%s: the APP_PWA line does not match %s; run python3 _tools/app_badges.py' % (PORTAL, CONFIG))
     return out
 
 
 def apply(cfg, files):
     """{path: new text} for the two pages that change"""
-    home, portal = render(cfg)
-    new = {HOME: HOME_RX.sub(lambda m: home, files[HOME], count=1), PORTAL: PORTAL_RX.sub(lambda m: portal, files[PORTAL], count=1)}
+    home, portal, pwa = render(cfg)
+    new = {HOME: HOME_RX.sub(lambda m: home, files[HOME], count=1),
+           PORTAL: PWA_RX.sub(lambda m: pwa, PORTAL_RX.sub(lambda m: portal, files[PORTAL], count=1), count=1)}
     return {p: t for p, t in new.items() if t != files[p]}
 
 

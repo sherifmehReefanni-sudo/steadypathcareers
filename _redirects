@@ -3,5 +3,6 @@
 /start/classic /start/ 301
 /start/classic/* /start/ 301
 /AGENTS.md /404.html 302
+/.gitignore /404.html 302
 /.github /404.html 302
 /.github/* /404.html 302

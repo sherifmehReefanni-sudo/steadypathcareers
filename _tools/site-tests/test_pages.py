@@ -49,7 +49,7 @@ def test_missing_page_shows_404(open_page, base_url):
 
 
 @pytest.mark.parametrize('path', ['/AGENTS.md', '/_tools/site-tests/conftest.py', '/_tools/billing/copy_test.js',
-                                  '/.github/workflows/site-checks.yml'])
+                                  '/.github/workflows/site-checks.yml', '/.gitignore'])
 def test_internal_files_hidden(open_page, base_url, path):
     with open(os.path.join(ROOT, path.lstrip('/')), encoding='utf-8') as f:
         start = f.read(200).strip()[:80]

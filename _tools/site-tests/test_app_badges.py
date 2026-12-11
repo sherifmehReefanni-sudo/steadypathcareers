@@ -7,6 +7,8 @@ Every check here passes whichever way the flags are set: it reads the switch for
 3. One on: only that button; both on: both, each linking to exactly its store address.
 4. The block is never on /start/ or /start/v2/ (the intake), in any state.
 5. Portal: the buttons sit in More, never from the phone app (from=app) and never while paused.
+   The portal's add-to-home-screen links (More row, sign-in screen) say "No app store needed" exactly as before while both
+   flags are off, and other words once a store button shows, so they never contradict the buttons.
 6. The home block fits a 360 px phone in light and dark.
 Demo mode only for the portal; every POST and outside host is blocked by the conftest."""
 import copy
@@ -72,6 +74,8 @@ def test_a_page_edited_by_hand_fails_the_check():
     assert any('app-badges block does not match' in p for p in app_badges.problems(CFG, bad))
     bad = dict(files, **{'portal/index.html': files['portal/index.html'].replace(app_badges.render(CFG)[1], 'var APP_BADGES = "<p>x</p>";')})
     assert any('APP_BADGES line does not match' in p for p in app_badges.problems(CFG, bad))
+    bad = dict(files, **{'portal/index.html': files['portal/index.html'].replace(app_badges.render(CFG)[2], 'var APP_PWA = ["a", "b", "c"];')})
+    assert any('APP_PWA line does not match' in p for p in app_badges.problems(CFG, bad))
     cfg = copy.deepcopy(CFG)
     cfg['play'] = 'yes'
     assert any('must be true or false' in p for p in app_badges.problems(cfg, files))
@@ -79,10 +83,13 @@ def test_a_page_edited_by_hand_fails_the_check():
 
 @pytest.mark.parametrize('state', list(STATES))
 def test_render_writes_only_what_is_on(state):
-    home, portal = app_badges.render(cfg_for(state))
+    home, portal, pwa = app_badges.render(cfg_for(state))
     if state == 'both off':
         assert home == app_badges.START + app_badges.END and portal == 'var APP_BADGES = "";'
+        assert pwa == 'var APP_PWA = ["Get the app", "For your phone. No app store needed.", ' \
+                      '"<a href=\\"/app/\\">Get the app<\\/a> for your phone. No app store needed."];'
         return
+    assert 'store' not in pwa.lower() and '\u2014' not in pwa and not [w for w in BANNED if w in pwa.lower()]
     for h in (home, portal):
         assert ('play.google.com' in h) == STATES[state][0] and ('apps.apple.com' in h) == STATES[state][1], h
         assert '\u2014' not in h and '\u2013' not in h
@@ -204,3 +211,43 @@ def test_portal_more_fits_a_phone_in_dark(open_page):
     fg, bg = page.eval_on_selector('.getapp-p .sbadge', 'e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]')
     assert fg != bg and 'rgba(0, 0, 0, 0)' not in bg, (fg, bg)
     no_post(page)
+
+
+# ---- the add-to-home-screen links in the portal follow the switch ----
+OFF_ROW = 'Get the app For your phone. No app store needed.'
+ON_ROW = 'Add to home screen Use the website like an app, no download.'
+OFF_SIGNIN = 'Get the app for your phone. No app store needed.'
+ON_SIGNIN = 'Add Steady Path to your home screen to use the website like an app, no download.'
+
+
+def home_screen_row(page):
+    a = page.locator('.m-main a[href="/app/"]')
+    assert a.count() == 1, 'the add-to-home-screen row is missing from More'
+    return ' '.join(a.inner_text().split())
+
+
+@pytest.mark.parametrize('state', list(STATES))
+def test_more_row_words_follow_the_switch(open_page, state):
+    page = portal_more(open_page, state)
+    assert home_screen_row(page) == (OFF_ROW if state == 'both off' else ON_ROW)
+    no_post(page)
+
+
+@pytest.mark.parametrize('state', ['both off', 'play only', 'both on'])
+def test_sign_in_line_follows_the_switch(open_page, state):
+    page = open_page(None)
+    with_files(page, pages_for(state))
+    page.goto(page.base + '/portal/', wait_until='load')
+    page.wait_for_selector('#email')
+    line = page.locator('p.fine', has=page.locator('a[href="/app/"]'))
+    assert line.count() == 1
+    assert ' '.join(line.inner_text().split()) == (OFF_SIGNIN if state == 'both off' else ON_SIGNIN)
+    assert (OFF_SIGNIN in page.inner_text('body')) == (state == 'both off')
+    no_post(page)
+
+
+def test_published_portal_words_follow_the_switch(open_page):
+    page = open_page('/portal/', wait=1200)
+    page.wait_for_selector('#email')
+    on = CFG['play'] or CFG['appstore']
+    assert (ON_SIGNIN if on else OFF_SIGNIN) in ' '.join(page.inner_text('body').split())
