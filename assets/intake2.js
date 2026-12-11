@@ -16,10 +16,18 @@
   /* App mode (Dec 10, 2026): the mobile app opens this form in an in-app browser sheet at ?app=1. It stays on for this browser
      tab's session (a sessionStorage flag, nothing else), so a reload or a finish-later restore in the same sheet keeps it; a
      finish-later link opened later in a normal browser is a new session and is not in app mode. In app mode the intake sends
-     app: true and the done screen hands over to the app (steadypath://signin) in place of the portal. */
+     app: true and the done screen's main button opens the app (steadypath://signin), with the portal kept as a smaller link.
+     The app also passes s, a state value (16 to 64 of A-Z a-z 0-9 _ -), kept for the tab session beside the flag and added to
+     every steadypath://signin link so the app can match the hand-back to the sheet it opened. s is never sent to the backend;
+     a missing or malformed s is dropped. */
+  var APP_S_RX = /^[A-Za-z0-9_-]{16,64}$/;
+  var APP_S = '';
   var APP = (function () {
-    var on = false; try { on = new URLSearchParams(location.search).get('app') === '1'; } catch (e) {}
-    try { if (on) sessionStorage.setItem('sp_i2_app', '1'); else on = sessionStorage.getItem('sp_i2_app') === '1'; } catch (e) {}
+    var on = false, q = null; try { q = new URLSearchParams(location.search); on = q.get('app') === '1'; } catch (e) {}
+    try {
+      if (on) { var s = q.get('s') || ''; sessionStorage.setItem('sp_i2_app', '1'); if (APP_S_RX.test(s)) { APP_S = s; sessionStorage.setItem('sp_i2_app_s', s); } else sessionStorage.removeItem('sp_i2_app_s'); }
+      else if (sessionStorage.getItem('sp_i2_app') === '1') { on = true; var t = sessionStorage.getItem('sp_i2_app_s') || ''; APP_S = APP_S_RX.test(t) ? t : ''; }
+    } catch (e) {}
     return on;
   })();
   var TERMS_VERSION = '2026-11-12';
@@ -987,23 +995,37 @@
       render();
     }).catch(function () { busy = false; msgKind = 'err'; msg = 'Your intake did not send. Please check your connection and try again. Your answers are saved on this device.'; render(); });
   }
+  /* app mode, no token: "Email me a sign-in link instead" asks for the usual web sign-in link, only when tapped, once */
+  var linkEmail = '', linkAsked = false;
+  function askLink() {
+    if (!linkEmail || linkAsked) return; linkAsked = true;
+    var m = document.getElementById('i2altmsg'), done = function () { if (m) m.textContent = 'We sent a sign-in link to this email. Links are limited to 5 a day.'; };
+    var fail = function () { linkAsked = false; if (m) m.textContent = 'That did not send. Please check your connection and try again.'; };
+    try { post({ action: 'requestLink', email: linkEmail }).then(function (d) { if (d && d.ok) done(); else fail(); }, fail); } catch (e) { fail(); }
+  }
   function finish(preview, appKey, email) {
     var token = !preview && sent && sent.token ? sent.token : '';
-    /* app mode: a new account opens the app with its one-time key (or, from an older backend with no key, with the email); an
-       email already on file opens the app with the email, and the app sends the code */
-    var app = APP && !preview, appUrl = app ? 'steadypath://signin?' + (token && appKey ? 'k=' + encodeURIComponent(appKey) : 'email=' + encodeURIComponent(email || '')) : '';
+    /* app mode: a new account opens the app with its one-time key (or, from an older backend with no key, with the email). No
+       token (an email already on file, or a new account past the hourly session cap) opens the app with the email: the words are
+       the same in both cases and never say whether an account exists, and the web sign-in link is sent only if they tap for it. */
+    var app = APP && !preview, appUrl = app ? 'steadypath://signin?' + (token && appKey ? 'k=' + encodeURIComponent(appKey) : 'email=' + encodeURIComponent(email || '')) + (APP_S ? '&s=' + encodeURIComponent(APP_S) : '') : '';
     var lead = !app ? 'Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' :
-      token ? 'Your account is ready. Tap Open the app to sign in.' : 'An account with this email already exists. Tap Open the app and sign in with this email. The app will send you a code.';
+      token ? 'Your account is ready. Tap Open the app to sign in.' : 'Thanks, you are all set. Tap Open the app and sign in with this email. We will email you a 6 digit code.';
+    linkEmail = app && !token ? String(email || '') : ''; linkAsked = false;
     /* Supabase (C1-B): the session is already saved on this device, so "Open my portal" carries no token in its address; the ?t=
        link stays only where the device could not keep it. Apps Script: unchanged. */
     var tokenUrl = token && !(BACKEND.kind === 'supabase' && (function () { try { return localStorage.getItem('sp_token') === token; } catch (e) { return false; } })()) ? token : '';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "I don't have a resume" path) */
+    var portal = '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>';
+    /* app mode: the same portal link, smaller, so the portal steps on this screen (resume upload, Find Your Fit) still have a target */
+    var alt = app ? '<p class="i2-note" id="i2alt">' + portal.replace('class="btn gold"', 'class="i2-link"').replace('>Open my portal<', '>Open my portal in the browser<') +
+      (linkEmail ? ' <button type="button" class="i2-link" data-act="applink">Email me a sign-in link instead</button>' : '') + '</p><p class="i2-note" id="i2altmsg" role="status"></p>' : '';
     ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><div class="i2-hi">' + SAM_DONE + '<h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2></div>' +
       '<p class="i2-p"' + (app ? ' id="i2app"' : '') + '>' + lead + ' We set up your search within 2 business days and email you the job titles we suggest. We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.</p>' +
       (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume.' + (token ? '' : ' If the portal asks you to sign in, use the email you gave on this form.') + '</div>' : '') +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
-      '<div class="i2-ctas">' + (preview ? '' : app ? '<a class="btn gold" href="' + esc(appUrl) + '">Open the app</a>' : '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>') + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' +
+      '<div class="i2-ctas">' + (preview ? '' : app ? '<a class="btn gold" href="' + esc(appUrl) + '">Open the app</a>' : portal) + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' + alt +
       (preview ? '<details class="i2-sent" open><summary>Preview: what this would send</summary><p class="i2-note">Every field the current form sends is here with the same name. The new answers are under "v2". The resume file itself is attached only when it is really sent.</p><pre>' + esc(JSON.stringify(sent, null, 2)) + '</pre><button type="button" class="btn ghost" data-act="restart">Start the preview over</button></details>' : '') +
       '</section></div>';
     samScan();
@@ -1118,6 +1140,7 @@
     if (d.act === 'restart') { leaving = true; try { localStorage.removeItem(KEY); } catch (er) {} location.reload(); return; }
     if (d.act === 'later') { goAfterRead = false; laterOpen = !laterOpen; laterMsg = ''; render(false); var le = document.getElementById('i2lateremail'); if (le) le.focus(); return; }
     if (d.act === 'latersend') { sendLater(); return; }
+    if (d.act === 'applink') { askLink(); return; }
   });
   /* "Email me a link to finish later" (backend v1.27 intakeDraftSave). In PREVIEW it shows what would be sent and sends nothing. */
   var LATER_ERR = {
