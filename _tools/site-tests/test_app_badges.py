@@ -10,9 +10,13 @@ Every check here passes whichever way the flags are set: it reads the switch for
    The portal's add-to-home-screen links (More row, sign-in screen) say "No app store needed" exactly as before while both
    flags are off, and other words once a store button shows, so they never contradict the buttons.
 6. The home block fits a 360 px phone in light and dark.
+7. The add-to-home-screen page /app/ (r12): with both flags off it is byte for byte as before ("No app store needed");
+   once a store button shows, its title, descriptions and body no longer say there is no app store, and its top section
+   has one short line with the same buttons. The install steps stay in every state.
 Demo mode only for the portal; every POST and outside host is blocked by the conftest."""
 import copy
 import os
+import subprocess
 import sys
 
 import pytest
@@ -251,3 +255,125 @@ def test_published_portal_words_follow_the_switch(open_page):
     page.wait_for_selector('#email')
     on = CFG['play'] or CFG['appstore']
     assert (ON_SIGNIN if on else OFF_SIGNIN) in ' '.join(page.inner_text('body').split())
+
+
+# ---- 7. the add-to-home-screen page /app/ follows the switch (r12) ----
+APP = 'app/index.html'
+NO_STORE = ['no app store', 'app store needed', 'app store to visit', 'no app store and']
+ON_TITLE = 'Add Steady Path Careers to Your Phone Home Screen'
+ON_DESC = ('Add the Steady Path Careers website to your phone home screen: job matches, documents, questions and your '
+           'application tracker, with no download.')
+OFF_TITLE = 'Steady Path Careers App for iPhone and Android'
+OFF_DESC = ('Add Steady Path Careers to your phone home screen: job matches, documents, questions and your application '
+            'tracker. No app store needed.')
+
+
+def test_app_page_both_off_is_byte_identical_to_c21d003():
+    """the both-off page is the page as it was before the switch touched it (commit c21d003)"""
+    try:
+        old = subprocess.run(['git', 'show', 'c21d003:' + APP], cwd=ROOT, capture_output=True, check=True).stdout.decode('utf-8')
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip('commit c21d003 is not in this clone')
+    assert pages_for('both off')[APP] == old
+
+
+@pytest.mark.parametrize('state', ['play only', 'appstore only', 'both on'])
+def test_app_page_round_trip_back_to_off_is_byte_identical(state):
+    on = pages_for(state)
+    back = dict(on, **app_badges.apply(cfg_for('both off'), on))
+    assert back[APP] == pages_for('both off')[APP]
+    assert not app_badges.problems(cfg_for('both off'), back)
+
+
+def test_app_page_off_words_are_build_apps_own():
+    """the both-off words are the ones _tools/build-app.py writes, so a rebuild with both flags off changes nothing here"""
+    with open(os.path.join(ROOT, '_tools/build-app.py'), encoding='utf-8') as f:
+        src = f.read()
+    for frag in (OFF_TITLE, OFF_DESC, 'It takes about a minute. No app store and no download to search for.',
+                 'there is no app store to visit: you add it straight from your phone&#39;s browser.</p>',
+                 '<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p></div>'):
+        assert frag in src, frag
+
+
+@pytest.mark.parametrize('state', ['play only', 'appstore only', 'both on'])
+def test_app_page_on_lines_hold_no_store_claim_and_keep_the_text_rules(state):
+    html = pages_for(state)[APP]
+    low = html.lower()
+    assert not [w for w in NO_STORE if w in low], [w for w in NO_STORE if w in low]
+    lines = app_badges.app_lines(cfg_for(state))
+    for line in lines:
+        assert '\u2014' not in line and '\u2013' not in line, line
+        assert not [w for w in BANNED if w in line.lower()], line
+        assert 'fonts.' not in line and 'src=' not in line and '@import' not in line and 'url(' not in line
+    assert '<title>%s</title>' % ON_TITLE in html and OFF_TITLE not in html
+    assert html.count(ON_DESC) == 2 and OFF_DESC not in html
+
+
+@pytest.mark.parametrize('state', list(STATES))
+def test_app_page_in_each_state(open_page, state):
+    page = open_page(None)
+    with_files(page, pages_for(state))
+    page.goto(page.base + '/app/', wait_until='load')
+    on = state != 'both off'
+    head = page.evaluate("""() => [document.title, document.querySelector('meta[name=description]').content,
+        document.querySelector('meta[property="og:title"]').content, document.querySelector('meta[property="og:description"]').content]""")
+    assert head == ([ON_TITLE, ON_DESC, ON_TITLE, ON_DESC] if on else [OFF_TITLE, OFF_DESC, OFF_TITLE, OFF_DESC])
+    body = ' '.join(page.inner_text('body').split())
+    assert ('no app store' in body.lower()) == (not on)
+    # buttons and addresses exact, only in the top section's store line
+    assert store_links(page) == WANT[state]
+    box = page.locator('.phero-copy .ap-store')
+    assert box.count() == (1 if on else 0) and page.locator('.sbadges, .sbadge').count() == (1 + len(WANT[state]) if on else 0)
+    if on:
+        assert box.is_visible()
+        assert box.locator('p').inner_text() == 'Prefer an app from the store? You can get that instead.'
+        names = [n.replace('\n', ' ') for n in box.locator('.sbadge').all_inner_texts()]
+        assert names == [{PLAY: 'Get it on Google Play', APPLE: 'Download on the App Store'}[u] for u in WANT[state]], names
+        for a in box.locator('.sbadge').all():
+            assert a.get_attribute('rel') == 'noopener' and a.get_attribute('target') == '_blank' and a.bounding_box()['height'] >= 44
+        assert 'add the website straight from your phone' in body
+        assert 'It takes about a minute, straight from your phone\'s browser, with no download.' in body
+    # the install steps and behaviour stay in every state
+    for os_name in ('iPhone', 'Android'):
+        card = page.locator('.ap-os .card', has=page.locator('h3', has_text=os_name))
+        assert card.count() == 1 and card.locator('li').count() == 4
+    assert page.locator('[data-install]').count() == 2 and page.locator('[data-install-go]').count() == 1
+    assert page.locator('.ap-qr svg').count() == 1 and page.locator('#signin .ap-code li').count() == 3
+
+
+def test_app_page_hand_edit_or_stale_state_fails_the_check():
+    files = app_badges.read(ROOT)
+    on = CFG['play'] or CFG['appstore']
+    # a page left in another state
+    other = pages_for('both off' if on else 'both on')
+    assert any(APP in p and 'does not match' in p for p in app_badges.problems(CFG, dict(files, **{APP: other[APP]})))
+    # one store state left in place after the flags moved to another
+    stale = pages_for('play only')
+    assert any(APP in p and 'does not match' in p for p in app_badges.problems(cfg_for('both on'), stale))
+    # a line edited by hand
+    line = app_badges.app_lines(CFG)[4]
+    hand = files[APP].replace(line, line.replace('about a minute', 'two minutes'))
+    assert hand != files[APP]
+    assert any(APP in p and 'missing' in p for p in app_badges.problems(CFG, dict(files, **{APP: hand})))
+    # a line doubled by hand
+    dup = files[APP].replace(line, line + line)
+    assert any(APP in p for p in app_badges.problems(CFG, dict(files, **{APP: dup})))
+
+
+def test_app_page_as_published_follows_the_switch(open_page):
+    page = open_page('/app/')
+    on = CFG['play'] or CFG['appstore']
+    assert page.title() == (ON_TITLE if on else OFF_TITLE)
+    want = ([PLAY] if CFG['play'] else []) + ([APPLE] if CFG['appstore'] else [])
+    assert store_links(page) == want
+
+
+@pytest.mark.parametrize('scheme', ['light', 'dark'])
+def test_app_page_store_line_fits_a_phone(open_page, scheme):
+    page = open_page(None, width=360, height=780)
+    page.emulate_media(color_scheme=scheme)
+    with_files(page, pages_for('both on'))
+    page.goto(page.base + '/app/', wait_until='load')
+    assert page.evaluate('document.documentElement.scrollWidth') <= 360
+    fg, bg = page.eval_on_selector('.ap-store .sbadge', 'e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]')
+    assert fg != bg and 'rgba(0, 0, 0, 0)' not in bg, (fg, bg)

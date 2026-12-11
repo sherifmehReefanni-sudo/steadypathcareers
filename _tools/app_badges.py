@@ -4,7 +4,10 @@ Run  python3 _tools/app_badges.py  from the site root after changing a flag. It 
   - index.html: the block between the two app-badges markers (nothing between them while both flags are off);
   - portal/index.html: the APP_BADGES line (an empty string while both flags are off), which the More view in
     assets/portal-app.js shows under Your account, and the APP_PWA line: the words of the portal's two add-to-home-screen links
-    (More row and sign-in screen), which change only once a store button shows.
+    (More row and sign-in screen), which change only once a store button shows;
+  - app/index.html (the add-to-home-screen page): with both flags off it is exactly as _tools/build-app.py wrote it, saying
+    "No app store needed". Once a store button shows, the lines in APP_SWAPS below say what the page really is (the website on
+    your home screen, no download) and the hero gets one short line with the same store buttons.
 python3 _tools/app_badges.py --check  lists what does not match the switch file and changes nothing (the site check does the same).
 
 The buttons are the site's own (a phone glyph and the words), not Google's or Apple's badge artwork."""
@@ -17,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = '_tools/app_badges.json'
 HOME = 'index.html'
 PORTAL = 'portal/index.html'
+APP = 'app/index.html'
 START = '<!-- app-badges: written by _tools/app_badges.py from _tools/app_badges.json; never edit by hand -->'
 END = '<!-- /app-badges -->'
 HOME_RX = re.compile(re.escape(START) + r'.*?' + re.escape(END), re.S)
@@ -28,6 +32,28 @@ PWA_RX = re.compile(r'^var APP_PWA = .*;$', re.M)
 PWA_OFF = ['Get the app', 'For your phone. No app store needed.', '<a href="/app/">Get the app</a> for your phone. No app store needed.']
 PWA_ON = ['Add to home screen', 'Use the website like an app, no download.',
           '<a href="/app/">Add Steady Path to your home screen</a> to use the website like an app, no download.']
+# /app/: each pair is [words while both flags are off (as build-app.py writes them), words once a store button shows]. The off
+# words are the page's own, so with both flags off the page is byte for byte what build-app.py made. The last pair's on side
+# also carries the store buttons ({badges}), so it differs per flag state. app_off_line / app_on_line give each side.
+APP_TITLE = ['Steady Path Careers App for iPhone and Android', 'Add Steady Path Careers to Your Phone Home Screen']
+APP_DESC = ['Add Steady Path Careers to your phone home screen: job matches, documents, questions and your application tracker. No app store needed.',
+            'Add the Steady Path Careers website to your phone home screen: job matches, documents, questions and your application tracker, with no download.']
+APP_SWAPS = [
+    ['<title>%s</title>' % APP_TITLE[0], '<title>%s</title>' % APP_TITLE[1]],
+    ['<meta name="description" content="%s">' % APP_DESC[0], '<meta name="description" content="%s">' % APP_DESC[1]],
+    ['<meta property="og:title" content="%s">' % APP_TITLE[0], '<meta property="og:title" content="%s">' % APP_TITLE[1]],
+    ['<meta property="og:description" content="%s">' % APP_DESC[0], '<meta property="og:description" content="%s">' % APP_DESC[1]],
+    ['<p class="lead" data-reveal>It takes about a minute. No app store and no download to search for.</p>',
+     '<p class="lead" data-reveal>It takes about a minute, straight from your phone&#39;s browser, with no download.</p>'],
+    ['<p class="sub">Your portal, one tap from your home screen. It is free with the service, and there is no app store to visit: '
+     'you add it straight from your phone&#39;s browser.</p>',
+     '<p class="sub">Your portal, one tap from your home screen. It is free with the service and works without a download: '
+     'you add the website straight from your phone&#39;s browser.</p>'],
+    ['<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p></div><div class="phero-art">',
+     '<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p>'
+     '<div class="ap-store" style="margin-top:18px">{style}<p class="fine" style="margin:0 0 10px">Prefer an app from the store? '
+     'You can get that instead.</p>{badges}</div></div><div class="phero-art">'],
+]
 ORDER = [('play', 'Get it on', 'Google Play'), ('appstore', 'Download on the', 'App Store')]
 # a plain phone with a down arrow; drawn for this site, not a store logo
 GLYPH = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
@@ -82,6 +108,46 @@ def render(cfg):
     return home, 'var APP_BADGES = %s;' % json.dumps(portal).replace('</', '<\\/'), 'var APP_PWA = %s;' % json.dumps(pwa).replace('</', '<\\/')
 
 
+def app_lines(cfg):
+    """the /app/ lines this flag state wants, in APP_SWAPS order"""
+    b = badges(cfg)
+    if not b:
+        return [off for off, on in APP_SWAPS]
+    return [on.replace('{style}', STYLE).replace('{badges}', b) for off, on in APP_SWAPS]
+
+
+def app_candidates(cfg, i):
+    """every form line i of APP_SWAPS can take, in any flag state"""
+    seen = []
+    for p in (False, True):
+        for a in (False, True):
+            line = app_lines({'play': p, 'appstore': a, 'links': cfg['links']})[i]
+            if line not in seen:
+                seen.append(line)
+    return seen
+
+
+def app_problems(cfg, text):
+    out = []
+    want = app_lines(cfg)
+    for i, line in enumerate(want):
+        found = [c for c in app_candidates(cfg, i) if c in text]
+        if text.count(line) != 1 or found != [line]:
+            if not found:
+                out.append('%s: line %d of APP_SWAPS is missing (rebuilt by hand or by build-app.py?)' % (APP, i + 1))
+            else:
+                out.append('%s: line %d of APP_SWAPS does not match %s; run python3 _tools/app_badges.py' % (APP, i + 1, CONFIG))
+    return out
+
+
+def app_apply(cfg, text):
+    for i, line in enumerate(app_lines(cfg)):
+        for c in app_candidates(cfg, i):
+            if c != line and c in text:
+                text = text.replace(c, line)
+    return text
+
+
 def problems(cfg, files):
     out = []
     for k in ('play', 'appstore'):
@@ -102,20 +168,22 @@ def problems(cfg, files):
         out.append('%s: the APP_PWA line is missing or doubled' % PORTAL)
     elif found[0] != pwa:
         out.append('%s: the APP_PWA line does not match %s; run python3 _tools/app_badges.py' % (PORTAL, CONFIG))
+    out += app_problems(cfg, files[APP])
     return out
 
 
 def apply(cfg, files):
-    """{path: new text} for the two pages that change"""
+    """{path: new text} for the pages that change (home, portal, /app/)"""
     home, portal, pwa = render(cfg)
     new = {HOME: HOME_RX.sub(lambda m: home, files[HOME], count=1),
-           PORTAL: PWA_RX.sub(lambda m: pwa, PORTAL_RX.sub(lambda m: portal, files[PORTAL], count=1), count=1)}
+           PORTAL: PWA_RX.sub(lambda m: pwa, PORTAL_RX.sub(lambda m: portal, files[PORTAL], count=1), count=1),
+           APP: app_apply(cfg, files[APP])}
     return {p: t for p, t in new.items() if t != files[p]}
 
 
 def read(root=ROOT):
     out = {}
-    for p in (HOME, PORTAL):
+    for p in (HOME, PORTAL, APP):
         with open(os.path.join(root, p), encoding='utf-8') as f:
             out[p] = f.read()
     return out
@@ -123,7 +191,7 @@ def read(root=ROOT):
 
 def main(argv):
     cfg, files = load_config(), read()
-    bad = [p for p in problems(cfg, files) if 'must be true or false' in p or 'missing or doubled' in p]
+    bad = [p for p in problems(cfg, files) if 'must be true or false' in p or 'missing' in p]
     if bad:
         print('\n'.join(bad))
         return 1

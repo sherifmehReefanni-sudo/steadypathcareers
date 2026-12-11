@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Builds /app/index.html ("Get the app") from the About page's shell (head, nav, footer, finale art)
 and an inline QR code from _tools/make-qr.py. Run from the site root: python3 _tools/build-app.py .
-Folders starting with "_" are not published."""
+Folders starting with "_" are not published.
+This always writes the words for both store flags off ("No app store needed"). If a flag in _tools/app_badges.json is on, run
+python3 _tools/app_badges.py right after, which rewords the page and adds the store buttons."""
 import os, re, sys, importlib.util
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 HERE = os.path.dirname(os.path.abspath(__file__))
