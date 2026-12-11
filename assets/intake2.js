@@ -13,6 +13,15 @@
   /* assets/backend.js (loaded just before this file on /start/ and /start/v2/), read once through the callers' check: '' sends nothing */
   var BACKEND = (function (w) { var d = w && Object.getOwnPropertyDescriptor(w, 'SP_BACKEND'), v = d && d.value, no = Object.freeze({ url: '', kind: '' }); if (!d || !('value' in d) || d.writable !== false || d.configurable !== false || Object.prototype.hasOwnProperty.call(w, 'SP_BACKEND_REFUSED') || !v || typeof v !== 'object' || !Object.isFrozen(v)) return no; var du = Object.getOwnPropertyDescriptor(v, 'url'), dk = Object.getOwnPropertyDescriptor(v, 'kind'), u = du && du.value, k = dk && dk.value; if (typeof u !== 'string' || typeof k !== 'string') return no; if (k === 'apps-script' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(u)) return Object.freeze({ url: u, kind: k }); if (k === 'supabase' && /^https:\/\/[a-z]{20}\.supabase\.co\/functions\/v1\/api$/.test(u)) return Object.freeze({ url: u, kind: k }); return no; })(window), API = BACKEND.url;
   var KEY = PREVIEW ? 'sp_intake2_preview' : 'sp_intake2';
+  /* App mode (Dec 10, 2026): the mobile app opens this form in an in-app browser sheet at ?app=1. It stays on for this browser
+     tab's session (a sessionStorage flag, nothing else), so a reload or a finish-later restore in the same sheet keeps it; a
+     finish-later link opened later in a normal browser is a new session and is not in app mode. In app mode the intake sends
+     app: true and the done screen hands over to the app (steadypath://signin) in place of the portal. */
+  var APP = (function () {
+    var on = false; try { on = new URLSearchParams(location.search).get('app') === '1'; } catch (e) {}
+    try { if (on) sessionStorage.setItem('sp_i2_app', '1'); else on = sessionStorage.getItem('sp_i2_app') === '1'; } catch (e) {}
+    return on;
+  })();
   var TERMS_VERSION = '2026-11-12';
   var BOOK = 'https://calendar.app.google/8wyFoDK5k6k1iamT9';
 
@@ -943,6 +952,7 @@
       resumeStyle: V.resumeStyle || '', coverTone: V.coverTone || '', textOk: !!V.textOk, linkedinMakeover: !!V.linkedinMakeover, resumePlan: file ? 'attached' : V.noResume ? 'build' : 'later', needsResumeBuild: !file && !!V.noResume, resumeAttached: !!file, /* r41 (B1): true only when a file is really in this page to send; a name alone is not a resume. v1.48: resumePlan tells "No resume? No problem" (build: we build it) from Skip for now or Submit without it (later: they upload it from the portal) */
       fieldAnswers: modAnswers()
     };
+    if (APP) b.app = true; /* app mode only: outside it the body is unchanged */
     return b;
   }
   function modAnswers() { var f = field(), o = {}, m = modOf(); if (!f) return o; f.mod.forEach(function (sc) { sc.forEach(function (q) { var v = m[q[0]]; if (v != null && (Array.isArray(v) ? v.length : String(v).trim())) o[q[1]] = v; }); }); return o; }
@@ -963,9 +973,13 @@
       if (d.ok) {
         /* release review: app.intake answers clientId '' for an email already on file, and sends that person no email. Ask for
            the usual sign-in link for them (requestLink answers the same whatever the email), so the done screen's "Check your
-           email" is true for everyone and never says whether an email is already a client's. */
-        if (BACKEND.kind === 'supabase' && own(d, 'clientId') && d.clientId === '' && b.email) post({ action: 'requestLink', email: b.email }).catch(function () {});
-        sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); if (d.token) localStorage.setItem('sp_token', d.token); } catch (e) {} finish(false); return; }
+           email" is true for everyone and never says whether an email is already a client's. In app mode no web link is asked
+           for: the app sends its own sign-in code. */
+        if (!APP && BACKEND.kind === 'supabase' && own(d, 'clientId') && d.clientId === '' && b.email) post({ action: 'requestLink', email: b.email }).catch(function () {});
+        /* the one-time app key k is taken out of the answer here and only ever goes into the steadypath:// link: never stored,
+           never in an https address, never logged */
+        var appKey = own(d, 'k') && typeof d.k === 'string' ? d.k : ''; delete d.k;
+        sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); if (d.token) localStorage.setItem('sp_token', d.token); } catch (e) {} finish(false, appKey, b.email); return; }
       msgKind = d.error === 'recent' ? 'info' : 'err';
       msg = d.error === 'recent' ? 'An intake from this email came in a few minutes ago, so this one was not saved twice. You can <a href="/portal/">sign in to your portal</a> anytime.' :
         d.error === 'missing' ? 'A few required answers are missing: ' + esc((d.fields || []).join(', ')) + '.' :
@@ -973,18 +987,23 @@
       render();
     }).catch(function () { busy = false; msgKind = 'err'; msg = 'Your intake did not send. Please check your connection and try again. Your answers are saved on this device.'; render(); });
   }
-  function finish(preview) {
+  function finish(preview, appKey, email) {
     var token = !preview && sent && sent.token ? sent.token : '';
+    /* app mode: a new account opens the app with its one-time key (or, from an older backend with no key, with the email); an
+       email already on file opens the app with the email, and the app sends the code */
+    var app = APP && !preview, appUrl = app ? 'steadypath://signin?' + (token && appKey ? 'k=' + encodeURIComponent(appKey) : 'email=' + encodeURIComponent(email || '')) : '';
+    var lead = !app ? 'Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' :
+      token ? 'Your account is ready. Tap Open the app to sign in.' : 'An account with this email already exists. Tap Open the app and sign in with this email. The app will send you a code.';
     /* Supabase (C1-B): the session is already saved on this device, so "Open my portal" carries no token in its address; the ?t=
        link stays only where the device could not keep it. Apps Script: unchanged. */
     var tokenUrl = token && !(BACKEND.kind === 'supabase' && (function () { try { return localStorage.getItem('sp_token') === token; } catch (e) { return false; } })()) ? token : '';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "I don't have a resume" path) */
     ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><div class="i2-hi">' + SAM_DONE + '<h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2></div>' +
-      '<p class="i2-p">Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day. We set up your search within 2 business days and email you the job titles we suggest. We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.</p>' +
+      '<p class="i2-p"' + (app ? ' id="i2app"' : '') + '>' + lead + ' We set up your search within 2 business days and email you the job titles we suggest. We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.</p>' +
       (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume.' + (token ? '' : ' If the portal asks you to sign in, use the email you gave on this form.') + '</div>' : '') +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
-      '<div class="i2-ctas">' + (preview ? '' : '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>') + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' +
+      '<div class="i2-ctas">' + (preview ? '' : app ? '<a class="btn gold" href="' + esc(appUrl) + '">Open the app</a>' : '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>') + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' +
       (preview ? '<details class="i2-sent" open><summary>Preview: what this would send</summary><p class="i2-note">Every field the current form sends is here with the same name. The new answers are under "v2". The resume file itself is attached only when it is really sent.</p><pre>' + esc(JSON.stringify(sent, null, 2)) + '</pre><button type="button" class="btn ghost" data-act="restart">Start the preview over</button></details>' : '') +
       '</section></div>';
     samScan();
