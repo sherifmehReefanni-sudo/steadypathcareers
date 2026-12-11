@@ -1,0 +1,14 @@
+{
+  "play": false,
+  "appstore": false,
+  "_read_me": [
+    "The app store buttons switch (r10, Dec 10, 2026). 'play' shows the Google Play button and 'appstore' the App Store button, each on its own, on the home page (a small 'Already a client? Get the app' band above the closing section) and in the portal (More, under Your account; not from the phone app, not while paused).",
+    "To turn one on or off: change true or false on line 2 (play) or line 3 (appstore), then run  python3 _tools/app_badges.py  from the site root. It rewrites the block between the app-badges markers in index.html and the APP_BADGES line in portal/index.html. With both false, neither page has any of it: no box, no heading, no store link. Then run the site checks, bump V in sw.js, get the usual review and publish.",
+    "Never edit the block or the APP_BADGES line by hand: _tools/site-tests/test_app_badges.py fails when the pages do not match this file.",
+    "The buttons are drawn by the site (a phone glyph and the words), not Google's or Apple's badge artwork. To use the official badges instead, download them from Google and Apple under their badge guidelines and change badge() in _tools/app_badges.py."
+  ],
+  "links": {
+    "play": "https://play.google.com/store/apps/details?id=com.steadypathcareers.app",
+    "appstore": "https://apps.apple.com/app/id6838962504"
+  }
+}

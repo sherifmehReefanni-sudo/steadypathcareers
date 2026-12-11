@@ -1395,6 +1395,9 @@ function helpHtml() {
   var sms = num ? '<a class="hlink" href="sms:' + esc(num) + '">text us</a>' : '';
   return 'Email ' + (sms ? mail + ' or ' : '') + '<span class="hnw">' + (sms || mail) + '.</span>'; /* the period stays on the line of the last link */
 }
+/* r10: the app store buttons for the More view (assets/portal-app.js vMore). Written by _tools/app_badges.py from _tools/app_badges.json;
+   an empty string while both store flags are off. Never edit it here. */
+var APP_BADGES = "";
 function legalLinks(cls) { return '<p class="' + (cls || 'legal') + '"><a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms</a></p>'; }
 function shell(active, title, sub) {
   var cl = S.data.client, first = cl.firstName || String(cl.name || '').split(' ')[0] || 'You';
@@ -3978,6 +3981,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261209r3a"></script>
-<script src="../assets/portal-app.js?v=sp-20261209r6"></script>
+<script src="../assets/portal-app.js?v=sp-20261210r10"></script>
 </body>
 </html>

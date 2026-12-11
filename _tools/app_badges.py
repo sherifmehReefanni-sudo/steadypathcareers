@@ -1,0 +1,131 @@
+"""The app store buttons (r10, Dec 10, 2026): one switch file, _tools/app_badges.json, two flags (play, appstore).
+
+Run  python3 _tools/app_badges.py  from the site root after changing a flag. It writes:
+  - index.html: the block between the two app-badges markers (nothing between them while both flags are off);
+  - portal/index.html: the APP_BADGES line (an empty string while both flags are off), which the More view in
+    assets/portal-app.js shows under Your account.
+python3 _tools/app_badges.py --check  lists what does not match the switch file and changes nothing (the site check does the same).
+
+The buttons are the site's own (a phone glyph and the words), not Google's or Apple's badge artwork."""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = '_tools/app_badges.json'
+HOME = 'index.html'
+PORTAL = 'portal/index.html'
+START = '<!-- app-badges: written by _tools/app_badges.py from _tools/app_badges.json; never edit by hand -->'
+END = '<!-- /app-badges -->'
+HOME_RX = re.compile(re.escape(START) + r'.*?' + re.escape(END), re.S)
+PORTAL_RX = re.compile(r'^var APP_BADGES = .*;$', re.M)
+ORDER = [('play', 'Get it on', 'Google Play'), ('appstore', 'Download on the', 'App Store')]
+# a plain phone with a down arrow; drawn for this site, not a store logo
+GLYPH = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/>'
+         '<path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>')
+# scoped to the block, so with both flags off nothing of it is left on the page. Colors come from each page's own tokens
+# (home: --paper, --ink-2, --focus; portal: --surface, --muted, --navy), so light and dark both follow the page.
+STYLE = ('<style>'
+         '.sbadges{display:flex;flex-wrap:wrap;gap:12px}'
+         '.sbadge{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px 8px 14px;border-radius:14px;'
+         'background:var(--ink);color:var(--page);text-decoration:none;line-height:1.15;font-family:inherit;'
+         'transition:transform .15s ease}'
+         '.sbadge:hover{transform:translateY(-1px)}'
+         '.sbadge:focus-visible{outline:3px solid var(--focus,var(--navy));outline-offset:3px}'
+         '.sbadge svg{flex:none}'
+         '.sbadge small{display:block;font-size:.75rem;font-weight:600}'
+         '.sbadge b{display:block;font-size:1.05rem;font-weight:800;letter-spacing:-.01em}'
+         '.getapp{padding:clamp(40px,6vw,64px) 0;border-top:1px solid var(--line)}'
+         '.getapp-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px}'
+         '.getapp h2{font-size:clamp(1.5rem,3vw,2rem)}'
+         '.getapp-tx p{margin-top:8px;color:var(--ink-2,var(--muted));max-width:34em}'
+         '@media (max-width:480px){.getapp .sbadges{width:100%}.getapp .sbadge{flex:1 1 100%;justify-content:center}}'
+         '@media (prefers-reduced-motion:reduce){.sbadge{transition:none}.sbadge:hover{transform:none}}'
+         '</style>')
+
+
+def load_config(root=ROOT):
+    with open(os.path.join(root, CONFIG), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def badge(cfg, key, small, big):
+    return ('<a class="sbadge" data-store="%s" href="%s" target="_blank" rel="noopener">%s<span><small>%s </small><b>%s</b></span></a>'
+            % (key, cfg['links'][key], GLYPH, small, big))
+
+
+def badges(cfg):
+    on = [badge(cfg, k, s, b) for k, s, b in ORDER if cfg.get(k) is True]
+    return '<div class="sbadges">' + ''.join(on) + '</div>' if on else ''
+
+
+def render(cfg):
+    """(the home block with its markers, the portal APP_BADGES line)"""
+    b = badges(cfg)
+    home = START + ('\n<section class="getapp" id="get-the-app" aria-labelledby="getappH">' + STYLE +
+                    '<div class="wrap getapp-in"><div class="getapp-tx"><h2 id="getappH">Already a client? Get the app</h2>'
+                    '<p>New here? You sign up on this website, not in the app, so start here first.</p></div>' + b + '</div></section>\n'
+                    if b else '') + END
+    portal = ('<section class="m-grp getapp-p" aria-labelledby="mAppH">' + STYLE + '<h2 class="sec-h" id="mAppH">Phone app</h2>'
+              + b + '</section>') if b else ''
+    return home, 'var APP_BADGES = %s;' % json.dumps(portal).replace('</', '<\\/')
+
+
+def problems(cfg, files):
+    out = []
+    for k in ('play', 'appstore'):
+        if not isinstance(cfg.get(k), bool):
+            out.append('%s: "%s" must be true or false' % (CONFIG, k))
+    home, portal = render(cfg)
+    if len(HOME_RX.findall(files[HOME])) != 1:
+        out.append('%s: the app-badges markers are missing or doubled' % HOME)
+    elif HOME_RX.search(files[HOME]).group(0) != home:
+        out.append('%s: the app-badges block does not match %s; run python3 _tools/app_badges.py' % (HOME, CONFIG))
+    found = PORTAL_RX.findall(files[PORTAL])
+    if len(found) != 1:
+        out.append('%s: the APP_BADGES line is missing or doubled' % PORTAL)
+    elif found[0] != portal:
+        out.append('%s: the APP_BADGES line does not match %s; run python3 _tools/app_badges.py' % (PORTAL, CONFIG))
+    return out
+
+
+def apply(cfg, files):
+    """{path: new text} for the two pages that change"""
+    home, portal = render(cfg)
+    new = {HOME: HOME_RX.sub(lambda m: home, files[HOME], count=1), PORTAL: PORTAL_RX.sub(lambda m: portal, files[PORTAL], count=1)}
+    return {p: t for p, t in new.items() if t != files[p]}
+
+
+def read(root=ROOT):
+    out = {}
+    for p in (HOME, PORTAL):
+        with open(os.path.join(root, p), encoding='utf-8') as f:
+            out[p] = f.read()
+    return out
+
+
+def main(argv):
+    cfg, files = load_config(), read()
+    bad = [p for p in problems(cfg, files) if 'must be true or false' in p or 'missing or doubled' in p]
+    if bad:
+        print('\n'.join(bad))
+        return 1
+    if '--check' in argv:
+        left = problems(cfg, files)
+        print('\n'.join(left) if left else 'app badges match %s' % CONFIG)
+        return 1 if left else 0
+    changed = apply(cfg, files)
+    for p, t in changed.items():
+        with open(os.path.join(ROOT, p), 'w', encoding='utf-8') as f:
+            f.write(t)
+    print('play %s, appstore %s: %s' % ('on' if cfg['play'] else 'off', 'on' if cfg['appstore'] else 'off',
+                                        'rewrote ' + ', '.join(sorted(changed)) if changed else 'pages already match'))
+    if changed:
+        print('Next: run the site checks, bump V in sw.js, get the review, publish.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

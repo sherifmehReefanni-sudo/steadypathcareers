@@ -982,6 +982,9 @@ function vMore() {
   return shell('more', 'More', '') + '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain m-main">' + (tools.length ? '<section class="m-grp" aria-labelledby="mToolsH"><h2 class="sec-h" id="mToolsH">Your tools</h2>' + list(tools) + '</section>' : '') +
     '<section class="m-grp" aria-labelledby="mAcctH"><h2 class="sec-h" id="mAcctH">Your account</h2>' + list(rows) + '</section>' +
+    /* r10: the app store buttons (APP_BADGES in portal/index.html, from _tools/app_badges.json; empty while both are off). Not for a
+       visitor already in the app, and not while paused, so nothing competes with picking a plan. */
+    (typeof APP_BADGES === 'string' && APP_BADGES && !S.fromApp && !paused() ? APP_BADGES : '') +
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p></footer>' + legalLinks() + '</main>' + tabbar('more');
 }
 
