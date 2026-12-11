@@ -26,7 +26,7 @@ KEY = 'zqAppKey/One+Time=Key&x'  # characters that must be encoded in the link
 TOKEN_NEW = 'tok_new_client_123'
 EMAIL = INTAKE_DONE['email']
 S = 'zqState_abc-0123456789XYZ'  # a well-formed state value from the app
-NO_TOKEN_WORDS = ('Thanks, you are all set. Tap Open the app and sign in with this email. We will email you a 6 digit code. '
+NO_TOKEN_WORDS = ('Thanks, you are all set. Tap Open the app. If you see Email me a sign-in link, tap it. We will email you a link and a 6 digit code. '
                   'We set up your search within 2 business days')
 EXISTS = ('already exists', 'already have an account', 'account exists', 'existing account', 'already a client', 'welcome back',
           'already signed up', 'already registered')

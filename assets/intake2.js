@@ -1010,7 +1010,7 @@
        the same in both cases and never say whether an account exists, and the web sign-in link is sent only if they tap for it. */
     var app = APP && !preview, appUrl = app ? 'steadypath://signin?' + (token && appKey ? 'k=' + encodeURIComponent(appKey) : 'email=' + encodeURIComponent(email || '')) + (APP_S ? '&s=' + encodeURIComponent(APP_S) : '') : '';
     var lead = !app ? 'Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' :
-      token ? 'Your account is ready. Tap Open the app to sign in.' : 'Thanks, you are all set. Tap Open the app and sign in with this email. We will email you a 6 digit code.';
+      token ? 'Your account is ready. Tap Open the app to sign in.' : 'Thanks, you are all set. Tap Open the app. If you see Email me a sign-in link, tap it. We will email you a link and a 6 digit code.';
     linkEmail = app && !token ? String(email || '') : ''; linkAsked = false;
     /* Supabase (C1-B): the session is already saved on this device, so "Open my portal" carries no token in its address; the ?t=
        link stays only where the device could not keep it. Apps Script: unchanged. */
