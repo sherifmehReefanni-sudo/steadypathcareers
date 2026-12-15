@@ -46,25 +46,30 @@ def test_theme_toggle_remembers(open_page):
     assert page.evaluate("document.documentElement.getAttribute('data-theme')") == after, 'theme choice not remembered'
 
 
-# ---------------- video transcript (owner decision Dec 15, 2026): it says the form takes about 3 minutes ----------------
+# ---------------- video (Dec 15, 2026): the recording and its captions say "about fifteen minutes" ----------------
+FORM_NOTE = 'The form now takes about 3 minutes.'
 OLD_CORRECTION = 'Since this video was recorded we made the form shorter.'
 
 
-def test_video_transcript_says_the_current_form_length(open_page):
-    """the home page transcript says the form takes about 3 minutes, like the intake; no served page says "fifteen minutes" and
-    the old correction note beside the video is gone (the recording and its captions, media/welcome-r55.vtt, still say fifteen
-    minutes until the video is re-recorded)"""
+def test_video_note_and_transcript_say_the_current_form_length(open_page):
+    """the recording and its captions (media/welcome-r55.vtt) keep the spoken words ("about fifteen minutes"); no served page
+    says fifteen minutes, the transcript says about 3 minutes, and a note beside the player in the video dialog corrects the
+    recording"""
     import os
+    import re
     from conftest import ROOT, html_files
     pages = []
     for f in html_files():
         t = open(f, encoding='utf-8').read()
         if 'data-video' in t or 'class="vtx"' in t or 'welcome-r55' in t:
             pages.append(os.path.relpath(f, ROOT).replace(os.sep, '/'))
+            assert re.search(r'<dialog class="vid"[^>]*>(?:(?!</dialog>).)*' + re.escape(FORM_NOTE) + r'(?:(?!</dialog>).)*class="vtx"', t, re.S), f
         assert 'fifteen minutes' not in t, f + ' says the form takes fifteen minutes'
-        assert OLD_CORRECTION not in t, f + ' still shows the old correction note'
+        assert OLD_CORRECTION not in t, f + ' still shows the old correction wording'
     assert pages == ['index.html'], pages  # update when the video is placed on another page
     page = open_page('/', wait=900)
     page.locator('#watch [data-video]').click()
     page.wait_for_timeout(500)
+    note = page.locator('dialog.vid .vnote')
+    assert note.is_visible() and note.inner_text() == FORM_NOTE
     assert 'It takes about 3 minutes, and there is no card.' in page.text_content('dialog.vid .vtx p')

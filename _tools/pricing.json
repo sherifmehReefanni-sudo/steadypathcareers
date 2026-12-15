@@ -144,7 +144,7 @@
     },
     "video_no_card": {
       "text": "It takes about fifteen minutes, and there is no card.",
-      "why": "Said in the recorded welcome video, so its captions (media/welcome-r55.vtt) keep these words to match the audio. Since Dec 15, 2026 (owner decision) the home page transcript says the current form length instead (phrase transcript_no_card), and no correction note is shown. When the video is re-recorded, update the captions."
+      "why": "Said in the recorded welcome video, so its captions (media/welcome-r55.vtt) keep these words to match the audio. Since Dec 15, 2026 the home page transcript says the current form length instead (phrase transcript_no_card), and a note beside the player (The form now takes about 3 minutes.) corrects the recording. When the video is re-recorded, update the captions and remove that note."
     },
     "terms_trial": {
       "text": "While Steady Path is in its pilot, the service is free for {trial_days} days for anyone who signs up on or after November 10, 2026.",
