@@ -52,7 +52,7 @@ email, Delete my account, Sign out, Privacy policy and Terms. No paid banner or 
 |---|---|---|
 | old (no pause) | old or new | Today's portal. Nothing pauses. |
 | r6, switch off | old or new | Today's portal. `me` never has `pause`. |
-| r6, switch on | old (not released) | Home and Jobs show no matches, the "From Steady Path" note with the paused text, "Free pilot ended <date>" with the Plan & billing button. Documents work. Ask for changes answers "Not saved. Please try again in a minute." |
+| r6, switch on | old (not released) | Home and Jobs show no matches, the "From Steady Path" note with the paused text, "Free trial ended <date>" with the Plan & billing button. Documents work. Ask for changes answers "Not saved. Please try again in a minute." |
 | r6, switch on | new | The paused screen above. Documents, More, Plan & billing, Delete my account work. |
 | r6, plan paid | new | `pause` is gone from the next `me` (screen open, tab back, or Check again): the full portal returns. |
 

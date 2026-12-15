@@ -1416,7 +1416,7 @@ function tabbar(active) {
   var cur = navOf(active);
   return '<div class="tabbar"><nav aria-label="Portal sections">' + TABS.map(function (t) { return '<button data-go="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + IC[t[0]] + '<span>' + t[1] + '</span>' + tabMark(t[0]) + '</button>'; }).join('') + '</nav></div>';
 }
-function trialText(c) { var dl = daysFrom(c.trialEnds); if (dl == null) return ''; if (dl < 0) return 'Free pilot ended ' + fmtDate(c.trialEnds); return dl + (dl === 1 ? ' day' : ' days') + ' left in your free pilot'; }
+function trialText(c) { var dl = daysFrom(c.trialEnds); if (dl == null) return ''; if (dl < 0) return 'Free trial ended ' + fmtDate(c.trialEnds); return dl + (dl === 1 ? ' day' : ' days') + ' left in your free trial'; }
 function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-reauth>Sign in again</button>'; }
 
 /* ---- sign in ---- */
@@ -1431,7 +1431,7 @@ function vSignin() {
       '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button> · <button type="button" class="linkbtn" data-changeemail>Wrong address? Change it</button></p>' :
       '<p class="psub">We\'ll email you a sign-in link and a code. Each works once. No password to remember.</p>' + (S.err ? '<div class="warn" role="alert">' + esc(S.err) + '</div>' : '') +
       '<form id="linkForm"><input type="email" id="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" value="' + esc(S.lastEmail || '') + '"><button class="btn gold" id="linkBtn" type="submit" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>') +
-    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Join the free pilot</a>.</p>' + (standalone() ? '' : '<p class="fine">' + APP_PWA[2] + '</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
+    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Start your free 14 days</a>.</p>' + (standalone() ? '' : '<p class="fine">' + APP_PWA[2] + '</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
 }
 
 /* ---- feedback ---- */
@@ -1459,7 +1459,7 @@ function vFeedback() {
     '<details class="fbmore"' + (S.fbMore ? ' open' : '') + '><summary>Add more detail (optional)</summary>' +
     '<div class="fbq"><div class="lab">How useful have your job matches been?</div>' + rateScale('jobs', 'Job matches') + '<div class="scale-ends" style="max-width:250px"><span>Not useful</span><span>Very useful</span></div></div>' + featureRatings() +
     '<div class="fbq"><label for="fbHelp">What has helped you most?</label><textarea id="fbHelp" maxlength="1500">' + esc(S.fbText.help || '') + '</textarea></div>' +
-    '<div class="fbq"><div class="lab">Would you pay to keep going after your free pilot?</div>' + pick('pay', ['Yes', 'Maybe', 'No']) + '<label for="fbWhy" style="font-weight:600;color:var(--muted)">Why? (optional)</label><textarea id="fbWhy" maxlength="1500" style="min-height:60px">' + esc(S.fbText.why || '') + '</textarea></div>' +
+    '<div class="fbq"><div class="lab">Would you pay to keep going after your free trial?</div>' + pick('pay', ['Yes', 'Maybe', 'No']) + '<label for="fbWhy" style="font-weight:600;color:var(--muted)">Why? (optional)</label><textarea id="fbWhy" maxlength="1500" style="min-height:60px">' + esc(S.fbText.why || '') + '</textarea></div>' +
     '<div class="fbq"><label for="fbQuote">Optional: a sentence or two we could share on our website</label><textarea id="fbQuote" maxlength="600" style="min-height:60px">' + esc(S.fbText.quote || '') + '</textarea>' +
     '<div class="lab" style="margin-top:10px">May we share it?</div>' + pick('share', ['Yes, with my first name and last initial', 'Yes, but without my name', 'No, keep it private']) + '<div class="scale-ends" style="justify-content:flex-start"><span>We never share anything without a yes here.</span></div></div></details>' +
     (S.fbErr ? '<div class="warn" style="margin-top:14px">' + esc(S.fbErr) + (S.fbRe ? reauthBtn() : '') + '</div>' : '') +
@@ -3802,7 +3802,7 @@ function billSub() { return String((S.data.billing || {}).status || '').toLowerC
 function billState() {
   var b = S.data.billing || {}, s = billSub(), raw = String(b.status || '').trim(), d = b.paidThrough ? fmtDate(b.paidThrough) : '';
   var pd = b.paidThrough ? daysFrom(b.paidThrough) : null, future = pd != null && pd > 0;
-  if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'pilot', cls: '', page: tt ? tt + '.' : 'You are on the free pilot.', hello: tt }; }
+  if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'pilot', cls: '', page: tt ? tt + '.' : 'You are on the free trial.', hello: tt }; }
   if (billHired()) {
     if (s === 'canceling') return { key: 'hired-canceling', cls: 'ok', page: (d ? 'Billing ends on ' + d + '.' : 'Your cancel is confirmed.') + ' You told us you were hired. Congratulations.', hello: (d ? 'Billing ends on ' + d + '.' : 'Billing is ending.') + ' Congratulations on the new job.', hire: d ? 'Your cancel is confirmed. Billing ends on ' + d + '.' : 'Your cancel is confirmed.' };
     if (/^cancel+ed/.test(s)) return { key: 'hired-canceled', cls: 'ok', page: 'Billing stopped: you told us you were hired. Congratulations.', hello: 'Billing has stopped. Congratulations on the new job.', hire: 'Billing has stopped.' };
