@@ -16,12 +16,12 @@
     "faq_no_renew": "Nothing is charged during your free days, and no card is needed to start.",
     "faq_cancel_card": "No card is on file during your free days, and you only pay if you choose to continue at ${plan_monthly} a month.",
     "faq_cancel_after": "After that, your plan renews monthly until you cancel. There is no minimum: cancel anytime online from your portal, or by emailing hello@steadypathcareers.com, and cancelling stops all future charges.",
-    "portal_join_pilot": "Start your free trial",
+    "portal_join_pilot": "Start your free {trial_days} days",
     "portal_feedback_pay": "Would you pay to keep going after your free trial?",
     "portal_pilot_ended": "Free trial ended",
     "portal_pilot_left": "left in your free trial",
     "portal_on_pilot": "You are on your free trial.",
-    "portal_hired_stops": "When you're hired, tell us and we stop your billing within 1 business day.",
-    "portal_hired_step": "Tap I got hired and we stop your billing within 1 business day."
+    "portal_hired_stops": "When you're hired, billing stops as soon as you confirm the cancel.",
+    "portal_hired_step": "Tap I got hired, confirm the cancel, and no more charges."
   }
 }

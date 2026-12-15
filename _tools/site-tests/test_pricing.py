@@ -125,11 +125,12 @@ def test_check_catches_dead_not_ours_entries():
 
 
 # Visible text, after scripts run. Our prices only: "$N a month" (the plan or the founding price), "$N today" (the plan),
-# "$N with code" (founding), "$N one time" (an add-on), and every "free for N days" / "N days, no card".
+# "$N with code" (founding), "$N one time" (an add-on), and every "free for N days" / "free N days" / "N days, no card".
 ADDONS = {V['addon_linkedin'], V['addon_salary'], V['addon_call']}
 SEEN = [
     (r'(?i)\bfree for (\d+) days?\b', {V['trial_days']}),
     (r'(?i)\b(\d+) days?, no card\b', {V['trial_days']}),
+    (r'(?i)\bfree (\d+) days?\b', {V['trial_days']}),
     (r'\$(\d+)(?![\d,.]) a month\b', {V['plan_monthly'], V['founding_monthly']}),
     (r'\$(\d+)(?![\d,.]) today\b', {V['plan_monthly']}),
     (r'\$(\d+)(?![\d,.]) with code\b', {V['founding_monthly']}),

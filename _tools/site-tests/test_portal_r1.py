@@ -516,7 +516,7 @@ def test_from_app_sign_in_screen_has_no_join_or_app_or_home_link(open_page):
     page = open_page('/portal/?from=app', wait=900)
     out = set(page.evaluate(OUT_JS)) - SAFE_OUT
     assert not out, out
-    assert 'Join the free pilot' not in page.locator('#app').inner_text()
+    assert 'Start your free' not in page.locator('#app').inner_text()
     assert 'Get the app' not in page.locator('#app').inner_text()
     page = open_page('/portal/', wait=900)  # a normal visitor is unchanged
     assert '/start/' in page.evaluate(OUT_JS) and '/' in page.evaluate(OUT_JS)
