@@ -22,14 +22,15 @@ def test_welcome_screen(open_page):
     assert 'Hi, welcome.' in text
     assert 'Free for %s days' % V['trial_days'] in text, 'trial length from _tools/pricing.json missing from the welcome card'
     assert '$%s a month' % V['plan_monthly'] in text, 'price from _tools/pricing.json missing from the welcome card'
-    assert page.locator('#i2 [data-nav=next]').is_visible(), "Let's go button missing"
+    assert page.locator('#i2 [data-nav=next]').is_visible(), 'Build my search button missing'
+    assert page.inner_text('#i2 [data-nav=next]').strip() == 'Build my search', 'the start button label changed'
 
 
 def test_forward_back_and_required_answer(open_page):
     page = open_page('/start/')
     page.click('#i2 [data-nav=next]')
     page.wait_for_timeout(400)
-    assert screen_title(page) == 'Start with your resume', 'the resume screen did not follow "Let\'s go"'
+    assert screen_title(page) == 'Start with your resume', 'the resume screen did not follow "Build my search"'
     page.click('#i2 [data-nav=next]')  # Add it later: the resume is not required
     page.wait_for_timeout(400)
     first = screen_title(page)

@@ -1,7 +1,5 @@
 """Home page promises and the free tools. Tools that need outside sites (the ghost job checker reads job boards) are only
 checked for opening, because the tests block every outside call."""
-import re
-
 from conftest import PRICES as V, visible_text
 
 
@@ -48,31 +46,25 @@ def test_theme_toggle_remembers(open_page):
     assert page.evaluate("document.documentElement.getAttribute('data-theme')") == after, 'theme choice not remembered'
 
 
-# ---------------- short intake (Dec 9, 2026): the recorded video still says "about fifteen minutes" ----------------
-SHORTER_FORM = 'Since this video was recorded we made the form shorter. It now takes about 3 minutes.'
+# ---------------- video transcript (owner decision Dec 15, 2026): it says the form takes about 3 minutes ----------------
+OLD_CORRECTION = 'Since this video was recorded we made the form shorter.'
 
 
-def test_video_correction_sits_with_every_video_and_transcript(open_page):
-    """the recording, its captions and the transcript keep the spoken words ("about fifteen minutes"); every page that shows the
-    video or its transcript says, right beside them, that the form now takes about 3 minutes"""
+def test_video_transcript_says_the_current_form_length(open_page):
+    """the home page transcript says the form takes about 3 minutes, like the intake; no served page says "fifteen minutes" and
+    the old correction note beside the video is gone (the recording and its captions, media/welcome-r55.vtt, still say fifteen
+    minutes until the video is re-recorded)"""
     import os
     from conftest import ROOT, html_files
-    from html.parser import HTMLParser
     pages = []
     for f in html_files():
         t = open(f, encoding='utf-8').read()
         if 'data-video' in t or 'class="vtx"' in t or 'welcome-r55' in t:
             pages.append(os.path.relpath(f, ROOT).replace(os.sep, '/'))
-            # the sentence inside the video section and inside the dialog that holds the player and the transcript
-            assert re.search(r'<section class="theater"[^>]*>(?:(?!</section>).)*' + re.escape(SHORTER_FORM), t, re.S), f
-            assert re.search(r'<dialog class="vid"[^>]*>(?:(?!</dialog>).)*' + re.escape(SHORTER_FORM) + r'(?:(?!</dialog>).)*class="vtx"', t, re.S), f
-        if 'fifteen minutes' in t:
-            assert SHORTER_FORM in t, f + ' quotes the recording without the correction'
+        assert 'fifteen minutes' not in t, f + ' says the form takes fifteen minutes'
+        assert OLD_CORRECTION not in t, f + ' still shows the old correction note'
     assert pages == ['index.html'], pages  # update when the video is placed on another page
     page = open_page('/', wait=900)
-    assert page.locator('#watch .vnote').is_visible() and page.inner_text('#watch .vnote') == SHORTER_FORM
     page.locator('#watch [data-video]').click()
     page.wait_for_timeout(500)
-    note = page.locator('dialog.vid .vnote')
-    assert note.is_visible() and note.inner_text() == SHORTER_FORM
-    assert 'It takes about fifteen minutes' in page.text_content('dialog.vid .vtx p'), 'the transcript must keep the recording\'s words'
+    assert 'It takes about 3 minutes, and there is no card.' in page.text_content('dialog.vid .vtx p')

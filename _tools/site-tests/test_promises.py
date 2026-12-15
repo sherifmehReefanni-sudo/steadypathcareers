@@ -1,8 +1,9 @@
 """Promise guard: no served page or page builder may state a timing, volume, automation or guarantee promise the service
 does not keep. The approved wording is the owner's (/home/claude/DECISIONS_2026-12-09.md, item 2):
-  setup "within 2 business days"; "We aim for 5 to 10 matches a week. Most clients see their first matches within the first
-  week."; documents "usually arrive within 1 to 2 business days of your Yes"; questions "A person answers within 1 business
-  day."; "Your search runs twice a week and we recheck open postings daily."; "we stop your billing within 1 business day".
+  setup "within 2 business days"; "We aim for 5 to 10 matches a week." (the "most clients see their first matches within the
+  first week" claim was removed, owner decision Dec 15, 2026); documents "usually arrive within 1 to 2 business days of your
+  Yes"; questions "A person answers within 1 business day."; "Your search runs twice a week and we recheck open postings
+  daily."; "we stop your billing within 1 business day".
 Each rule below is a wording the service cannot keep. ALLOWED lists text that matches a rule but is true (advice in the free
 tools, examples, the daily posting recheck, a no-guarantee line). KNOWN lists old wording in files other builders own; it is
 allowed only until that branch lands (then delete the entry, and the guard is strict there too)."""

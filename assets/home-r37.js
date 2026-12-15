@@ -96,7 +96,7 @@
 
   /* hero: role level and the sample job deck */
   (function () {
-    var cards = $('cards'), note = $('deckNote'), lede = $('heroLede'), bYes = $('bYes'), bNo = $('bNo');
+    var cards = $('cards'), note = $('deckNote'), bYes = $('bYes'), bNo = $('bNo');
     if (!cards) return;
     var DECKS = {
       hourly: [['Warehouse Associate', '$21 to $24 per hour', 'Example Logistics, Edison, NJ', 'On site', 'Day shift, weekdays. About 20 minutes from home.'],
@@ -108,17 +108,6 @@
       exec: [['Director of Operations', '$165,000 to $190,000', 'Example Health Network, Newark, NJ', 'Hybrid', 'Multi-site operations and a P&L of similar size to the one you ran.'],
         ['VP, Client Services', '$210,000 to $240,000', 'Sample Financial Group, New York, NY', 'Hybrid, 3 days', 'You built and led a 40-person client team. Base pay is posted.'],
         ['Head of Finance', '$180,000 to $205,000', 'Demo Software, remote in NY', 'Remote', 'Reports to the CEO. Your audit and fundraising work lines up.']]
-    };
-    var LEDE = {
-      hourly: "We find real openings near you, check each one on the employer's own site, and show the hourly pay as posted. Say yes to one and your resume is tailored for it. You send every application yourself.",
-      pro: "We find real openings that fit you, check each one on the employer's own site, and show the pay as posted. Say yes to one and your resume and cover letter are tailored for it. You send every application yourself.",
-      exec: "A quiet, careful search. We check each opening on the employer's own site and show the pay as posted. Nothing goes out under your name: you send every application yourself."
-    };
-    /* r47: the same facts in three lines, shown on phones only (the stylesheet picks which span shows) */
-    var LEDE_S = {
-      hourly: "Jobs near you, checked on the employer's own site, hourly pay as posted. Say yes for a tailored resume. You send every application.",
-      pro: "Jobs checked on the employer's own site, pay as posted. Say yes and get a tailored resume and cover letter. You send every application.",
-      exec: "Each opening checked on the employer's own site, pay as posted. You send every application yourself."
     };
     var HELP = 'Drag a card, tap a button, or use your arrow keys.', lvl = 'pro';
     cards.tabIndex = 0;
@@ -177,8 +166,6 @@
     function setLevel(v) {
       lvl = v;
       all('.seg-row button').forEach(function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-lvl') === v ? 'true' : 'false'); });
-      var lf = lede.querySelector('.lede-full'), ls = lede.querySelector('.lede-short');
-      if (lf && ls) { lf.textContent = LEDE[v]; ls.textContent = LEDE_S[v]; } else lede.textContent = LEDE[v];
     }
     all('.seg-row button').forEach(function (b) {
       b.onclick = function () { setLevel(b.getAttribute('data-lvl')); build(); try { localStorage.setItem('sp-level', lvl); } catch (e) {} };

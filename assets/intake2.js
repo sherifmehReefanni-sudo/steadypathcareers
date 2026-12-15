@@ -538,7 +538,7 @@
       '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 14 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never sell your answers. Nothing goes to an employer unless you send it yourself.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 2 business days and email you. Matches show up in your portal.</span></li><li>' + icon('pin', 'ic sm') + '<span>We search on-site and hybrid jobs in New Jersey, New York City and nearby counties (Nassau, Suffolk, Westchester, Rockland), and remote jobs open to people in your state.</span></li></ul>' +
       '<p class="i2-note i2-saves">Your answers save on this device as you go. Until you tap Send or ask for a finish-later link, we only see which step you are on. No name, no answers.</p>' + resume +
       (PREVIEW ? '<p class="i2-warn"><b>Preview.</b> This version sends nothing. At the end you will see exactly what it would send.</p>' : '');
-  }, next: "Let's go", after: '<p class="i2-talk">Want to talk to a person first? Call or text <a href="tel:+17327590008">(732) 759-0008</a>.</p>' });
+  }, next: 'Build my search', after: '<p class="i2-talk">Want to talk to a person first? Call or text <a href="tel:+17327590008">(732) 759-0008</a>.</p>' });
 
   /* the resume: a file, "I don't have a resume" (a title or a line of history), or later. What was read is shown in one line,
      and "Fix this" opens the same answers to change. */
