@@ -117,7 +117,7 @@
     "portal_terms_emailed": "We email you these terms after you sign up.",
     "portal_cancel_heading": "Your right to cancel",
     "portal_agree_terms": "renewal and cancellation terms",
-    "portal_hired_confirm": "We'll stop your billing. Confirm?",
+    "portal_hired_confirm": "Next, confirm the cancel to stop billing. Continue?",
     "portal_paid_banner": "Payment received. It can take up to 30 minutes to show here.",
     "portal_consent_failed": "We couldn't record your agreement, so the payment page did not open.",
     "portal_payment_not_opened": "The payment page did not open.",
