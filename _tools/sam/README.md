@@ -38,7 +38,7 @@ sizing of the image applies unchanged:
 
 | Where | Pose | Move | Timing |
 | --- | --- | --- | --- |
-| Home, "Your first week", four steps (`index.html`) | think, check, point, hold | tick | short |
+| Home, "How it works" (#how), four steps (`index.html`) | think, check, point, hold | tick | short |
 | Home, closing "Ready when you are." (`index.html`) | cheer | wave | focus |
 | Portal, empty Documents and empty Jobs (`portal/index.html`, `R52_SAM_EMPTY`) | wave | wave | short |
 

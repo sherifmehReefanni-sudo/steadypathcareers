@@ -1217,7 +1217,7 @@ function vHome() {
     (fresh ? r1Welcome(needs) : '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
     stops.map(function (s) { var on = hot === s[0];
       return '<li class="h44-stop' + (on ? ' on' : '') + '"><span class="h44-dot" aria-hidden="true"></span>' + r44Link(s[0], 'h-tile h44-card', (on ? '<span class="h44-k">Your next step</span>' : '') + '<span class="h44-t"><b>' + s[1] + '</b> ' + s[2] + '</span><span class="h44-d">' + esc(s[3]) + '</span>', on ? ' data-hot="1"' : ''); }).join('') +
-    '</ul><p class="h44-end">' + R44_SUN + '<span>Your next job, one honest step at a time.</span></p></section>') +
+    '</ul><p class="h44-end">' + R44_SUN + '<span>Real jobs that fit you. Posted pay on every one.</span></p></section>') +
     /* r47: the tools sit inside the grid, right under the path on phones; each row is an icon, a name and one status line */
     (tools.length ? '<section class="h44-tools" aria-labelledby="h44ToolsH"><h2 class="sec-h" id="h44ToolsH">' + (r44Paid() ? 'Included with your plan' : 'Your tools') + '</h2><ul>' + tools.map(function (t) { return '<li>' + r44Link(t[0], 'h44-tool', '<i class="h44-ic" aria-hidden="true">' + (R47_IC[t[0]] || R47_IC.fit) + '</i><div class="h44-tx"><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + IC.chev, ' data-tool="' + t[0] + '"') + '</li>'; }).join('') + '</ul></section>' : '') + '</div>' +
     (plan ? '<section class="card h-plan" data-hplan><p>' + plan + '</p>' + (billOn() ? '<button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button>' : '') + '</section>' : '') +

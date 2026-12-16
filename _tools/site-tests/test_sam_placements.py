@@ -1,5 +1,5 @@
 """Sam live on real pages (r2-sam, Dec 9, 2026): the first placements, each replacing a still Sam that was already there.
-  - home, "Your first week": the four step Sams tick once each as they scroll into view (short timing);
+  - home, "How it works" (#how): the four step Sams tick once each as they scroll into view (short timing);
   - home, closing "Ready when you are.": the cheer Sam waves once (focus timing);
   - portal, empty Documents and empty Jobs: the wave Sam waves once per page view (short timing).
 Each plays once per page view, never again on scroll back or re-render, is hidden from screen readers, moves nothing on
