@@ -16,6 +16,7 @@ Every check here passes whichever way the flags are set: it reads the switch for
 Demo mode only for the portal; every POST and outside host is blocked by the conftest."""
 import copy
 import os
+import re
 import subprocess
 import sys
 
@@ -274,7 +275,10 @@ def test_app_page_both_off_is_byte_identical_to_c21d003():
         old = subprocess.run(['git', 'show', 'c21d003:' + APP], cwd=ROOT, capture_output=True, check=True).stdout.decode('utf-8')
     except (OSError, subprocess.CalledProcessError):
         pytest.skip('commit c21d003 is not in this clone')
-    assert pages_for('both off')[APP] == old
+    # r18 (Dec 16, 2026): the social image changed, so every page's og/twitter image ?v= stamp moved on purpose; the
+    # stamp is not part of what the badge switch touches, so it is set aside here and everything else must match
+    stamp = lambda h: re.sub(r'(/img/og[^"?]*\?v=)\d{8}', r'\g<1>STAMP', h)
+    assert stamp(pages_for('both off')[APP]) == stamp(old)
 
 
 @pytest.mark.parametrize('state', ['play only', 'appstore only', 'both on'])
