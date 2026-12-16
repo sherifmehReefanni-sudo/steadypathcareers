@@ -138,7 +138,7 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   const cf = now.cases.filter(x => x.action === 'billingConsent');
   ok(cf.length === 12 && cf.every(x => x.posted === 1 && x.shown && /did not open|expired/.test(x.shown) && !/stripe/.test(x.url)), 'every consent failure posted once and shows an error on the page (' + cf.length + ' cases)', JSON.stringify(cf.filter(x => !x.shown)));
   const hf = now.cases.filter(x => x.action === 'hired');
-  ok(hf.length === 9 && hf.filter(x => x.mode !== 'ok').every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /Billing is stopping/.test(hf.filter(x => x.mode === 'ok')[0].shown), 'every hired failure shows an error; the real success shows the cancel step (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
+  ok(hf.length === 9 && hf.filter(x => x.mode !== 'ok').every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /Last step: confirm the cancel/.test(hf.filter(x => x.mode === 'ok')[0].shown), 'every hired failure shows an error; the real success shows the cancel step (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
   ok(now.errs.length === 0, 'no page errors while collecting', now.errs.join(' | '));
   if (process.argv.includes('--update')) { fs.writeFileSync(SNAP, JSON.stringify(now.strings, null, 1) + '\n'); console.log('Snapshot written: ' + now.strings.length + ' strings. Review the diff before committing.'); }
   const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));
