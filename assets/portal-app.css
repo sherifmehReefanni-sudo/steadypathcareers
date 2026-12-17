@@ -1089,11 +1089,15 @@ html[data-pv="apps"] .pband::before { display: none; }
 .sp-burst .g { stroke: #E5B93C; stroke-width: 10; }
 .sp-burst .d { stroke: #F6C9A0; stroke-width: 7; }
 /* header: beside the title, in the slot the tab picture used to hold; his rays never make the page scroll sideways */
-.ptitle { position: relative; }
+/* he is the title's sibling in the header's .wrap, not inside the title (the title eases in with a transform on every tab change).
+   Above 600 px he stands at the right edge of the header's content, below the nav row, in the same place on every view whatever
+   the title's width; the title keeps room for him (its padding-right, and above 760 px a minimum height so he stays in the sky).
+   At 600 px and below he floats right, so the title's lines wrap beside him. */
 .sky { overflow-x: clip; }
-.sp-h { position: absolute; right: 22px; top: 10px; z-index: 1; }
-@media (max-width: 760px) { .sp-h { --sph: 92px; right: 4px; top: -4px; } }
-@media (max-width: 600px) { .sp-h { --sph: 78px; position: relative; float: right; right: auto; top: 0; margin: 2px 0 2px 12px; } .sp-h + h1 { display: flow-root; } } /* the title's box (and its focus ring) stays beside him */
+.sp-h { --sph: 112px; position: absolute; right: 20px; top: 80px; z-index: 1; }
+@media (min-width: 761px) { .sky .ptitle { min-height: 88px; } }
+@media (max-width: 760px) { .sp-h { --sph: 92px; top: 70px; } }
+@media (max-width: 600px) { .sp-h { --sph: 78px; position: relative; float: right; right: auto; top: 0; margin: 2px 0 2px 12px; } .sp-h + .ptitle > h1 { display: flow-root; } } /* the title's box (and its focus ring) stays beside him */
 /* the other places */
 .sp-b { --sph: 96px; margin: 18px auto 4px; }
 .sp-d { --sph: 104px; }
@@ -1101,9 +1105,10 @@ html[data-pv="apps"] .pband::before { display: none; }
 .errscr .sp-e { --sph: 96px; margin: 0 auto 6px; }
 .login .sp-i { --sph: 132px; float: right; margin: 0 0 4px 16px; }
 @media (max-width: 760px) { .login .sp-i { --sph: 78px; margin: -4px 0 0 12px; } }
-/* the dawn scene under the header (assets/site.js scene) breathes and drifts without end on the public pages; in the portal it is
-   still, and its sun rises only as a view opens, not on every redraw (the owner's rules: nothing loops, a redraw replays nothing) */
-#app .sky .scene .glow, #app .sky .scene .dash, #app .sky .scene .sun { animation: none; }
+/* the dawn scene under the header (assets/site.js scene) breathes, drifts and rises again on every redraw; in the portal it stands
+   still, sun risen (the owner's rules: nothing loops, a redraw replays nothing). Plan & billing and Delete my account keep the
+   scene exactly as it was (no Sam and no new motion there, as in the app) */
+#app:not(:has(.pmain.bl, .del-main)) .sky .scene .glow, #app:not(:has(.pmain.bl, .del-main)) .sky .scene .dash, #app:not(:has(.pmain.bl, .del-main)) .sky .scene .sun { animation: none; }
 /* the interest ring on a job card's interest line (the number is in the line; the ring repeats it for the eye) */
 .sp-ring { position: relative; display: inline-block; vertical-align: middle; width: 34px; height: 34px; margin: -6px 8px -4px 0; }
 .sp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -1117,9 +1122,8 @@ html[data-theme="dark"] .sp-ring::after { color: var(--cream, #FBF6EE); }
   /* a view comes to the front: Sam pops in (180 ms fade, 80% to 108% to 100% over 420 ms), the rays turn 14 degrees and settle
      back (1.4 s), the cards slide up 60 ms apart (220 ms each, the last starting by 360 ms), the ring draws itself (700 ms) */
   :where(#app.sp-in) .sp-fig { animation: spArrive 420ms cubic-bezier(.45,0,.25,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
-  :where(#app.sp-in) .sky .scene .sun { animation: rise 1.6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
   :where(#app.sp-in) .sp-rays { animation: spRays 1400ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
-  :where(#app.sp-in) .pmain > * { animation: spUp 220ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--spi, 0) * 60ms - var(--sp-late, 0ms)); }
+  :where(#app.sp-in) .pmain:not(.bl):not(.del-main) > * { animation: spUp 220ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--spi, 0) * 60ms - var(--sp-late, 0ms)); }
   :where(#app.sp-in) .pmain > :nth-child(2) { --spi: 1; }
   :where(#app.sp-in) .pmain > :nth-child(3) { --spi: 2; }
   :where(#app.sp-in) .pmain > :nth-child(4) { --spi: 3; }

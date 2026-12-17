@@ -5,13 +5,13 @@ var ASSETS = ['/', '/offline.html', '/assets/site.css?v=sp-20261110r30', '/asset
 /* r26: new logo. Install fetches every file above past the browser's HTTP cache (cache: 'reload'), so the new mark and icons arrive fresh. */
 /* the portal's app shell: the page and its two files (Nov 15, 2026: one portal-app.css and one portal-app.js replace the round
    files). Never client data: the API is cross-origin and never touched. */
-ASSETS = ASSETS.concat(['/portal/', '/assets/portal-app.css?v=sp-20261217r20', '/assets/portal-app.js?v=sp-20261217r20']);
-/* Sam live (r2-sam): the portal's moving Sam (empty states); without them offline he is the still image */
+ASSETS = ASSETS.concat(['/portal/', '/assets/portal-app.css?v=sp-20261217r20b', '/assets/portal-app.js?v=sp-20261217r20b']);
+/* Sam live (r2-sam; r20: the portal's Sam in every view): the moving Sam; without these offline he is the still image */
 ASSETS = ASSETS.concat(['/assets/sam-live.css?v=sp-20261209r2x', '/assets/sam-live.js?v=sp-20261209r2x', '/img/sam/live/sam-wave.svg?v=sp-20261209r2x']);
 /* r37: new home page files */
 ASSETS = ASSETS.concat(['/assets/home-r37.css?v=sp-20261215r13b', '/assets/home-r37.js?v=sp-20261215r13']);
 /* the portal's data files (r44 client tools, r45 training and benefits finder) and Sam */
-ASSETS = ASSETS.concat(['/assets/data/followup-scripts.json', '/assets/data/interview-bank.json', '/img/sam/sam-cheer.svg?v=sp-20261115sam', '/img/sam/sam-wave.svg?v=sp-20261115sam', '/assets/data/training-finder.json']);
+ASSETS = ASSETS.concat(['/assets/data/followup-scripts.json', '/assets/data/interview-bank.json', '/img/sam/sam-cheer.svg?v=sp-20261115sam', '/img/sam/sam-wave.svg?v=sp-20261115sam', '/img/sam/sam-think.svg?v=sp-20261115sam', '/img/sam/sam-check.svg?v=sp-20261115sam', '/assets/data/training-finder.json']);
 /* r38: the How we check every job page */
 ASSETS = ASSETS.concat(['/how-we-check/']);
 self.addEventListener('install', function (e) {

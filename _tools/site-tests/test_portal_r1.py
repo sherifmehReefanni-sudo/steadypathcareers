@@ -216,18 +216,38 @@ def test_expired_session_says_the_answer_was_not_saved(open_page):
     no_post(page)
 
 
-# ---- 9. desktop Jobs header clears the illustration (r20, Dec 17, 2026: the header's art is Sam, .sp-head, in the slot the
-# ::after picture held; the check is the same: no line of the title or subline runs under him) ----
+# ---- 9. desktop header clears the illustration (r20, Dec 17, 2026: the header's art is Sam, .sp-head, at the right edge of the
+# header's content in the slot the ::after picture held; no line of the title or subline runs under him, on any view, and he
+# stands in the same place on every view) ----
+ART = """(() => { var f = document.querySelector('header.sky .sp-head .sp-fig');
+    if (!f) return 'no art';
+    var a = f.getBoundingClientRect(), art = { l: a.left, r: a.right, t: a.top, b: a.bottom };
+    if (!a.width || !a.height) return 'no art';
+    return [...document.querySelectorAll('.ptitle h1, .ptitle p')].map(e => { var range = document.createRange(); range.selectNodeContents(e);
+        return [...range.getClientRects()].filter(q => q.width && q.right > art.l && q.left < art.r && q.bottom > art.t && q.top < art.b).length; }).reduce((a, b) => a + b, 0); })()"""
+
+
 @pytest.mark.parametrize('width', [1024, 1280, 1440, 1920])
 def test_desktop_jobs_header_clears_the_art(open_page, width):
     page = open_page('/portal/?demo=1&v=jobs', width=width, height=800, wait=1000)
-    hit = page.evaluate("""(() => { var f = document.querySelector('header.sky .sp-head .sp-fig');
-        if (!f) return 'no art';
-        var a = f.getBoundingClientRect(), art = { l: a.left, r: a.right, t: a.top, b: a.bottom };
-        if (!a.width || !a.height) return 'no art';
-        return [...document.querySelectorAll('.ptitle h1, .ptitle p')].map(e => { var range = document.createRange(); range.selectNodeContents(e);
-            return [...range.getClientRects()].filter(q => q.width && q.right > art.l && q.left < art.r && q.bottom > art.t && q.top < art.b).length; }).reduce((a, b) => a + b, 0); })()""")
-    assert hit == 0, 'the Jobs header text runs under the illustration at %dpx (%s)' % (width, hit)
+    for view in ('jobs', 'home', 'docs', 'more', 'training'):
+        page.evaluate('v => go(v)', view)
+        hit = page.evaluate(ART)
+        assert hit == 0, 'the %s header text runs under the illustration at %dpx (%s)' % (view, width, hit)
+
+
+def test_desktop_header_sam_stands_in_one_place(open_page):
+    page = open_page('/portal/?demo=1&v=home', width=1280, height=800, wait=1000)
+    spots = {}
+    for view in ('home', 'jobs', 'docs', 'apps', 'iv', 'more', 'practice', 'offer', 'training', 'feedback', 'prefs', 'fit'):
+        page.evaluate('v => go(v)', view)
+        spots[view] = page.evaluate("(() => { var r = document.querySelector('header.sky .sp-head .sp-fig').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })()")
+    assert len(set(map(tuple, spots.values()))) == 1, spots
+    # at the right edge of the header's content, below the nav row
+    edge = page.evaluate("(() => { var w = document.querySelector('header.sky .wrap'), cs = getComputedStyle(w), r = w.getBoundingClientRect(); return Math.round(r.right - parseFloat(cs.paddingRight)); })()")
+    nav = page.evaluate("Math.round(document.querySelector('.ptop').getBoundingClientRect().bottom)")
+    l, t, wd = spots['home']
+    assert abs(l + wd - edge) <= 1 and t >= nav, (spots['home'], edge, nav)
 
 
 # ---- 10. first visit ----

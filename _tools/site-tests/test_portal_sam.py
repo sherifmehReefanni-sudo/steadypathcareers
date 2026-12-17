@@ -81,7 +81,7 @@ def test_one_sam_per_view(portal):
         page.evaluate('v => go(v)', view)
         assert page.evaluate(SAMS) == [[place, pose]], (view, page.evaluate(SAMS))
         # in the header, decorative
-        assert page.evaluate('() => !!document.querySelector("#app header.sky .ptitle .sp-head[aria-hidden=true] .sam-live")'), view
+        assert page.evaluate('() => !!document.querySelector("#app header.sky .wrap > .sp-head[aria-hidden=true] .sam-live")'), view
     page.evaluate('() => go("feedback", true)')
     assert page.evaluate(SAMS) == [['help', 'think']]
     # none on Plan & billing and Delete my account, as in the app (legal and deletion text kept plain)
@@ -333,3 +333,71 @@ def test_every_portal_animation_ends(portal):
         assert endless == [], (view, endless)
         settle(page)
     assert not page.errors
+
+
+# ---------------- review fixes (Dec 17, 2026) ----------------
+
+def test_stills_of_the_offline_and_opening_screens_are_precached(portal):
+    """offline, "couldn't reach" and "Opening your portal" show Sam's still with no connection: sw.js must precache each one
+    (and the sign-in wave). The moving versions need not be: when their fetch fails, sam-live.js keeps the still."""
+    sw = read('sw.js')
+    page = portal(reduced=True)
+    srcs = {}
+    for name, js in (('loading', 'S.status = "loading"'), ('offline', 'S.status = "error"; S.errKind = "offline"'),
+                     ('unreachable', 'S.status = "error"; S.errKind = "net"'), ('signin', 'S.status = "signin"')):
+        page.evaluate('() => { %s; render(); }' % js)
+        srcs[name] = page.evaluate('() => [...document.querySelectorAll("#app .sp-head img")].map(i => i.getAttribute("src"))')
+        assert len(srcs[name]) == 1, (name, srcs[name])
+    for name, ss in srcs.items():
+        for src in ss:
+            assert "'%s'" % src in sw, '%s: %s is not precached in sw.js' % (name, src)
+
+
+# Plan & billing and Delete my account behave as at 8e514dd: no Sam and no new motion. The animations running as each opens,
+# recorded on 8e514dd (Dec 17, 2026), less one: pvArt on the header's old ::after picture slot, which no longer exists (on these
+# two views it had no picture, so it animated nothing visible).
+BASE_ANIMS = {
+    (1280, 'billing'): ['blDraw p-line', 'blDraw path', 'blDraw path', 'blDraw path', 'blGlow p-glow', 'blRun bl-run', 'blShine bl-pass bl-io in',
+                        'blUp H2', 'blUp LI', 'blUp LI', 'blUp LI', 'blUp bl-howwrap bl-io in', 'blUp bl-pass bl-io in', 'blUp bl-status ',
+                        'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-sub', 'breathe glow', 'drift dash',
+                        'pvIn ptitle', 'rise sun'],
+    (1280, 'delete'): ['breathe glow', 'drift dash', 'pvIn ptitle', 'rise sun'],
+    (375, 'billing'): ['blDraw p-line', 'blDraw path', 'blDraw path', 'blDraw path', 'blGlow p-glow', 'blRunY bl-run', 'blShine bl-pass bl-io in',
+                       'blUp H2', 'blUp LI', 'blUp LI', 'blUp LI', 'blUp bl-howwrap bl-io in', 'blUp bl-pass bl-io in', 'blUp bl-status ',
+                       'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-sub', 'pvIn ptitle', 'pvPop svg'],
+    (375, 'delete'): ['pvIn ptitle', 'pvPop svg'],
+}
+ANIMS = '''() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#app'))
+  .map(a => a.animationName + ' ' + (a.effect.target.getAttribute('class') || a.effect.target.tagName)).sort()'''
+
+
+@pytest.mark.parametrize('width', [1280, 375])
+def test_billing_and_delete_motion_is_as_before(portal, width):
+    page = portal('/portal/?demo=1&v=more', width=width)
+    for view in ('billing', 'delete'):
+        page.wait_for_timeout(2600)
+        page.evaluate('v => go(v)', view)
+        assert page.evaluate('() => S.view') == view
+        page.wait_for_timeout(100)
+        assert page.evaluate(ANIMS) == BASE_ANIMS[(width, view)], (view, page.evaluate(ANIMS))
+        assert page.evaluate(SAMS) == []
+        page.evaluate('() => go("more")')
+
+
+def test_a_win_with_sam_scrolled_away_is_dropped(portal):
+    page = portal(width=1280, height=700)
+    page.evaluate('() => go("jobs")')
+    settle(page)
+    page.evaluate('() => { window.scrollTo(0, 1600); }')
+    page.wait_for_timeout(400)
+    assert page.evaluate('() => document.querySelector("#app .sp-head").getBoundingClientRect().bottom < 0')
+    n = len(plays(page))
+    page.evaluate('() => spWin()')
+    page.wait_for_timeout(300)
+    page.evaluate('() => window.scrollTo(0, 0)')
+    page.wait_for_timeout(1200)
+    assert len(plays(page)) == n, 'a cheer saved while he was off screen played later: %s' % plays(page)[n:]
+    assert not page.evaluate('() => document.querySelector("#app .sp-win")')
+    # in view, a win still cheers
+    page.evaluate('() => spWin()')
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=6000)

@@ -2003,7 +2003,7 @@ var SP_SAM = { /* place: [pose, site move or '' for none] (app place in samPlace
   review: ['hold', 'tick'], apply: ['point', 'point'], applyDone: ['cheer', 'cheer'], prep: ['hold', ''], deckDone: ['check', 'scout']
 };
 var SP_MS = { wave: 1600, scout: 1600, think: 1600, settle: 1600, point: 1600, cheer: 1600, tick: 1600, tilt: 1400 }; /* sam-live.css, short timing */
-var SP_WIN_MS = 900, SP_IN_MS = 1600, SP_COUNT_MS = 500; /* SP_IN_MS: the longest arrival motion (the header sun rises in 1.6 s) */
+var SP_WIN_MS = 900, SP_IN_MS = 1400, SP_COUNT_MS = 500; /* SP_IN_MS: the longest arrival motion (the header rays, 1.4 s) */
 /* the header rays (the logo's seven, behind his head) and the win ring (fourteen in gold and dawn), drawn once as strings */
 var SP_RAYS = (function () {
   var s = '<svg class="sp-rays" viewBox="0 0 200 200" focusable="false">', i, a, r1;
@@ -2077,9 +2077,11 @@ function spAfterDraw(app) {
   if (late < SP_COUNT_MS) spCount(app, late);
   if (!sam || !mv) return;
   if (arrive) { SPM.mv = { m: mv, start: null }; spPlay(sam, mv, 0); return; }
+  if (!spOnScreen(head)) { SPM.mv = null; SPM.win = null; return; } /* scrolled away: what was playing is dropped, never queued */
   if (SPM.win && now - SPM.win.t0 < SP_WIN_MS) spBurst(head, now - SPM.win.t0);
   if (SPM.mv) { var off = SPM.mv.start == null ? 0 : now - SPM.mv.start; if (off < (SP_MS[SPM.mv.m] || 1600)) spPlay(sam, SPM.mv.m, off); else SPM.mv = null; }
 }
+function spOnScreen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight) && r.width > 0; }
 function spPlay(sam, m, off) {
   if (off > 0) { sam.style.setProperty('--sp-late', Math.round(off) + 'ms'); sam.classList.add('sp-late'); }
   if (!sam._spOn) {
@@ -2093,10 +2095,11 @@ function spBurst(head, off) {
   head.classList.remove('sp-win'); void head.offsetWidth;
   head.style.setProperty('--sp-wl', Math.round(off) + 'ms'); head.classList.add('sp-win');
 }
-/* a win: the Sam on the screen cheers and the rays go out once. A place without a move (the prep page) stays still. */
+/* a win: the Sam on the screen cheers and the rays go out once. A place without a move (the prep page) stays still, and a Sam
+   scrolled out of view does not cheer at all (a cheer saved for later would play out of context whenever he came back) */
 function spWin() {
   var head = document.querySelector('#app .sp-head'), now = spNow();
-  if (!head || spCalm() || !head.getAttribute('data-spmove') || (SPM.win && now - SPM.win.t0 < SP_WIN_MS)) return;
+  if (!head || spCalm() || !head.getAttribute('data-spmove') || !spOnScreen(head) || (SPM.win && now - SPM.win.t0 < SP_WIN_MS)) return;
   SPM.win = { t0: now }; SPM.mv = { m: 'cheer', start: null };
   spBurst(head, 0); spPlay(head.querySelector('.sam-live'), 'cheer', 0);
 }

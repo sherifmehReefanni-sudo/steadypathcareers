@@ -14,7 +14,7 @@
    Out of view: a running move resets and plays when he is back. Hidden tab: paused. Reduced motion: never moves.
    No list of elements is kept: each Sam has its own observer, dropped when he leaves the page.
    PLACING SAM WHERE A STILL ALREADY STANDS (the site's pattern): wrap the existing <img> in
-     <span class="sam-live sam-c" data-pose="wave" data-move="wave" data-once="portal-empty"><img ...></span>
+     <span class="sam-live sam-c" data-pose="wave" data-move="wave" data-once="home-close"><img ...></span>
    sam-c gives the span no box of its own (display: contents), so the page's sizing of the img applies unchanged and
    nothing shifts; the SVG takes over the img's class, style, width and height. data-once="key" plays the data-move
    at most once per page view, even when a script rebuilds the screen. data-timing="focus" plays the move at its full
