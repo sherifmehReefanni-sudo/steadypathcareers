@@ -4,12 +4,11 @@ Contract (backend and app builders rely on it):
 - app mode is on with ?app=1, and stays on for that browser tab's session (other steps, a reload, a finish-later restore);
   a finish-later link opened later in a normal browser (a new session) is not in app mode;
 - in app mode the intake body has app: true; outside it the body is exactly what it was;
-- a new email: the backend answers with a one-time key k beside token; the done screen's "Open my portal" becomes "Open the app",
-  a link to steadypath://signin?k=<k>. k is never stored, never in an https address, never logged. No k (older backend): the
-  link is steadypath://signin?email=<email>;
-- no token (an email already on file, or a new account past the hourly session cap): neutral words that never say whether an
-  account exists, "Open the app" to steadypath://signin?email=<email>, and a web sign-in link only if "Email me a sign-in link
-  instead" is tapped;
+- Dec 17, 2026: the backend answers {ok: true} for every address, new or already a client's, signs nobody
+  in from the form and emails the usual sign-in link itself. The done screen is one screen for everyone: neutral words that
+  never say whether an account exists, "Open the app" to steadypath://signin?email=<email>, no session kept, no requestLink
+  sent by the page. An answer from an older backend (clientId, token, a one-time key k) changes nothing on the screen: the
+  token and k are never stored, never in a link, never logged;
 - app mode keeps a smaller "Open my portal in the browser" link (the usual portal link), so every step on the screen has a target;
 - the app passes s (16 to 64 of A-Z a-z 0-9 _ -) with ?app=1; it is added as &s= to every steadypath://signin link, kept for the
   tab session, never sent to the backend, and dropped when missing or malformed.
@@ -26,8 +25,10 @@ KEY = 'zqAppKey/One+Time=Key&x'  # characters that must be encoded in the link
 TOKEN_NEW = 'tok_new_client_123'
 EMAIL = INTAKE_DONE['email']
 S = 'zqState_abc-0123456789XYZ'  # a well-formed state value from the app
-NO_TOKEN_WORDS = ('Thanks, you are all set. Tap Open the app. If you see Email me a sign-in link, tap it. We will email you a link and a 6 digit code. '
-                  'We set up your search within 2 business days')
+APP_WORDS = ('Check your email on this phone for your sign-in link and code. Open the link, or tap Open the app and sign in there. '
+             'Links are limited to 5 a day. We set up your search within 2 business days')
+# what the backend may answer: today's one answer, and the two shapes an older backend gave (a new address, an address on file)
+ANSWERS = ({'ok': True}, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW, 'k': KEY}, {'ok': True, 'clientId': '', 'token': ''})
 EXISTS = ('already exists', 'already have an account', 'account exists', 'existing account', 'already a client', 'welcome back',
           'already signed up', 'already registered')
 
@@ -99,81 +100,53 @@ def storage_dump(page):
     return page.evaluate("""() => { const o = []; for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) { const k = s.key(i); o.push(k + '=' + s.getItem(k)); } return o.join('\\n'); }""")
 
 
-def test_app_body_and_new_account_link_with_k(open_page):
-    page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW, 'k': KEY})), '/start/?app=1&s=' + S)
-    bodies = intake_bodies(page)
-    assert len(bodies) == 1 and bodies[0].get('app') is True, bodies
-    want = app_link(k=KEY, s=S)
-    assert cta(page) == ('Open the app', want)
-    text = visible_text(page)
-    assert 'Your account is ready. Tap Open the app to sign in. We set up your search within 2 business days' in text, text
-    assert_no_leak(page, KEY, allowed_href=want)
-    assert not [c for c in page.calls if S in json.dumps(c)], 's must never be sent to the backend'
-    assert not [c for m, u, c in page.calls if c.get('action') == 'requestLink']
-    alt = page.locator('#i2alt a')
-    assert alt.count() == 1 and alt.inner_text().strip() == 'Open my portal in the browser' and alt.get_attribute('href').startswith('/portal/')
-    assert not page.locator('#i2 [data-act="applink"]').count(), 'the email-link control is for the no-token case only'
-
-
-def test_app_new_account_without_k_falls_back_to_email(open_page):
-    page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW})), '/start/?app=1&s=' + S)
-    assert intake_bodies(page)[0].get('app') is True
-    assert cta(page) == ('Open the app', app_link(email=EMAIL, s=S))
-    assert page.locator('#i2alt a').inner_text().strip() == 'Open my portal in the browser'
-    assert not [c for c in page.calls if S in json.dumps(c)]
-
-
-def test_app_no_token_is_neutral_and_emails_a_link_only_on_tap(open_page):
-    """no token: the same words whether the email is a client's or a new account hit the session cap; nothing says an account exists"""
-    for cid in ('', 'C-NEW'):
-        page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': cid, 'token': ''})), '/start/?app=1&s=' + S)
-        assert intake_bodies(page)[0].get('app') is True
+def test_app_one_screen_for_every_answer(open_page):
+    """app mode: the same screen, words and links whatever the backend answered; no secret from an older answer goes anywhere"""
+    for ans in ANSWERS:
+        page = send(seed_intake(backend(open_page, ans)), '/start/?app=1&s=' + S)
+        bodies = intake_bodies(page)
+        assert len(bodies) == 1 and bodies[0].get('app') is True, bodies
+        assert cta(page) == ('Open the app', app_link(email=EMAIL, s=S)), ans
         text = visible_text(page)
-        assert NO_TOKEN_WORDS in text, text
+        assert APP_WORDS in text, text
         assert not [w for w in EXISTS if w in text.lower()], text
-        assert cta(page) == ('Open the app', app_link(email=EMAIL, s=S))
         alt = page.locator('#i2alt a')
-        assert alt.inner_text().strip() == 'Open my portal in the browser' and alt.get_attribute('href') == '/portal/'
-        asked = lambda: [c for m, u, c in page.calls if c.get('action') == 'requestLink']
+        assert alt.count() == 1 and alt.inner_text().strip() == 'Open my portal in the browser' and alt.get_attribute('href') == '/portal/'
+        assert not page.locator('#i2 [data-act="applink"], #i2altmsg').count(), 'the backend sends the sign-in email; the page has nothing to ask for'
         page.wait_for_timeout(500)
-        assert asked() == [], 'no web sign-in link unless they tap for it'
-        page.click('#i2 [data-act="applink"]')
-        page.wait_for_timeout(600)
-        page.click('#i2 [data-act="applink"]')
-        page.wait_for_timeout(600)
-        assert asked() == [{'action': 'requestLink', 'email': EMAIL}], asked()
-        assert 'We sent a sign-in link to this email.' in page.inner_text('#i2altmsg')
-        assert not [c for c in page.calls if S in json.dumps(c)]
+        assert not [c for m, u, c in page.calls if c.get('action') == 'requestLink'], ans
+        assert not [c for c in page.calls if S in json.dumps(c)], 's must never be sent to the backend'
+        assert_no_leak(page, KEY)
+        assert_no_leak(page, TOKEN_NEW)
 
 
 def test_malformed_or_missing_state_is_dropped(open_page):
     for q in ('', '&s=', '&s=short', '&s=has%20space1234567890', '&s=bad!chars1234567890', '&s=' + 'a' * 65, '&s=%3Cb%3E1234567890123456'):
-        page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW, 'k': KEY})), '/start/?app=1' + q)
+        page = send(seed_intake(backend(open_page, {'ok': True})), '/start/?app=1' + q)
         label, href = cta(page)
-        assert (label, href) == ('Open the app', app_link(k=KEY)), (q, href)
+        assert (label, href) == ('Open the app', app_link(email=EMAIL)), (q, href)
         assert '&s=' not in href and 'sp_i2_app_s' not in storage_dump(page), q
     page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': '', 'token': ''})), '/start/?app=1&s=x')
     assert cta(page) == ('Open the app', app_link(email=EMAIL))
 
 
 def test_outside_app_mode_nothing_changes(open_page):
-    """no app key in the body; a key k (or an s) from anywhere is ignored; the portal button and the usual words, as before"""
+    """no app key in the body; a key k, a token (or an s) from anywhere is ignored; the plain portal button and the one set of
+    words for every answer; the page asks for no sign-in link (the backend emails it)"""
     from test_intake_r1 import DONE
     for path in ('/start/', '/start/v2/', '/start/?s=' + S):
-        page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW, 'k': KEY})), path)
-        bodies = intake_bodies(page)
-        assert len(bodies) == 1 and 'app' not in bodies[0], (path, bodies)
-        label, href = cta(page)
-        assert label == 'Open my portal' and href.startswith('/portal/'), (path, label, href)
-        assert 'steadypath:' not in page.content(), path
-        assert not page.locator('#i2alt, #i2altmsg, [data-act="applink"]').count(), path
-        assert DONE in visible_text(page), path
-        assert_no_leak(page, KEY)
-    # an email already on file outside app mode still asks for the web sign-in link at once, with the usual words
-    page = send(seed_intake(backend(open_page, {'ok': True, 'clientId': '', 'token': ''})), '/start/v2/')
-    assert 'app' not in intake_bodies(page)[0]
-    assert [c for m, u, c in page.calls if c.get('action') == 'requestLink'] == [{'action': 'requestLink', 'email': EMAIL}]
-    assert cta(page)[0] == 'Open my portal' and DONE in visible_text(page)
+        for ans in ANSWERS:
+            page = send(seed_intake(backend(open_page, ans)), path)
+            bodies = intake_bodies(page)
+            assert len(bodies) == 1 and 'app' not in bodies[0], (path, bodies)
+            assert cta(page) == ('Open my portal', '/portal/'), (path, ans)
+            assert 'steadypath:' not in page.content(), path
+            assert not page.locator('#i2alt, #i2altmsg, [data-act="applink"]').count(), path
+            assert DONE in visible_text(page), path
+            page.wait_for_timeout(400)
+            assert not [c for m, u, c in page.calls if c.get('action') == 'requestLink'], (path, ans)
+            assert_no_leak(page, KEY)
+            assert_no_leak(page, TOKEN_NEW)
 
 
 def test_app_mode_and_state_stay_on_in_the_same_tab(open_page):
@@ -182,8 +155,8 @@ def test_app_mode_and_state_stay_on_in_the_same_tab(open_page):
     go(page, '/start/?app=1&s=' + S, 600)
     page = send(page, '/start/')
     assert intake_bodies(page)[0].get('app') is True
-    assert cta(page) == ('Open the app', app_link(k=KEY, s=S))
-    assert_no_leak(page, KEY, allowed_href=app_link(k=KEY, s=S))
+    assert cta(page) == ('Open the app', app_link(email=EMAIL, s=S))
+    assert_no_leak(page, KEY)
 
 
 def test_app_mode_kept_across_a_finish_later_restore_in_the_same_tab(open_page):
@@ -198,7 +171,7 @@ def test_app_mode_kept_across_a_finish_later_restore_in_the_same_tab(open_page):
     page.click('#i2nores [data-act="sendnoresume"]')
     page.wait_for_timeout(900)
     assert intake_bodies(page)[0].get('app') is True
-    assert cta(page) == ('Open the app', app_link(k=KEY, s=S))
+    assert cta(page) == ('Open the app', app_link(email=EMAIL, s=S))
     assert not [c for c in page.calls if S in json.dumps(c)]
 
 

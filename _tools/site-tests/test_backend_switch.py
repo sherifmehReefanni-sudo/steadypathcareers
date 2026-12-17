@@ -472,8 +472,9 @@ def test_ghost_check_server_check_goes_to_the_backend(open_page, kind):
 
 @pytest.mark.parametrize('kind', KINDS)
 def test_intake_sends_to_the_backend_and_the_portal_button_keeps_the_token_out_of_the_url(open_page, kind):
-    """the intake POST goes to the switched address; on Supabase the thank-you screen's "Open my portal" link has no ?t=,
-    because the session the intake answer carries is already saved on this device (C1-B). Apps Script: unchanged."""
+    """the intake POST goes to the switched address. Dec 17, 2026: the form signs nobody in, so even an
+    answer that carries a token (an older backend) leaves no session on the device and "Open my portal" is the plain /portal/
+    link, never ?t=, on either backend."""
     page = go(seed_intake(with_backend(open_page, kind, reply=replies(intake={'ok': True, 'clientId': 'C900', 'token': TOKEN}))), '/start/', 600)
     page.evaluate("id => window.__i2go(id)", 'confirmSend')
     page.wait_for_timeout(300)
@@ -486,9 +487,10 @@ def test_intake_sends_to_the_backend_and_the_portal_button_keeps_the_token_out_o
     page.wait_for_timeout(1200)
     sent = [c for m, u, c in page.calls if c.get('action') == 'intake']
     assert len(sent) == 1 and sent[0].get('signature') == 'Pat Example', page.calls
-    assert page.evaluate("localStorage.getItem('sp_token')") == TOKEN
+    assert page.evaluate("localStorage.getItem('sp_token')") is None
     href = page.get_attribute('#i2 a.btn.gold', 'href')
-    assert href == ('/portal/?t=' + TOKEN if kind == 'apps-script' else '/portal/'), href
+    assert href == '/portal/', href
+    assert TOKEN not in page.content()
     assert_only_backend(page)
 
 

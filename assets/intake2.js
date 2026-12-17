@@ -979,50 +979,34 @@
     }).then(function (d) {
       busy = false;
       if (d.ok) {
-        /* release review: app.intake answers clientId '' for an email already on file, and sends that person no email. Ask for
-           the usual sign-in link for them (requestLink answers the same whatever the email), so the done screen's "Check your
-           email" is true for everyone and never says whether an email is already a client's. In app mode no web link is asked
-           for: the app sends its own sign-in code. */
-        if (!APP && BACKEND.kind === 'supabase' && own(d, 'clientId') && d.clientId === '' && b.email) post({ action: 'requestLink', email: b.email }).catch(function () {});
-        /* the one-time app key k is taken out of the answer here and only ever goes into the steadypath:// link: never stored,
-           never in an https address, never logged */
-        var appKey = own(d, 'k') && typeof d.k === 'string' ? d.k : ''; delete d.k;
-        sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); if (d.token) localStorage.setItem('sp_token', d.token); } catch (e) {} finish(false, appKey, b.email); return; }
+        /* Dec 17, 2026: the backend answers {ok: true} for every address, new or already a client's, and
+           signs nobody in from this form. It emails the usual sign-in link to the address itself, so this page asks for
+           nothing more, keeps no session and shows the one "check your email" screen to everyone. */
+        sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); } catch (e) {} finish(false, b.email); return; }
       msgKind = d.error === 'recent' ? 'info' : 'err';
       msg = d.error === 'recent' ? 'An intake from this email came in a few minutes ago, so this one was not saved twice. You can <a href="/portal/">sign in to your portal</a> anytime.' :
+        d.error === 'no links' ? 'Please type your name without a web address, an email address or a phone number in it.' :
         d.error === 'missing' ? 'A few required answers are missing: ' + esc((d.fields || []).join(', ')) + '.' :
         d.error === 'file too large' ? 'That resume file is over 10 MB. Try a PDF, or go back and choose "No resume".' : 'Something went wrong on our side. Please try again in a few minutes, or email hello@steadypathcareers.com.';
+      if (d.error === 'no links') { cur = idx('contact'); bad = ['name']; save(); } /* the name box, marked, with the message above it */
       render();
     }).catch(function () { busy = false; msgKind = 'err'; msg = 'Your intake did not send. Please check your connection and try again. Your answers are saved on this device.'; render(); });
   }
-  /* app mode, no token: "Email me a sign-in link instead" asks for the usual web sign-in link, only when tapped, once */
-  var linkEmail = '', linkAsked = false;
-  function askLink() {
-    if (!linkEmail || linkAsked) return; linkAsked = true;
-    var m = document.getElementById('i2altmsg'), done = function () { if (m) m.textContent = 'We sent a sign-in link to this email. Links are limited to 5 a day.'; };
-    var fail = function () { linkAsked = false; if (m) m.textContent = 'That did not send. Please check your connection and try again.'; };
-    try { post({ action: 'requestLink', email: linkEmail }).then(function (d) { if (d && d.ok) done(); else fail(); }, fail); } catch (e) { fail(); }
-  }
-  function finish(preview, appKey, email) {
-    var token = !preview && sent && sent.token ? sent.token : '';
-    /* app mode: a new account opens the app with its one-time key (or, from an older backend with no key, with the email). No
-       token (an email already on file, or a new account past the hourly session cap) opens the app with the email: the words are
-       the same in both cases and never say whether an account exists, and the web sign-in link is sent only if they tap for it. */
-    var app = APP && !preview, appUrl = app ? 'steadypath://signin?' + (token && appKey ? 'k=' + encodeURIComponent(appKey) : 'email=' + encodeURIComponent(email || '')) + (APP_S ? '&s=' + encodeURIComponent(APP_S) : '') : '';
-    var lead = !app ? 'Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. Links are limited to 5 a day.' :
-      token ? 'Your account is ready. Tap Open the app to sign in.' : 'Thanks, you are all set. Tap Open the app. If you see Email me a sign-in link, tap it. We will email you a link and a 6 digit code.';
-    linkEmail = app && !token ? String(email || '') : ''; linkAsked = false;
-    /* Supabase (C1-B): the session is already saved on this device, so "Open my portal" carries no token in its address; the ?t=
-       link stays only where the device could not keep it. Apps Script: unchanged. */
-    var tokenUrl = token && !(BACKEND.kind === 'supabase' && (function () { try { return localStorage.getItem('sp_token') === token; } catch (e) { return false; } })()) ? token : '';
+  function finish(preview, email) {
+    /* One screen for everyone (Dec 17, 2026): the form signs nobody in, and the backend emails the usual
+       sign-in link to the address, whether it is new or already a client's. The words never say whether an account exists.
+       App mode: "Open the app" opens its sign-in screen (steadypath://signin, with the email as before); the emailed link
+       opens the app too. */
+    var app = APP && !preview, appUrl = app ? 'steadypath://signin?email=' + encodeURIComponent(email || '') + (APP_S ? '&s=' + encodeURIComponent(APP_S) : '') : '';
+    var lead = !app ? 'Check your email for your sign-in link. Links are limited to 5 a day.' :
+      'Check your email on this phone for your sign-in link and code. Open the link, or tap Open the app and sign in there. Links are limited to 5 a day.';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "I don't have a resume" path) */
-    var portal = '<a class="btn gold" href="/portal/' + (tokenUrl ? '?t=' + encodeURIComponent(tokenUrl) : '') + '">Open my portal</a>';
+    var portal = '<a class="btn gold" href="/portal/">Open my portal</a>';
     /* app mode: the same portal link, smaller, so the portal steps on this screen (resume upload, Find Your Fit) still have a target */
-    var alt = app ? '<p class="i2-note" id="i2alt">' + portal.replace('class="btn gold"', 'class="i2-link"').replace('>Open my portal<', '>Open my portal in the browser<') +
-      (linkEmail ? ' <button type="button" class="i2-link" data-act="applink">Email me a sign-in link instead</button>' : '') + '</p><p class="i2-note" id="i2altmsg" role="status"></p>' : '';
+    var alt = app ? '<p class="i2-note" id="i2alt">' + portal.replace('class="btn gold"', 'class="i2-link"').replace('>Open my portal<', '>Open my portal in the browser<') + '</p>' : '';
     ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><div class="i2-hi">' + SAM_DONE + '<h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2></div>' +
       '<p class="i2-p"' + (app ? ' id="i2app"' : '') + '>' + lead + ' We set up your search within 2 business days and email you the job titles we suggest. We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.</p>' +
-      (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume.' + (token ? '' : ' If the portal asks you to sign in, use the email you gave on this form.') + '</div>' : '') +
+      (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume. If the portal asks you to sign in, use the email you gave on this form.</div>' : '') +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
       '<div class="i2-ctas">' + (preview ? '' : app ? '<a class="btn gold" href="' + esc(appUrl) + '">Open the app</a>' : portal) + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' + alt +
@@ -1140,7 +1124,6 @@
     if (d.act === 'restart') { leaving = true; try { localStorage.removeItem(KEY); } catch (er) {} location.reload(); return; }
     if (d.act === 'later') { goAfterRead = false; laterOpen = !laterOpen; laterMsg = ''; render(false); var le = document.getElementById('i2lateremail'); if (le) le.focus(); return; }
     if (d.act === 'latersend') { sendLater(); return; }
-    if (d.act === 'applink') { askLink(); return; }
   });
   /* "Email me a link to finish later" (backend v1.27 intakeDraftSave). In PREVIEW it shows what would be sent and sends nothing. */
   var LATER_ERR = {

@@ -272,7 +272,7 @@ def test_finish_later_links_with_old_location_shapes(open_page):
 
 # ---------------- 2. done screen ----------------
 # Dec 9, 2026 (owner decision 2): the done screen says what happens next with the approved timing lines only
-DONE = ('You are in. Check your email for your sign-in link. If you already have an account, we sent a sign-in link to your email. '
+DONE = ('You are in. Check your email for your sign-in link. '
         'Links are limited to 5 a day. We set up your search within 2 business days and email you the job titles we suggest. '
         'We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, '
         'cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.')
@@ -297,12 +297,12 @@ def test_done_screen_says_what_happens_next_without_a_score(open_page):
 
 
 def test_done_screen_for_a_returning_client(open_page):
-    """app.intake answers clientId '' for an email already on file. The screen says the same thing either way (it never tells a
-    stranger the email is a client's), and for a returning client the form asks for a sign-in link (requestLink, which answers
-    the same whatever the email), so the sentence is true for both."""
+    """Dec 17, 2026: app.intake answers {ok: true} for every address and the backend emails the usual sign-in
+    link to it, new or already a client's. The screen says the same thing for every answer (it never tells a stranger the email
+    is a client's), the page asks for no sign-in link itself, and an older backend's answer (clientId, token) changes nothing."""
     said = DONE
-    for cid in ('', 'C-123'):
-        page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': True, 'clientId': cid, 'token': ''}))
+    for ans in ({'ok': True}, {'ok': True, 'clientId': '', 'token': ''}, {'ok': True, 'clientId': 'C-123', 'token': 'tok_x_123'}):
+        page = with_backend(open_page, 'supabase', reply=replies(intake=ans))
         seed = __import__('conftest').seed_intake
         seed(page)
         go_to(page, '/start/', 600)
@@ -312,10 +312,28 @@ def test_done_screen_for_a_returning_client(open_page):
         page.click('#i2nores [data-act="sendnoresume"]')
         page.wait_for_timeout(800)
         text = ' '.join(page.inner_text('#i2 .i2-done').split())
-        assert said in text and 'Sign in to your portal' not in text, (cid, text)
+        assert said in text and 'Sign in to your portal' not in text, (ans, text)
         links = [c for m, u, c in page.calls if m == 'POST' and c.get('action') == 'requestLink']
-        assert links == ([{'action': 'requestLink', 'email': 'sam@example.com'}] if not cid else []), (cid, links)
+        assert links == [], (ans, links)
+        assert page.evaluate("localStorage.getItem('sp_token')") is None, ans
+        assert page.locator('#i2 .i2-done .i2-ctas a.btn.gold').get_attribute('href') == '/portal/', ans
 
+
+
+def test_a_name_refused_as_a_link_goes_back_to_the_contact_step(open_page):
+    """Dec 17, 2026: app.intake refuses a name that reads as a web address, an email address or a phone number
+    ({ok: false, error: 'no links', fields: ['name']}). The form says so plainly and opens the contact step with the name marked."""
+    page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': False, 'error': 'no links', 'fields': ['name']}))
+    __import__('conftest').seed_intake(page)
+    go_to(page, '/start/', 600)
+    at(page, 'confirmSend')
+    sign(page)
+    cont(page)
+    page.click('#i2nores [data-act="sendnoresume"]')
+    page.wait_for_timeout(800)
+    assert screen_id(page) == 'contact', screen_id(page)
+    assert 'Please type your name without a web address, an email address or a phone number in it.' in visible_text(page)
+    assert not page.locator('#i2 .i2-done').count()
 
 # ---------------- 3. progress ----------------
 def test_no_question_counter_only_named_stops(open_page):
