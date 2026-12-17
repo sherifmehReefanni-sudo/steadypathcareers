@@ -353,22 +353,33 @@ def test_stills_of_the_offline_and_opening_screens_are_precached(portal):
             assert "'%s'" % src in sw, '%s: %s is not precached in sw.js' % (name, src)
 
 
-# Plan & billing and Delete my account behave as at 8e514dd: no Sam and no new motion. The animations running as each opens,
-# recorded on 8e514dd (Dec 17, 2026), less one: pvArt on the header's old ::after picture slot, which no longer exists (on these
-# two views it had no picture, so it animated nothing visible).
+# Plan & billing and Delete my account behave as at 8e514dd: no Sam and no new motion. BASE_ANIMS is what ran as each view opened
+# on 8e514dd (recorded Dec 17, 2026: name, element, iteration count). The only differences allowed, applied by expected() below:
+#  - the billing pass shine crosses once instead of every 9 s forever (owner, Dec 17, 2026: "Yes fix it");
+#  - the header scene's endless breathe (glow) and drift (dash) no longer run (owner, Dec 17: no endless animation in the portal,
+#    Plan & billing included); the sun's rise stays as it was;
+#  - pvArt on the header's old ::after picture slot, which no longer exists (on these two views it had no picture).
 BASE_ANIMS = {
-    (1280, 'billing'): ['blDraw p-line', 'blDraw path', 'blDraw path', 'blDraw path', 'blGlow p-glow', 'blRun bl-run', 'blShine bl-pass bl-io in',
-                        'blUp H2', 'blUp LI', 'blUp LI', 'blUp LI', 'blUp bl-howwrap bl-io in', 'blUp bl-pass bl-io in', 'blUp bl-status ',
-                        'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-sub', 'breathe glow', 'drift dash',
-                        'pvIn ptitle', 'rise sun'],
-    (1280, 'delete'): ['breathe glow', 'drift dash', 'pvIn ptitle', 'rise sun'],
-    (375, 'billing'): ['blDraw p-line', 'blDraw path', 'blDraw path', 'blDraw path', 'blGlow p-glow', 'blRunY bl-run', 'blShine bl-pass bl-io in',
-                       'blUp H2', 'blUp LI', 'blUp LI', 'blUp LI', 'blUp bl-howwrap bl-io in', 'blUp bl-pass bl-io in', 'blUp bl-status ',
-                       'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-step bl-io in', 'blUp bl-sub', 'pvIn ptitle', 'pvPop svg'],
-    (375, 'delete'): ['pvIn ptitle', 'pvPop svg'],
+    (1280, 'billing'): ['blDraw p-line x1', 'blDraw path x1', 'blDraw path x1', 'blDraw path x1', 'blGlow p-glow x1', 'blRun bl-run x1',
+                        'blShine bl-pass bl-io in xInfinity', 'blUp H2 x1', 'blUp LI x1', 'blUp LI x1', 'blUp LI x1', 'blUp bl-howwrap bl-io in x1',
+                        'blUp bl-pass bl-io in x1', 'blUp bl-status  x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1',
+                        'blUp bl-sub x1', 'breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1', 'pvIn ptitle x1', 'rise sun x1'],
+    (1280, 'delete'): ['breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1', 'pvIn ptitle x1', 'rise sun x1'],
+    (375, 'billing'): ['blDraw p-line x1', 'blDraw path x1', 'blDraw path x1', 'blDraw path x1', 'blGlow p-glow x1', 'blRunY bl-run x1',
+                       'blShine bl-pass bl-io in xInfinity', 'blUp H2 x1', 'blUp LI x1', 'blUp LI x1', 'blUp LI x1', 'blUp bl-howwrap bl-io in x1',
+                       'blUp bl-pass bl-io in x1', 'blUp bl-status  x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1',
+                       'blUp bl-sub x1', 'pvIn ptitle x1', 'pvPop svg x1'],
+    (375, 'delete'): ['pvIn ptitle x1', 'pvPop svg x1'],
 }
+
+
+def expected(base):
+    out = [x.replace('blShine bl-pass bl-io in xInfinity', 'blShine bl-pass bl-io in x1') for x in base]
+    return sorted(x for x in out if x not in ('breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1'))
+
+
 ANIMS = '''() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#app'))
-  .map(a => a.animationName + ' ' + (a.effect.target.getAttribute('class') || a.effect.target.tagName)).sort()'''
+  .map(a => a.animationName + ' ' + (a.effect.target.getAttribute('class') || a.effect.target.tagName) + ' x' + a.effect.getComputedTiming().iterations).sort()'''
 
 
 @pytest.mark.parametrize('width', [1280, 375])
@@ -379,9 +390,53 @@ def test_billing_and_delete_motion_is_as_before(portal, width):
         page.evaluate('v => go(v)', view)
         assert page.evaluate('() => S.view') == view
         page.wait_for_timeout(100)
-        assert page.evaluate(ANIMS) == BASE_ANIMS[(width, view)], (view, page.evaluate(ANIMS))
+        assert page.evaluate(ANIMS) == expected(BASE_ANIMS[(width, view)]), (view, page.evaluate(ANIMS))
         assert page.evaluate(SAMS) == []
         page.evaluate('() => go("more")')
+
+
+def test_billing_shine_crosses_once_and_rests(portal):
+    """the shine plays once as Plan & billing opens, rests off the card, never on a redraw, and stops at rest when the tab hides"""
+    page = portal('/portal/?demo=1&v=more')
+    page.evaluate('() => go("billing")')
+    shine = '''() => document.getAnimations().filter(a => a.animationName === 'blShine').map(a => [a.playState, a.effect.getComputedTiming().iterations])'''
+    assert page.evaluate(shine) == [['running', 1]]
+    page.evaluate(HIDE, True)
+    assert page.evaluate(shine) == [], 'the shine kept going in a hidden tab'
+    page.evaluate(HIDE, False)
+    page.evaluate('() => render()')
+    page.wait_for_timeout(300)
+    assert page.evaluate(shine) == [], 'the shine replayed'
+    # at rest: the same place as with no animation at all (off the card, translateX(0))
+    rest = page.evaluate('() => getComputedStyle(document.querySelector(".bl .bl-pass"), "::after").transform')
+    assert rest.startswith('matrix(') and rest.split(',')[4].strip() == '0', rest
+
+
+ALLOWED_LOOPS = {'dkspin', 'fxPulse'}  # the deck's "Saving..." spinner and the Find Your Fit results pulse: not in this release
+
+
+def test_no_endless_animation_anywhere_in_the_portal(portal):
+    """owner, Dec 17, 2026: no animation in the portal repeats without end, Plan & billing included. Two known loops are listed
+    for a later decision: the deck's "Saving..." spinner (dkspin) and the Find Your Fit results pulse (fxPulse)."""
+    endless = '''() => document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations === Infinity).map(a => a.animationName)'''
+    for width in (1280, 375):
+        page = portal('/portal/?demo=1&v=more', width=width)
+        for view in ('home', 'jobs', 'docs', 'apps', 'iv', 'more', 'feedback', 'prefs', 'fit', 'practice', 'offer', 'training', 'billing', 'delete'):
+            page.evaluate('v => go(v)', view)
+            page.wait_for_timeout(250)
+            page.evaluate('() => window.scrollTo(0, document.body.scrollHeight)')
+            page.wait_for_timeout(250)
+            assert page.evaluate(endless) == [], (width, view, page.evaluate(endless))
+        page.evaluate('() => go("feedback", true)')
+        page.evaluate('() => { const x = S.data.apps.filter(a => pvHas(a))[0]; if (x) openPrep(x.id); }')
+        page.wait_for_timeout(250)
+        assert page.evaluate(endless) == []
+    # and in the stylesheets, only the two known loops say infinite
+    for rel in ('portal/index.html', 'assets/portal-app.css', 'assets/sam-live.css'):
+        for m in re.finditer(r'animation:\s*([\w-]+)[^;}]*\binfinite\b', read(rel)):
+            assert m.group(1) in ALLOWED_LOOPS, '%s: %s repeats forever' % (rel, m.group(0))
+    # the portal never shows site.css's endless glow and drift
+    assert 'animation: none' in re.search(r'#app \.sky \.scene \.glow, #app \.sky \.scene \.dash[^{]*\{[^}]*\}', read('assets/portal-app.css')).group(0)
 
 
 def test_a_win_with_sam_scrolled_away_is_dropped(portal):

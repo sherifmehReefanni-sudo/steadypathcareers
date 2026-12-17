@@ -640,7 +640,7 @@ body.deck-lock { overflow: hidden; }
   .jc .ans3 button svg { display: none; }
 }
 </style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261217r20b">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261217r20c">
 <link rel="stylesheet" href="../assets/sam-live.css?v=sp-20261209r2x">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
@@ -3725,7 +3725,9 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
 .bl.bl-play .bl-howwrap.in .bl-run { animation: blRun 1.8s .5s cubic-bezier(.5,0,.3,1) both; }
 .bl.bl-play .bl-pass.in .bl-inc svg path { animation: blDraw .45s both; animation-delay: calc(.35s + var(--i, 0) * 220ms); }
 .bl.bl-play .bl-pass.in .bl-inc li { animation: blUp .45s both; animation-delay: calc(.25s + var(--i, 0) * 220ms); }
-.bl .bl-pass::after { animation: blShine 9s 2s linear infinite; }
+/* the pass shine crosses once each time Plan & billing comes to the front (#app.sp-in, assets/portal-app.js spAfterDraw), then rests
+   off the card; it never repeats (owner, Dec 17, 2026), stops at rest when the tab is hidden, and is off with reduced motion (below) */
+:where(#app.sp-in) .bl .bl-pass::after { animation: blShine 9s linear 1; animation-delay: calc(2s - var(--sp-late, 0ms)); }
 .bl .bl-agree input.pop { animation: blPop .35s ease-out; }
 .bl .bl-agree input.pop::after { animation: blTick .35s ease-out; }
 .bl .bl-go.wake::before { animation: blSweep .5s ease-out both; }

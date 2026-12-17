@@ -1105,10 +1105,10 @@ html[data-pv="apps"] .pband::before { display: none; }
 .errscr .sp-e { --sph: 96px; margin: 0 auto 6px; }
 .login .sp-i { --sph: 132px; float: right; margin: 0 0 4px 16px; }
 @media (max-width: 760px) { .login .sp-i { --sph: 78px; margin: -4px 0 0 12px; } }
-/* the dawn scene under the header (assets/site.js scene) breathes, drifts and rises again on every redraw; in the portal it stands
-   still, sun risen (the owner's rules: nothing loops, a redraw replays nothing). Plan & billing and Delete my account keep the
-   scene exactly as it was (no Sam and no new motion there, as in the app) */
-#app:not(:has(.pmain.bl, .del-main)) .sky .scene .glow, #app:not(:has(.pmain.bl, .del-main)) .sky .scene .dash, #app:not(:has(.pmain.bl, .del-main)) .sky .scene .sun { animation: none; }
+/* the dawn scene under the header (assets/site.js scene) breathes and drifts without end and rises again on every redraw; in the
+   portal it never loops (owner, Dec 17, 2026: no endless animation, Plan & billing included) and its sun stands risen. Plan &
+   billing and Delete my account keep the sun's rise as at 8e514dd (no Sam and no new motion there, as in the app). */
+#app .sky .scene .glow, #app .sky .scene .dash, #app:not(:has(.pmain.bl, .del-main)) .sky .scene .sun { animation: none; }
 /* the interest ring on a job card's interest line (the number is in the line; the ring repeats it for the eye) */
 .sp-ring { position: relative; display: inline-block; vertical-align: middle; width: 34px; height: 34px; margin: -6px 8px -4px 0; }
 .sp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
