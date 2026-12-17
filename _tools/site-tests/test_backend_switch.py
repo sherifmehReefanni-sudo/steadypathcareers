@@ -337,9 +337,8 @@ def test_backend_js_gives_each_page_the_switched_address(open_page, kind):
 
 
 @pytest.mark.parametrize('kind', KINDS)
-def test_portal_token_link_reads_me_and_clears_the_address_bar(open_page, kind):
-    page = go(with_backend(open_page, kind), '/portal/?t=' + TOKEN)
-    assert TOKEN not in page.url and '?' not in page.url, 'the token stayed in the address bar: ' + page.url
+def test_portal_saved_session_reads_me(open_page, kind):
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/')
     first = page.calls[0]
     if kind == 'apps-script':  # today, unchanged: GET with the token in the query
         assert first[0] == 'GET' and parse_qs(urlparse(first[1]).query) == {'action': ['me'], 't': [TOKEN]}, first
@@ -355,12 +354,82 @@ def test_portal_token_link_reads_me_and_clears_the_address_bar(open_page, kind):
     assert_only_backend(page)
 
 
+# Dec 17, 2026: the portal never takes a session from its address. OTHER is someone else's session in an old ?t= link.
+OTHER = 'tok_' + 'zyxwvutsrq' * 4
+
+
+def no_other(page):
+    assert OTHER not in page.url and 't=' not in page.url, 'the ?t= stayed in the address bar: ' + page.url
+    assert not [c for c in page.calls if OTHER in json.dumps(c)], 'the link token was sent: %s' % page.calls
+    assert OTHER not in page.evaluate("JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage))")
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_token_link_never_replaces_a_saved_session(open_page, kind):
+    """a /portal/?t= link with another account's session: the saved session stays, is the only one used, and the URL is clean"""
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/?t=' + OTHER)
+    no_other(page)
+    assert '?' not in page.url, page.url
+    assert page.evaluate("localStorage.getItem('sp_token')") == TOKEN and page.evaluate('S.token') == TOKEN
+    assert [a for m, a in actions(page)] == ['me'] and page.evaluate('S.status') == 'ready', page.calls
+    assert TOKEN in json.dumps(page.calls[0]), page.calls
+    assert page.evaluate("history.state === null || !JSON.stringify(history.state).includes('t=')")
+    page.evaluate("sendAnswer('J-1', 'yes')")
+    page.wait_for_timeout(400)
+    assert page.calls[-1][2] == {'action': 'answer', 't': TOKEN, 'job': 'J-1', 'a': 'yes'}, page.calls
+    no_other(page)
+    assert_only_backend(page)
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_old_token_link_without_a_session_lands_on_sign_in(open_page, kind):
+    """an old /portal/?t= link on a device with no saved session: the sign-in screen with a note, nothing sent, nothing kept"""
+    page = go(with_backend(open_page, kind), '/portal/?t=' + OTHER)
+    no_other(page)
+    assert page.calls == [], page.calls
+    assert page.evaluate('S.status') == 'signin' and page.locator('#email').count(), 'not the sign-in screen'
+    assert page.evaluate("localStorage.getItem('sp_token')") is None and page.evaluate('S.token') is None
+    assert page.inner_text('#app .warn').startswith('That link no longer signs you in.'), page.inner_text('#app .warn')
+    assert not page.locator('#errH').count(), 'an error screen instead of the sign-in screen'
+    page.fill('#email', 'pat@example.com')  # and the normal sign-in still works from there
+    page.click('#linkBtn')
+    page.wait_for_timeout(500)
+    page.fill('#code', '123456')
+    page.click('#codeBtn')
+    page.wait_for_timeout(800)
+    assert page.evaluate('S.status') == 'ready' and page.evaluate("localStorage.getItem('sp_token')") == TOKEN
+    no_other(page)
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_token_link_keeps_its_other_parameters(open_page, kind):
+    """the backend's old Question redirect (/portal/?t=...&ask=J-1) still opens that job's question box on the saved session,
+    and an old link with ?v=docs still opens Documents"""
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/?t=%s&ask=J-1' % OTHER, 1100)
+    no_other(page)
+    assert page.evaluate('S.status') == 'ready' and page.evaluate('S.view') == 'jobs' and page.evaluate("S.qOpen['J-1']") is True
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/?t=%s&v=docs' % OTHER, 1100)
+    no_other(page)
+    assert page.evaluate('S.status') == 'ready' and page.evaluate('S.view') == 'docs'
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_expired_link_never_ends_a_saved_session(open_page, kind):
+    """?expired=1 (the old redirects, for the link's own session) keeps the device's session and opens it with a note:
+    no link can sign a client out"""
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/?t=%s&expired=1' % OTHER)
+    no_other(page)
+    assert '?' not in page.url, page.url
+    assert page.evaluate("localStorage.getItem('sp_token')") == TOKEN and page.evaluate('S.status') == 'ready'
+    assert 'That link has expired. You are still signed in as Pat.' in page.inner_text('#app'), page.inner_text('#app')[:400]
+
+
 @pytest.mark.parametrize('kind', KINDS)
 def test_documents_from_the_backend_shape(open_page, kind):
     """the new download buttons with a me answer in the Supabase shape: a frozen approved PDF is offered, a held one gives no
     file at all, and an approved document never gets a live Word export. This me has no approvedDocx, as Supabase's me has none
     today (the freezer is to add the frozen Word copy; test_portal_downloads.py covers the buttons when it is sent)"""
-    page = go(with_backend(open_page, kind), '/portal/?t=%s&v=docs' % TOKEN, 1100)
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/?v=docs', 1100)
     hrefs = lambda d: page.evaluate("d => [...document.querySelectorAll('[data-doc=\"' + d + '\"] a')].map(a => a.getAttribute('href') || '')", d)
     d1, d2 = hrefs('D-1'), hrefs('D-2')
     assert 'https://drive.google.com/uc?export=download&id=examplepdf0001' in d1, d1
@@ -614,7 +683,7 @@ def test_bad_backend_ghost_check_sends_nothing_and_says_it_could_not_reach(open_
 def test_rollback_is_one_line_and_works_with_the_flipped_csp(open_page):
     """the rollback sets LIVE back to APPS_SCRIPT and may keep the flipped /answer/ connect-src: the portal then reads me by GET
     from Apps Script again, and /answer/ reaches Apps Script under the CSP that still names the Supabase host"""
-    page = go(with_backend(open_page, 'apps-script', csp='flipped'), '/portal/?t=' + TOKEN)
+    page = go(with_backend(open_page, 'apps-script', csp='flipped', saved_token=TOKEN), '/portal/')
     assert page.calls[0] == ('GET', APPS_SCRIPT_URL + '?' + 'action=me&t=' + TOKEN, {}), page.calls
     assert page.evaluate('S.status') == 'ready'
     page = go(with_backend(open_page, 'apps-script', csp='flipped'), '/answer/#k=' + KEY, 900)
@@ -658,7 +727,7 @@ def fx(page):
 def test_fetch_options_are_exact_on_every_call_path(open_page, kind):
     """method, keepalive, credentials, cache, redirect, referrerPolicy, headers, signal and the option keys themselves, for each
     path: portal me, an answer, sign out (keepalive); /answer/ look and save; the intake ping and send; the Ghost Job Checker"""
-    page = go(with_backend(open_page, kind), '/portal/?t=' + TOKEN)
+    page = go(with_backend(open_page, kind, saved_token=TOKEN), '/portal/')
     page.evaluate("sendAnswer('J-1', 'yes')")
     page.wait_for_timeout(400)
     page.evaluate('signOut()')

@@ -212,7 +212,8 @@ def test_home_nudge_fits_a_phone(open_page):
 
 
 def test_reminder_link_opens_the_resume_card(open_page):
-    """The v1.48 reminder email links to /portal/?t=...&v=prefs&resume=1 (here in demo mode, which reads the same parameter)."""
+    """The v1.48 reminder email (Apps Script era) linked to /portal/?t=...&v=prefs&resume=1. The portal drops the ?t= and still
+    reads v and resume (here in demo mode, which reads the same parameters)."""
     page = open_page('/portal/?demo=1&v=prefs&resume=1', wait=1200)
     assert page.evaluate('S.view') == 'prefs'
     assert page.evaluate("document.activeElement && document.activeElement.id") == 'ruH', 'the Your resume card did not take focus'

@@ -108,7 +108,9 @@ async function collectReal(browser, port) {
     });
     await pg.route('https://buy.stripe.com/**', route => { stripe.push(action + ' ' + mode + ' ' + route.request().url()); return route.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }); });
     pg.on('framenavigated', f => { if (f === pg.mainFrame() && /stripe\.com/.test(f.url())) stripe.push(action + ' ' + mode + ' nav ' + f.url()); });
-    await pg.goto(BASE + '/portal/?t=tok_abcdefghijklmnopqrstuvwxyz&v=billing'); await pg.waitForSelector('.bl-status');
+    /* a saved session (Dec 17, 2026: the portal never takes one from a ?t= in its address) */
+    await pg.addInitScript(() => { try { localStorage.setItem('sp_token', 'tok_abcdefghijklmnopqrstuvwxyz'); } catch (e) {} });
+    await pg.goto(BASE + '/portal/?v=billing'); await pg.waitForSelector('.bl-status');
     if (action === 'billingConsent') { await pg.check('#billAgree'); await pg.click('[data-billbuy="' + item + '"]'); }
     else { await pg.click('[data-billhired="ask"]'); await pg.click('[data-billhired="yes"]'); }
     await pg.waitForTimeout(150); (await pg.evaluate(GRAB)).forEach(t => strings.add(t)); /* busy state */
