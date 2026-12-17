@@ -40,9 +40,9 @@ sizing of the image applies unchanged:
 | --- | --- | --- | --- |
 | Home, "How it works" (#how), four steps (`index.html`) | think, check, point, hold | tick | short |
 | Home, closing "Ready when you are." (`index.html`) | cheer | wave | focus |
-| Portal, empty Documents and empty Jobs (`portal/index.html`, `R52_SAM_EMPTY`) | wave | wave | short |
+| Portal (r20, Dec 17, 2026): one Sam per view, in the header's art slot, plus sign-in, opening, error, the done deck and below the interview prep details (`assets/portal-app.js` `SP_SAM`, `spSamHtml`) | per view, as the app's `samPlaces.ts` | per view (the app's read is tick, nod is tilt); a cheer on a win | short |
 
-Each plays once per page view (`data-once`), is decorative, and is the exact old still image without JavaScript or
+The home page Sams play once per page view (`data-once`); a portal Sam plays each time his view comes to the front, never on a redraw. Each is decorative, and is the exact old still image without JavaScript or
 under reduced motion. No Sam on Privacy, Terms, pricing or any sample or review page. The intake has no still Sam, so
 none was added there.
 

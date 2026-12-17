@@ -337,12 +337,13 @@ document.addEventListener('keydown', function (e) {
     var ticks = [].map.call(document.querySelectorAll('.ap-st'), function (el) { return el.classList.contains('done') ? 1 : 0; }).join('');
     if (ticks && lastTicks && ticks.length === lastTicks.length && !RM()) [].forEach.call(document.querySelectorAll('.ap-st'), function (el, i) { if (ticks[i] === '1' && lastTicks[i] === '0') el.classList.add('pv-tick'); });
     lastTicks = ticks;
-    var done = view === 'deck' && !!q('.dk-done .dk-doneic');
-    if (done && !wasDone) burst('.dk-doneic', { n: 12, r: 110 });
+    var done = view === 'deck' && !!q('.dk-done .sp-head');
+    if (done && !wasDone) burst('.dk-done .sp-head', { n: 12, r: 110 });
     wasDone = done;
     if (RM()) return;
     Object.keys(s.yes).forEach(function (id) {
       if (p.yes[id]) return;
+      if (typeof spWin === 'function') spWin(); /* r20: a saved Yes is a win: the view's Sam cheers */
       var inDeck = !!S.deck; burst(function () { return inDeck ? q('.dk-prog') : onScreen(q('[data-ans="yes"][data-j="' + esc(id) + '"]')) || q('[data-jc="' + esc(id) + '"] .jst'); }, { n: 8, r: 64 });
     });
     Object.keys(s.stage).forEach(function (id) {
@@ -620,7 +621,7 @@ function fitWhy(j) {
   var s = both.length ? 'This kind of work leans ' + fitNames(both) + ', ' + (both.length === 1 ? 'one of your top interests.' : both.length === 2 ? 'two of your top interests.' : 'all three of your top interests.') :
     ja.length ? 'This kind of work leans ' + fitNames(ja) + '.' : '';
   s += (s ? ' ' : '') + 'Interest match ' + n + ' of 100.';
-  return '<p class="jfitw"><b>' + (both.length ? 'Why it fits you:' : 'Your interests:') + '</b> ' + esc(s) + ' <a class="fx-src" href="#fitCredit" data-fxsrc>Source</a>' + (S.fxNote != null && String(j.id) === S.fxNote ? '<span class="fx-smean">' + esc(FIT_SCORE_NOTE) + '</span>' : '') + '</p>';
+  return '<p class="jfitw">' + (typeof spRing === 'function' ? spRing(n) : '') + '<b>' + (both.length ? 'Why it fits you:' : 'Your interests:') + '</b> ' + esc(s) + ' <a class="fx-src" href="#fitCredit" data-fxsrc>Source</a>' + (S.fxNote != null && String(j.id) === S.fxNote ? '<span class="fx-smean">' + esc(FIT_SCORE_NOTE) + '</span>' : '') + '</p>';
 }
 /* the O*NET Database credit under the Jobs list, whenever any job card can show an interest line */
 function fitJobsCredit(d) {
@@ -1210,7 +1211,7 @@ function vHome() {
     ['iv', A.ivUp, A.ivUp === 1 ? 'interview coming up' : 'interviews coming up', A.ivUp ? (up ? coOr(up.app) + ', ' + fmtY(up.app.interview) + (up.app.ivTime ? ', ' + up.app.ivTime : '') : '') : 'No interviews on your calendar']
   ];
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
-  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub)) + '<div class="pband" aria-hidden="true"></div>' +
+  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub), k === 'none' ? 'homeRest' : 'homeHello') + /* r20: Sam rests when nothing needs the client */ '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + (k === 'answers' ? '' : daHomeCard()) + /* C16: answers for documents (r1: the hero asks when they hold anything up) */
     '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' + r42WeekHtml() +
     (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
@@ -1979,21 +1980,157 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* r52: Sam pops up for a moment after an approval, a sent application or an offer. Decorative only (aria-hidden); the toast still says what happened. */
-(function () {
-  var CHEER = /^(Approved\.|[^.]*\bapproved\.(\s|$)|Nice work\. It is on your Applied tab\.|An offer!|Moved to Submitted\.|Moved to Interview\.|Moved to Offer\.|Marked as hired\.)/;
-  var NOT = /\bnot approved\b|\bcouldn't\b|\bcould not\b|\bfailed\b|\berror\b/i; /* a failure message never cheers */
-  function samCheer() {
-    var old = document.querySelector('.r52-cheer'); if (old) old.remove();
-    var d = document.createElement('div'); d.className = 'r52-cheer'; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = '<img src="/img/sam/sam-cheer.svg?v=sp-20261115sam" alt="" width="96" height="141">';
-    document.body.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.remove(); }, 2300);
-  }
-  /* toast() in portal/index.html calls this once it has shown a message (never while an Undo toast holds the spot) */
-  window.r52Cheer = function (t) { try { var tt = String(t || ''); if (CHEER.test(tt) && !NOT.test(tt)) samCheer(); } catch (e) {} };
-  window.r52SamCheer = samCheer;
+/* ================================ PART: r20, Sam in every view and the app's motion (Dec 17, 2026) ================================ */
+/* The app's "Sam in every section" (steadypath-app docs/APP_SAM_2026-12-10.md, src/lib/samPlaces.ts), on the portal only.
+   One Sam per view, in the art slot of the view's header (shell() in portal/index.html asks spSamHtml for him), each with the
+   app's pose and move for the matching screen. The words beside him are the view's own title and subline: no new line is added.
+   He is the site's own rigged Sam (assets/sam-live.js and its poses); the app's moves map to the site's: read is tick, nod is tilt.
+   Motion, as in the app: each time a view comes to the front Sam pops in and plays his move, the header rays turn once (1.4 s),
+   the cards slide up one after another (done by 580 ms), the interest ring draws (700 ms) and Jobs' "decided" number counts up
+   (500 ms). A win (a saved Yes, an approval, a move to Submitted, hired, and the portal's other cheer toasts) makes the view's own
+   Sam cheer and sends out a ring of rays (900 ms); the old pop-up Sam (r52) is gone, so a second Sam never appears.
+   Rules (owner, Nov 14): no timers and no fetching here; nothing loops; a redraw of the same view never replays anything (a move
+   cut by a redraw carries on from where it was); a view that is not showing has nothing running; when the tab goes to the
+   background or Reduce Motion comes on (also mid-view), every motion stops at its end state and nothing replays on return. */
+var SP_SAM = { /* place: [pose, site move or '' for none] (app place in samPlaces.ts) */
+  signin: ['wave', 'wave'], loading: ['check', 'scout'], offline: ['think', 'think'],
+  homeHello: ['wave', 'wave'], homeRest: ['rest', 'settle'],
+  jobsWaiting: ['check', 'scout'], jobsClosed: ['think', 'think'], jobsDone: ['cheer', 'cheer'], jobsEmpty: ['check', 'scout'],
+  docsWaiting: ['hold', 'tick'], docsDone: ['cheer', 'cheer'], docsEmpty: ['wave', 'wave'],
+  ivSoon: ['point', 'point'], ivNone: ['think', 'think'], more: ['wave', 'wave'],
+  fit: ['think', 'think'], fitResults: ['cheer', 'cheer'], training: ['check', 'scout'], offer: ['think', 'think'], practice: ['point', 'point'],
+  fu: ['hold', 'tilt'], prefs: ['check', 'scout'], help: ['think', 'tilt'], feedback: ['wave', 'wave'], paused: ['rest', 'settle'],
+  review: ['hold', 'tick'], apply: ['point', 'point'], applyDone: ['cheer', 'cheer'], prep: ['hold', ''], deckDone: ['check', 'scout']
+};
+var SP_MS = { wave: 1600, scout: 1600, think: 1600, settle: 1600, point: 1600, cheer: 1600, tick: 1600, tilt: 1400 }; /* sam-live.css, short timing */
+var SP_WIN_MS = 900, SP_IN_MS = 1600, SP_COUNT_MS = 500; /* SP_IN_MS: the longest arrival motion (the header sun rises in 1.6 s) */
+/* the header rays (the logo's seven, behind his head) and the win ring (fourteen in gold and dawn), drawn once as strings */
+var SP_RAYS = (function () {
+  var s = '<svg class="sp-rays" viewBox="0 0 200 200" focusable="false">', i, a, r1;
+  for (i = 0; i < 7; i++) { a = Math.PI * (1.1 + i / 6 * 0.8); r1 = i % 2 ? 72 : 82; s += '<line x1="' + (100 + 52 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 52 * Math.sin(a)).toFixed(1) + '" x2="' + (100 + r1 * Math.cos(a)).toFixed(1) + '" y2="' + (100 + r1 * Math.sin(a)).toFixed(1) + '"/>'; }
+  return s + '</svg>';
 })();
+var SP_BURST = (function () {
+  var s = '<svg class="sp-burst" viewBox="0 0 240 240" focusable="false">', i, a, r1;
+  for (i = 0; i < 14; i++) { a = i / 14 * Math.PI * 2; r1 = i % 2 ? 92 : 112; s += '<line class="' + (i % 2 ? 'd' : 'g') + '" x1="' + (120 + 46 * Math.cos(a)).toFixed(1) + '" y1="' + (120 + 46 * Math.sin(a)).toFixed(1) + '" x2="' + (120 + r1 * Math.cos(a)).toFixed(1) + '" y2="' + (120 + r1 * Math.sin(a)).toFixed(1) + '"/>'; }
+  return s + '</svg>';
+})();
+/* Sam at a place. where: h (a view's header), b (below the interview prep details, small and still: Reef's rule for the app's
+   interview page), d (the swipe deck, all caught up), s (opening the portal), e (the error and offline screen), i (sign-in).
+   Decorative: hidden from screen readers. Without JavaScript's motion (or with Reduce Motion) he is the approved still image. */
+function spSamHtml(place, where) {
+  var P = SP_SAM[place]; if (!P) return '';
+  var pose = P[0], src = pose === 'rest' ? '/img/sam/live/sam-rest.svg?v=sp-20261209r2x' : '/img/sam/sam-' + pose + '.svg?v=sp-20261115sam', h = where === 'h';
+  return '<span class="sp-head sp-' + where + '" data-sp="' + place + '" data-spmove="' + P[1] + '" aria-hidden="true">' + (h ? SP_RAYS : '') + (h && P[1] ? SP_BURST : '') +
+    '<span class="sp-fig"><span class="sam-live sam-c sp-sam" data-pose="' + pose + '"><img class="sp-sami" src="' + src + '" alt="" width="84" height="124" decoding="async"></span></span></span>';
+}
+/* which header Sam a view gets (vHome and vApply pass theirs; Plan & billing and Delete my account have none, as in the app) */
+function spPlace() {
+  var v = S.view, d = S.data || {}, t;
+  if (typeof paused === 'function' && paused() && !PAUSE_OPEN.test(v)) return 'paused';
+  if (S.flow) return S.flow.kind === 'apply' ? 'apply' : 'review';
+  if (v === 'home') return 'homeHello';
+  if (v === 'jobs') {
+    if (!(d.jobs || []).length) return 'jobsEmpty';
+    if (counts().wait) return 'jobsWaiting';
+    return (d.closed || []).some(function (j) { t = daysFrom(j.closedOn); return t != null && t >= -7; }) ? 'jobsClosed' : 'jobsDone';
+  }
+  if (v === 'docs') return !(d.docs || []).length ? 'docsEmpty' : d.docs.some(needsOk) ? 'docsWaiting' : 'docsDone';
+  if (v === 'iv' || v === 'apps') return r42Stats().ivUp ? 'ivSoon' : 'ivNone';
+  if (v === 'feedback') return S.fbHelp ? 'help' : 'feedback';
+  if (v === 'fit') return S.fx && S.fx.step === 'results' ? 'fitResults' : 'fit';
+  return { more: 'more', prefs: 'prefs', practice: 'practice', fu: 'fu', offer: 'offer', training: 'training' }[v] || '';
+}
+/* the interest ring on a job card's interest line: decorative (the line says the number), drawn as the view opens */
+function spRing(n) {
+  n = Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+  return '<span class="sp-ring" aria-hidden="true" data-n="' + n + '"><svg viewBox="0 0 36 36" focusable="false"><circle class="sp-rt" cx="18" cy="18" r="15"/><circle class="sp-ra" cx="18" cy="18" r="15" pathLength="100" style="stroke-dashoffset:' + (100 - n) + '"/></svg></span>';
+}
+/* ---- motion: one record of what is playing, so a redraw carries on and a new view starts fresh ---- */
+var SPM = { key: null, n: 0, t0: -1e9, mv: null, win: null, raf: 0, cnt: null };
+var SP_MQ = null; try { SP_MQ = window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+function spNow() { return window.performance && performance.now ? performance.now() : Date.now(); }
+function spCalm() { return !SP_MQ || SP_MQ.matches || document.hidden || !window.SamLive || !window.IntersectionObserver; }
+/* the screen a client sees: a new key is a view coming to the front */
+function spKey() {
+  if (S.status !== 'ready') return 's:' + S.status;
+  if (S.deck) return 'deck' + (document.querySelector('#app .dk-done .sp-head') ? ':done' : '');
+  if (S.flow) return 'flow:' + S.flow.kind + ':' + S.flow.job;
+  if (S.view === 'prep') return 'prep:' + (S.pv ? S.pv.id : '');
+  var k = S.view;
+  if (k === 'practice' && S.pr) k += ':' + S.pr.scr + ':' + (S.pr.job || '');
+  if (k === 'fit' && S.fx) k += S.fx.step === 'results' ? ':r' : ':q';
+  if (k === 'feedback') k += S.fbHelp ? ':help' : S.fbDone ? ':done' : '';
+  return k;
+}
+/* drawView calls this after every draw */
+function spAfterDraw(app) {
+  var now = spNow(), k = spKey(), arrive = k !== SPM.key;
+  if (arrive) { SPM.key = k; SPM.n++; SPM.t0 = now; SPM.mv = null; SPM.win = null; spCountEnd(); }
+  var calm = spCalm(), late = now - SPM.t0, on = !calm && late < SP_IN_MS;
+  var head = app.querySelector('.sp-head'), sam = head && head.querySelector('.sam-live'), mv = head ? head.getAttribute('data-spmove') : '';
+  if (sam) sam.setAttribute('data-once', 'sp' + SPM.n); /* scrolled away mid-move: never replayed (sam-live.js data-once) */
+  app.classList.toggle('sp-in', on);
+  if (on) app.style.setProperty('--sp-late', Math.round(late) + 'ms'); else app.style.removeProperty('--sp-late');
+  if (window.SamLive) SamLive.scan(app);
+  if (calm) { spCountEnd(); return; }
+  if (late < SP_COUNT_MS) spCount(app, late);
+  if (!sam || !mv) return;
+  if (arrive) { SPM.mv = { m: mv, start: null }; spPlay(sam, mv, 0); return; }
+  if (SPM.win && now - SPM.win.t0 < SP_WIN_MS) spBurst(head, now - SPM.win.t0);
+  if (SPM.mv) { var off = SPM.mv.start == null ? 0 : now - SPM.mv.start; if (off < (SP_MS[SPM.mv.m] || 1600)) spPlay(sam, SPM.mv.m, off); else SPM.mv = null; }
+}
+function spPlay(sam, m, off) {
+  if (off > 0) { sam.style.setProperty('--sp-late', Math.round(off) + 'ms'); sam.classList.add('sp-late'); }
+  if (!sam._spOn) {
+    sam._spOn = true;
+    sam.addEventListener('animationstart', function (e) { if (e.target === sam && e.animationName === 'sam-k' && SPM.mv && sam.classList.contains('m-' + SPM.mv.m) && SPM.mv.start == null) SPM.mv.start = spNow() - (parseFloat(sam.style.getPropertyValue('--sp-late')) || 0); });
+    sam.addEventListener('animationend', function (e) { if (e.target === sam && e.animationName === 'sam-k') { sam.classList.remove('sp-late'); if (SPM.mv && SPM.mv.start != null) SPM.mv = null; } });
+  }
+  SamLive.play(sam, m);
+}
+function spBurst(head, off) {
+  head.classList.remove('sp-win'); void head.offsetWidth;
+  head.style.setProperty('--sp-wl', Math.round(off) + 'ms'); head.classList.add('sp-win');
+}
+/* a win: the Sam on the screen cheers and the rays go out once. A place without a move (the prep page) stays still. */
+function spWin() {
+  var head = document.querySelector('#app .sp-head'), now = spNow();
+  if (!head || spCalm() || !head.getAttribute('data-spmove') || (SPM.win && now - SPM.win.t0 < SP_WIN_MS)) return;
+  SPM.win = { t0: now }; SPM.mv = { m: 'cheer', start: null };
+  spBurst(head, 0); spPlay(head.querySelector('.sam-live'), 'cheer', 0);
+}
+/* toast() in portal/index.html calls this with every message it shows (never while an Undo toast holds the spot): the portal's
+   cheer messages (r52's list) are wins. A failure message never cheers. */
+var SP_CHEER = /^(Approved\.|[^.]*\bapproved\.(\s|$)|Nice work\. It is on your Applied tab\.|An offer!|Moved to Submitted\.|Moved to Interview\.|Moved to Offer\.|Marked as hired\.)/;
+var SP_NOT = /\bnot approved\b|\bcouldn't\b|\bcould not\b|\bfailed\b|\berror\b/i;
+function spWinToast(t) { var s = String(t || ''); if (SP_CHEER.test(s) && !SP_NOT.test(s)) spWin(); }
+/* Jobs' "N of M decided": the number counts up once as the view opens (one frame callback at a time, about 500 ms) */
+function spCount(app, late) {
+  var el = app.querySelector('.sp-cnt'), to = el ? parseInt(el.getAttribute('data-to'), 10) || 0 : 0;
+  if (SPM.raf) cancelAnimationFrame(SPM.raf); SPM.raf = 0; SPM.cnt = null;
+  if (!el || to <= 0) return;
+  var t0 = spNow() - late; SPM.cnt = el;
+  (function step() {
+    SPM.raf = 0; if (!el.isConnected || spCalm()) { el.textContent = to; return; }
+    var q = Math.min(1, (spNow() - t0) / SP_COUNT_MS); el.textContent = Math.round(to * (1 - Math.pow(1 - q, 3)));
+    if (q < 1) SPM.raf = requestAnimationFrame(step); else SPM.cnt = null;
+  })();
+}
+function spCountEnd() { if (SPM.raf) cancelAnimationFrame(SPM.raf); SPM.raf = 0; if (SPM.cnt) SPM.cnt.textContent = SPM.cnt.getAttribute('data-to'); SPM.cnt = null; }
+/* the tab goes to the background, or Reduce Motion comes on: everything stops at its end state, and nothing replays */
+function spStill() {
+  SPM.t0 = -1e9; SPM.mv = null; SPM.win = null; spCountEnd();
+  var app = document.getElementById('app'); if (app) { app.classList.remove('sp-in'); app.style.removeProperty('--sp-late'); }
+  [].forEach.call(document.querySelectorAll('.sp-head'), function (h) { h.classList.remove('sp-win'); var s = h.querySelector('.sam-live'); if (s) { s.classList.remove('sp-late'); if (window.SamLive) SamLive.stop(s); } });
+  /* whatever else in the portal is still easing in (the header title, the path on Home) jumps to its end */
+  if (app && document.getAnimations) document.getAnimations().forEach(function (a) { var t = a.effect && a.effect.target; if (t && t.closest && t.closest('#app')) { try { a.finish(); } catch (e) {} } });
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', function () { if (document.hidden) spStill(); });
+  if (SP_MQ) { var spMq = function () { if (SP_MQ.matches) spStill(); }; if (SP_MQ.addEventListener) SP_MQ.addEventListener('change', spMq); else if (SP_MQ.addListener) SP_MQ.addListener(spMq); }
+  document.addEventListener('animationend', function (e) { var h = e.target && e.target.closest && e.target.closest('.sp-head.sp-win'); if (h && e.animationName === 'spBurst') h.classList.remove('sp-win'); });
+}
 
 /* ================================ PART: v1.47, Your resume card (Search settings) ================================ */
 /* A signed-in client uploads or replaces their resume (API v1.47, action resumeUpload). The file is read on this device by the

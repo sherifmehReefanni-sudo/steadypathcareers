@@ -216,16 +216,17 @@ def test_expired_session_says_the_answer_was_not_saved(open_page):
     no_post(page)
 
 
-# ---- 9. desktop Jobs header clears the illustration (the art is the header's ::after) ----
+# ---- 9. desktop Jobs header clears the illustration (r20, Dec 17, 2026: the header's art is Sam, .sp-head, in the slot the
+# ::after picture held; the check is the same: no line of the title or subline runs under him) ----
 @pytest.mark.parametrize('width', [1024, 1280, 1440, 1920])
 def test_desktop_jobs_header_clears_the_art(open_page, width):
     page = open_page('/portal/?demo=1&v=jobs', width=width, height=800, wait=1000)
-    hit = page.evaluate("""(() => { var sky = document.querySelector('header.sky'), cs = getComputedStyle(sky, '::after'), r = sky.getBoundingClientRect();
-        if (cs.display === 'none' || cs.backgroundImage === 'none') return 'no art';
-        var w = parseFloat(cs.width), h = parseFloat(cs.height), right = parseFloat(cs.right), top = parseFloat(cs.top);
-        var art = { l: r.right - right - w, t: r.top + top, b: r.top + top + h };
+    hit = page.evaluate("""(() => { var f = document.querySelector('header.sky .sp-head .sp-fig');
+        if (!f) return 'no art';
+        var a = f.getBoundingClientRect(), art = { l: a.left, r: a.right, t: a.top, b: a.bottom };
+        if (!a.width || !a.height) return 'no art';
         return [...document.querySelectorAll('.ptitle h1, .ptitle p')].map(e => { var range = document.createRange(); range.selectNodeContents(e);
-            return [...range.getClientRects()].filter(q => q.width && q.right > art.l && q.bottom > art.t && q.top < art.b).length; }).reduce((a, b) => a + b, 0); })()""")
+            return [...range.getClientRects()].filter(q => q.width && q.right > art.l && q.left < art.r && q.bottom > art.t && q.top < art.b).length; }).reduce((a, b) => a + b, 0); })()""")
     assert hit == 0, 'the Jobs header text runs under the illustration at %dpx (%s)' % (width, hit)
 
 

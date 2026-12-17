@@ -503,8 +503,6 @@ body.deck-lock { overflow: hidden; }
 .dk-yes { color: #fff; background: var(--yes); }
 .dk-tip { margin: 28px 0 0; text-align: center; color: #d7e0ee; font-size: 13.5px; }
 .dk-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--cream); }
-.dk-doneic { color: var(--yes-ink); background: var(--surface); border-radius: 50%; width: 84px; height: 84px; display: grid; place-items: center; }
-.dk-doneic svg { width: 84px; height: 84px; }
 .dk-done h2 { margin: 6px 0 0; font: 800 28px var(--display); }
 .dk-done p { margin: 0 0 10px; color: #d7e0ee; }
 @media (prefers-reduced-motion: reduce) { .dk-card.spring, .dk-card.fly { transition: none; } }
@@ -642,7 +640,7 @@ body.deck-lock { overflow: hidden; }
   .jc .ans3 button svg { display: none; }
 }
 </style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261209r1p4">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261217r20">
 <link rel="stylesheet" href="../assets/sam-live.css?v=sp-20261209r2x">
 <style>
 /* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
@@ -1328,7 +1326,7 @@ function toast(t) {
   document.querySelectorAll('.toast:not(.undo)').forEach(function (x) { x.remove(); });
   if (document.querySelector('.toast.undo')) return; // the Undo toast already holds that spot (and Sam does not cheer)
   SP.toast(t);
-  if (typeof r52Cheer === 'function') r52Cheer(t); /* r52: Sam after an approval, a sent application or an offer (assets/portal-app.js) */
+  if (typeof spWinToast === 'function') spWinToast(t); /* r20: after an approval, a sent application or an offer, the view's own Sam cheers (assets/portal-app.js) */
 }
 function undoToast(msg, fn, ms) {
   document.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
@@ -1413,7 +1411,8 @@ var APP_BADGES = "";
    "No app store needed" while both store flags are off, other words once a store button shows. Never edit it here. */
 var APP_PWA = ["Get the app", "For your phone. No app store needed.", "<a href=\"/app/\">Get the app<\/a> for your phone. No app store needed."];
 function legalLinks(cls) { return '<p class="' + (cls || 'legal') + '"><a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms</a></p>'; }
-function shell(active, title, sub) {
+/* r20: `sam` is the header Sam's place (assets/portal-app.js SP_SAM); left out, spPlace() picks it from the view, '' for none */
+function shell(active, title, sub, sam) {
   var cl = S.data.client, first = cl.firstName || String(cl.name || '').split(' ')[0] || 'You';
   var cur = navOf(active);
   var tabs = TABS.map(function (t) { return '<button data-go="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + IC[t[0]] + t[1] + tabMark(t[0]) + '</button>'; }).join('');
@@ -1421,7 +1420,7 @@ function shell(active, title, sub) {
     '<nav class="ptabs" aria-label="Portal">' + tabs + '</nav>' +
     '<button type="button" class="phelp" data-help' + (S.view === 'feedback' && S.fbHelp ? ' aria-current="page"' : '') + ' aria-label="Help"><span class="ph-t">Help</span><span class="ph-i" aria-hidden="true">?</span></button>' + SP.themeBtn() + '<div class="acct"><button data-menu aria-haspopup="true" aria-expanded="' + !!S.menu + '" aria-label="Account menu for ' + esc(first) + '"><span class="av" aria-hidden="true">' + esc(first.charAt(0).toUpperCase()) + '</span><span class="nm">' + esc(first) + '</span></button>' +
     (S.menu ? '<div class="menu" role="menu" aria-label="Account"><button role="menuitem" data-go="prefs">Your search settings</button><button role="menuitem" data-go="feedback">Give feedback</button>' + (typeof fitOn === 'function' && fitOn() ? '<button role="menuitem" data-go="fit">' + esc(FIT_NAME) + '</button>' : '') + (billOn() ? '<button role="menuitem" data-go="billing">Plan &amp; billing</button>' : '') + '<button role="menuitem" data-signout>Sign out on this device</button><p class="mhelp" role="none"><b>Need help?</b> ' + helpHtml() + '</p><div class="mlegal" role="none"><a role="menuitem" href="/privacy/">Privacy policy</a><a role="menuitem" href="/terms/">Terms</a></div></div>' : '') + '</div></div>' +
-    '<div class="ptitle"><h1 tabindex="-1">' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + SP.scene(64, active) + '</header>';
+    '<div class="ptitle">' + (typeof spSamHtml === 'function' ? spSamHtml(sam == null ? spPlace() : sam, 'h') : '') + '<h1 tabindex="-1">' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + SP.scene(64, active) + '</header>';
 }
 function tabbar(active) {
   var cur = navOf(active);
@@ -1432,7 +1431,7 @@ function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-
 
 /* ---- sign in ---- */
 function vSignin() {
-  return '<div class="login"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '<h1>Real jobs that fit you. Posted pay on every one.</h1><p>Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
+  return '<div class="login"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + (typeof spSamHtml === 'function' ? spSamHtml('signin', 'i') : '') + '<h1>Real jobs that fit you. Posted pay on every one.</h1><p>Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
     '<div class="box"><div><h2>Welcome back</h2><p class="tag">Sign in with your email.</p></div>' +
     (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'If ' + esc(S.sent) + ' is on file, a new link and code are on the way. Use the newest email. Check spam too.' : 'If that address is on file, a link and code are on the way. Check spam too.') + ' We sent it to ' + esc(S.sent) + '. The link works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
       '<div class="codebox"><label for="code">Or type the 6-digit code from that email</label>' + (S.codeErr ? '<div class="warn" role="alert">' + esc(S.codeErr) + '</div>' : '') +
@@ -1874,7 +1873,7 @@ function vApply() {
         (answers.length ? '<h3 class="ap-ah">Your ready answers</h3>' + kansHtml(answers) : '')) + '</ol>' +
       '<section class="ap-ask" aria-labelledby="ap-q"><h2 id="ap-q">Did you submit it?</h2><p>Tell us once you have sent it, so it shows on your Applied tab.</p><div class="row"><button class="kdone" data-applied="' + id + '"' + (S.applyBusy === j.id ? ' disabled' : '') + '>' + IC.check + (S.applyBusy === j.id ? 'Saving…' : 'Yes, I submitted it') + '</button><button class="btn ghost" data-notyet>Not yet</button></div></section>';
   }
-  return shell(flowFrom(), done ? 'Sent. Nice work.' : 'Apply to ' + esc(j.company), esc(j.title)) + '<div class="pband" aria-hidden="true"></div>' +
+  return shell(flowFrom(), done ? 'Sent. Nice work.' : 'Apply to ' + esc(j.company), esc(j.title), done ? 'applyDone' : 'apply') + '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain flow ap" data-ap="' + id + '">' + flowTop() + body + '</main>' + tabbar(flowFrom());
 }
 function openFlow(kind, jobId) {
@@ -2218,9 +2217,6 @@ function coarse() { try { return matchMedia('(pointer: coarse)').matches; } catc
 function hintOn() { return !lsGet('sp_swipehint') && coarse(); }
 /* r52: "This week" holds the weekly report, Due next, Find Your Fit, the match check-in, the note from Steady Path, the feedback ask and
    the install card, under the matches. Closed by default; open state kept for the visit. Nothing inside: no fold. */
-/* Sam live (r2-sam): the same still, wrapped so assets/sam-live.js can wave once per page view (short timing; still under
-   reduced motion or without the script). drawView calls SamLive.scan after each render. */
-var R52_SAM_EMPTY = '<span class="sam-live sam-c" data-pose="wave" data-move="wave" data-once="portal-empty"><img class="r52-sam" src="/img/sam/sam-wave.svg?v=sp-20261115sam" alt="" width="72" height="106" loading="lazy" decoding="async"></span>';
 function r52Week(week, rest) {
   var inner = week + rest; if (!inner) return '';
   var items = dueItems(S.data).filter(function (x) { return x.who === 'you'; }), mine = items.length;
@@ -2249,10 +2245,10 @@ function vJobs() {
     '<main class="pmain' + (jl ? ' xl' : '') + '">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') +
     '<div class="hello"><b>' + esc(SP.greeting(cl.firstName)) + '</b>' + (billOn() ? '<span class="hl-r"><span>' + esc(billHello(cl)) + '</span><button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button></span>' : '<span>' + esc(trialText(cl)) + '</span>') + (typeof fitHello === 'function' ? fitHello() : '') + '</div>' +
     nxCard(n) + /* r52: the next step, then the jobs themselves; the rest of the week sits in one fold below the list */
-    (total ? '<div class="prog"><div class="lbl">' + decided + ' of ' + total + ' decided</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + decided + '" aria-label="Jobs decided"><i style="width:' + Math.round(decided / total * 100) + '%"></i></div></div>' : '') +
+    (total ? '<div class="prog"><div class="lbl"><span class="sp-cnt" data-to="' + decided + '">' + decided + '</span> of ' + total + ' decided</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + decided + '" aria-label="Jobs decided"><i style="width:' + Math.round(decided / total * 100) + '%"></i></div></div>' : '') +
     jmap(sorted) +
     (jl ? '<div class="jl">' : '') + jfx.head + '<div class="jfres" data-jfres>' + (jl ? jlPanes(d, jfx, main, passed, hintId) : jfx.on ? jfx.body :
-    (main.length ? (jfx.show ? '' : '<h2 class="sec-h">Your matches</h2>') + '<div class="jlist">' + main.map(function (j) { return jobCard(j, j.id === hintId); }).join('') + '</div>' : total ? '' : '<div class="card empty e-jobs">' + R52_SAM_EMPTY + '<p class="psub" style="margin:0">' + ((d.closed || []).length ? 'No open matches right now. New ones show up here.' : 'Nothing here yet. We will email you when your first matches are ready.') + '</p></div>') +
+    (main.length ? (jfx.show ? '' : '<h2 class="sec-h">Your matches</h2>') + '<div class="jlist">' + main.map(function (j) { return jobCard(j, j.id === hintId); }).join('') + '</div>' : total ? '' : '<div class="card empty e-jobs"><p class="psub" style="margin:0">' + ((d.closed || []).length ? 'No open matches right now. New ones show up here.' : 'Nothing here yet. We will email you when your first matches are ready.') + '</p></div>') +
     closedList(d) +
     (passed.length ? '<div class="passed"><button data-passed aria-expanded="' + !!S.passedOpen + '" aria-controls="passedList">Passed (' + passed.length + ')' + IC.chev + '</button>' + (S.passedOpen ? '<div class="jlist" id="passedList">' + passed.map(function (j) { return jobCard(j, false); }).join('') + '</div>' : '') + '</div>' : '')) + '</div>' + (jl ? '</div>' : '') +
     r52Week(
@@ -2285,7 +2281,7 @@ function vDocs() {
       return '<section class="dgrp' + (g.docs.some(function (x) { return x.closedJob; }) ? ' closed' : '') + '"><h2>' + (g.job ? esc(g.job.title) + '<span>' + esc(g.job.company) + '</span>' : g.k ? 'For job ' + esc(g.k) : 'General') + '</h2>' +
         (g.docs.some(function (x) { return x.closedJob; }) ? '<p class="cnote">This posting is no longer open, so these don\'t need your OK. They stay here for your records.</p>' : '') +
         (g.job && g.docs.some(needsOk) ? '<button class="kbtn solid guide" data-review="' + esc(g.job.id) + '">' + IC.docs + 'Read them here</button>' : '') + g.docs.map(docCard).join('') + '</section>';
-    }).join('') : '<div class="card empty e-docs">' + R52_SAM_EMPTY + '<p class="psub" style="margin:0">Your resume draft will show up here for your OK.</p></div>') + '</main>' + tabbar('docs');
+    }).join('') : '<div class="card empty e-docs"><p class="psub" style="margin:0">Your resume draft will show up here for your OK.</p></div>') + '</main>' + tabbar('docs');
 }
 /* "Resume" instead of "Resume for Example Dental Arts" inside a job's group, only when the name starts with that kind,
    the job is known and no other document in the group is of the same kind; otherwise the full name */
@@ -2650,10 +2646,10 @@ function render() {
 }
 function drawView() {
   var app = $('#app');
-  if (S.status === 'signin') { app.innerHTML = vSignin(); return; }
+  if (S.status === 'signin') { app.innerHTML = vSignin(); if (typeof spAfterDraw === 'function') spAfterDraw(app); return; }
   if (S.status === 'link') { app.innerHTML = vLink(); var lg = S.focusTo ? document.querySelector(S.focusTo) : null; S.focusTo = null; if (lg) { try { lg.focus({ preventScroll: true }); } catch (e) { lg.focus(); } } return; }
-  if (S.status === 'loading' || S.status === 'boot') { app.innerHTML = '<div class="skel">Opening your portal…</div>'; return; }
-  if (S.status === 'error') { app.innerHTML = vError(); var eh = S.focusTo === '#errH' ? document.getElementById('errH') : null; S.focusTo = null; if (eh) { try { eh.focus({ preventScroll: true }); } catch (e) { eh.focus(); } } return; }
+  if (S.status === 'loading' || S.status === 'boot') { app.innerHTML = '<div class="skel">' + (typeof spSamHtml === 'function' ? spSamHtml('loading', 's') : '') + 'Opening your portal…</div>'; if (typeof spAfterDraw === 'function') spAfterDraw(app); return; }
+  if (S.status === 'error') { app.innerHTML = vError(); if (typeof spAfterDraw === 'function') spAfterDraw(app); var eh = S.focusTo === '#errH' ? document.getElementById('errH') : null; S.focusTo = null; if (eh) { try { eh.focus({ preventScroll: true }); } catch (e) { eh.focus(); } } return; }
   var fk = focusKey(document.activeElement); saveDrafts();
   var y = window.scrollY, jls = jlBefore();
   if (S.flow && S.view !== flowFrom()) S.flow = null; /* a review or apply screen lives on the tab it was opened from */
@@ -2668,7 +2664,7 @@ function drawView() {
   if (cur && cur.getAttribute('data-rv') === S.flow.job && cur.getAttribute('data-sig') === S.rvSig) patchLive(app, html); else app.innerHTML = html;
   if (daOn) [].forEach.call(app.children, function (el) { if (!el.matches('.da-dlg, .fx-dlgbg')) el.setAttribute('inert', ''); });
   rvLoadWatch(); /* r36 */
-  if (window.SamLive) SamLive.scan(app); /* Sam live: wire any Sam this screen drew (cheap; each Sam once) */
+  if (typeof spAfterDraw === 'function') spAfterDraw(app); else if (window.SamLive) SamLive.scan(app); /* r20: Sam and the motion of a view that comes to the front (assets/portal-app.js) */
   if (!S.deck) window.scrollTo(0, y);
   jlAfter(jls);
   var target = null;
@@ -2725,11 +2721,11 @@ function planNeeded() {
 function vError() {
   /* round 18: offline. Nothing about the client is kept on the device, so there is nothing to show until the connection is back. */
   if (S.errKind === 'offline') return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
-    '<div class="box" role="alert"><h2 id="errH" tabindex="-1">You\'re offline.</h2><p class="psub" style="margin:0">Your portal needs a connection to show your jobs and save your answers. It opens again as soon as you are back online.</p>' +
+    '<div class="box" role="alert">' + (typeof spSamHtml === 'function' ? spSamHtml('offline', 'e') : '') + '<h2 id="errH" tabindex="-1">You\'re offline.</h2><p class="psub" style="margin:0">Your portal needs a connection to show your jobs and save your answers. It opens again as soon as you are back online.</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button></div><p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p></div></div>';
   var net = S.errKind !== 'render';
   return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
-    '<div class="box" role="alert"><h2 id="errH" tabindex="-1">' + (net ? 'We couldn\'t reach your portal.' : 'Something went wrong opening your portal.') + '</h2>' +
+    '<div class="box" role="alert">' + (typeof spSamHtml === 'function' ? spSamHtml('offline', 'e') : '') + '<h2 id="errH" tabindex="-1">' + (net ? 'We couldn\'t reach your portal.' : 'Something went wrong opening your portal.') + '</h2>' +
     '<p class="psub" style="margin:0">' + (net ? 'Please check your connection and try again.' : 'Please try again. If it keeps happening, sign in again or email hello@steadypathcareers.com.') + '</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button><button class="btn ghost" data-reauth>Sign in again</button></div>' +
     '<p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p>' + legalLinks('fine legal') + '</div></div>';
@@ -2807,7 +2803,7 @@ function markApplied(jobId) {
     S.applyBusy = null;
     if (r.ok) { if (!jobApp(j)) S.data.apps.unshift({ id: r.id, jobId: j.id, company: j.company, role: j.title, applied: body.applied, status: 'Applied', followUpDue: '', interview: '' });
       openAppCol(jobApp(j)); /* round 12: the Applied column that got it opens, and the card is scrolled into view there */ /* on the apply screen the done card says it, so no toast on top of it */
-      if (S.flow && S.flow.kind === 'apply' && S.flow.job === j.id) { S.flow.done = true; S.focusTo = '.ptitle h1'; if (typeof r52SamCheer === 'function') r52SamCheer(); } else toast('Nice work. It is on your Applied tab.');
+      if (S.flow && S.flow.kind === 'apply' && S.flow.job === j.id) { S.flow.done = true; S.focusTo = '.ptitle h1'; if (typeof spWin === 'function') spWin(); } else toast('Nice work. It is on your Applied tab.');
       var ax0 = jobApp(j); if (ax0 && !ax0.submittedOn) { ax0.submittedOn = todayISO(); ax0.lastUpdate = todayISO(); } r18MsCheck(false); } /* round 18 */
     else { if (r.error === 'expired') S.jobErr[j.id] = { msg: errText('expired', 'application'), re: true }; toast(errText(r.error, 'application')); }
     render();
@@ -2939,8 +2935,8 @@ function vDeck() {
     if (st.waiting && !st.expired) return h + '<div class="dk-done"><div class="dk-spin" aria-hidden="true"></div><h2>That was the last one</h2><p role="status">Saving your answers…' + (nf ? ' ' + nf + ' didn\'t save so far.' : '') + leftTx + '</p><button class="btn gold" data-deckclose>Back to the list</button></div></div>';
     if (nf) return h + '<div class="dk-done"><div class="dk-fail" role="alert"><h2>' + nf + (nf === 1 ? ' answer didn\'t save' : ' answers didn\'t save') + '</h2><p>' + (st.expired ? 'Your sign-in has expired. Sign in again, then answer ' + (nf === 1 ? 'it' : 'them') + ' from your list.' : 'Check your connection, then try again. Your list shows which ones.') + '</p>' +
       '<div class="row">' + (st.expired ? '<button class="btn gold" data-reauth>Sign in again</button>' : '<button class="btn gold" data-dkretry>Retry</button>') + '<button class="btn ghost" data-deckclose>Back to the list</button></div></div></div></div>';
-    if (left) return h + '<div class="dk-done"><div class="dk-doneic">' + IC.checkc + '</div><h2>That was the last one</h2><p role="status">Your answers are saved.' + leftTx + '</p><button class="btn gold" data-deckclose>Back to the list</button></div></div>';
-    return h + '<div class="dk-done"><div class="dk-doneic">' + IC.checkc + '</div><h2>All caught up</h2><p role="status">Your answers are saved and on your list, in color.</p><button class="btn gold" data-deckclose>Back to the list</button></div></div>';
+    if (left) return h + '<div class="dk-done">' + (typeof spSamHtml === 'function' ? spSamHtml('deckDone', 'd') : '') + '<h2>That was the last one</h2><p role="status">Your answers are saved.' + leftTx + '</p><button class="btn gold" data-deckclose>Back to the list</button></div></div>';
+    return h + '<div class="dk-done">' + (typeof spSamHtml === 'function' ? spSamHtml('deckDone', 'd') : '') + '<h2>All caught up</h2><p role="status">Your answers are saved and on your list, in color.</p><button class="btn gold" data-deckclose>Back to the list</button></div></div>';
   }
   var ds = deckState();
   if (ds.expired) h += '<div class="dk-alert" role="alert">Your sign-in has expired, so answers are not saving.<button class="btn gold sm" data-reauth>Sign in again</button></div>';
@@ -3542,8 +3538,8 @@ function vPrep() {
       '<div class="pv-row"><button type="button" class="btn" data-pvsave' + (P.busy === 'notes' ? ' disabled' : '') + '>' + (P.busy === 'notes' ? 'Saving…' : 'Save notes') + '</button></div>', 'pv-after');
   }
   var back = from === 'apps' ? 'Back to Applications' : from === 'iv' ? 'Back to Interviews' : from === 'home' ? 'Back to Home' : from === 'docs' ? 'Back to Documents' : 'Back to your jobs';
-  return shell(from, 'Interview prep: ' + esc(coOr(x)), esc(pvTxt(x.role))) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain flow pv" data-pv="' + esc(x.id) + '"><div class="fl-top"><button class="fl-back" data-prepclose>' + IC.chev + back + '</button>' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + '</div>' + top + out + '</main>' + tabbar(from);
+  return shell(from, 'Interview prep: ' + esc(coOr(x)), esc(pvTxt(x.role)), '') + '<div class="pband" aria-hidden="true"></div>' +
+    '<main class="pmain flow pv" data-pv="' + esc(x.id) + '"><div class="fl-top"><button class="fl-back" data-prepclose>' + IC.chev + back + '</button>' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + '</div>' + top + out + (typeof spSamHtml === 'function' ? spSamHtml('prep', 'b') : '') + '</main>' + tabbar(from);
 }
 function pvSave(x, body, ok) {
   S.pv.busy = body.myNotes != null ? 'notes' : 'status'; S.pv.msg = 'Saving…'; S.pv.re = false; render();
@@ -3998,6 +3994,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261209r3a"></script>
-<script src="../assets/portal-app.js?v=sp-20261216r18"></script>
+<script src="../assets/portal-app.js?v=sp-20261217r20"></script>
 </body>
 </html>

@@ -10,16 +10,11 @@
    runs once, and is off with reduced motion. Generated file: illustrations are inline SVG data URIs. */
 :root { --pv-sky: #DCE4F3; --pv-peach: #FBE3CF; --pv-sand: #F7E7CC; --pv-marigold: #E9A23B; --pv-teal: #0F5F66; --pv-berry: #7A2E5C; --pv-ink2: #333E52; }
 
-/* header: deeper dawn sky, a warm glow on the horizon, one illustration per tab */
+/* header: deeper dawn sky, a warm glow on the horizon; Sam stands in the header's art slot (r20, PART at the end of this file) */
 .sky { position: relative; background-color: var(--midnight-fill); background-image: radial-gradient(90% 120% at 88% 115%, rgba(233,162,59,.38), rgba(233,162,59,0) 62%), linear-gradient(180deg, #10213A 0%, #1F3A5F 62%, #2B3F72 100%); }
 .sky .wrap { position: relative; z-index: 1; }
 .sky::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 22px; z-index: 1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 22%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 12 C 240 0 420 8 640 11 C 900 15 1120 1 1440 8 V22 H0Z%22 fill=%22%23F6D9C0%22 opacity=%22.55%22/%3E%3Cpath d=%22M0 17 C 260 9 520 18 760 16 C 1000 14 1200 9 1440 14 V22 H0Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E") no-repeat bottom / 100% 100%; }
 .sky svg.scene { position: relative; z-index: 0; }
-.sky::after { content: ""; position: absolute; z-index: 1; right: max(20px, calc((100% - 1100px) / 2 + 20px)); top: 74px; width: 150px; height: 118px; background: no-repeat center / contain; pointer-events: none; }
-html[data-pv="jobs"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Crect x=%2210%22 y=%2238%22 width=%2292%22 height=%2264%22 rx=%2212%22 fill=%22%23FBF6EE%22/%3E%3Crect x=%2220%22 y=%2248%22 width=%2226%22 height=%2218%22 rx=%224%22 fill=%22%23F1E3C6%22/%3E%3Crect x=%2254%22 y=%2248%22 width=%2238%22 height=%2214%22 rx=%224%22 fill=%22%23F1E3C6%22/%3E%3Crect x=%2220%22 y=%2274%22 width=%2226%22 height=%2220%22 rx=%224%22 fill=%22%23F1E3C6%22/%3E%3Crect x=%2266%22 y=%2270%22 width=%2226%22 height=%2224%22 rx=%224%22 fill=%22%23F1E3C6%22/%3E%3Cpath d=%22M10 70 C 40 66 66 80 102 64%22 fill=%22none%22 stroke=%22%23C9A227%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M50 38 C 52 60 48 80 52 102%22 fill=%22none%22 stroke=%22%23DCE4F3%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E%3Cg transform=%22translate(32 70)%22%3E%3Cpath d=%22M0 0 C-5 -6 -9 -10 -9 -15 A9 9 0 1 1 9 -15 C9 -10 5 -6 0 0Z%22 fill=%22%231F3A5F%22/%3E%3Ccircle cy=%22-15%22 r=%223.4%22 fill=%22%23F2D98A%22/%3E%3C/g%3E%3Cg transform=%22translate(82 72)%22%3E%3Cpath d=%22M0 0 C-5 -6 -9 -10 -9 -15 A9 9 0 1 1 9 -15 C9 -10 5 -6 0 0Z%22 fill=%22%231F3A5F%22/%3E%3Ccircle cy=%22-15%22 r=%223.4%22 fill=%22%23F2D98A%22/%3E%3C/g%3E%3Cg transform=%22translate(60 62)%22%3E%3Cpath d=%22M0 0 C-5 -6 -9 -10 -9 -15 A9 9 0 1 1 9 -15 C9 -10 5 -6 0 0Z%22 fill=%22%231f7a46%22/%3E%3Cpath d=%22M-4 -15 l3 3 l5 -6%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/g%3E%3Cg transform=%22translate(66 56)%22%3E%3Ccircle r=%2217%22 fill=%22%23fff%22 fill-opacity=%22.25%22 stroke=%22%2310213A%22 stroke-width=%225%22/%3E%3Cpath d=%22M12 12 L26 26%22 stroke=%22%2310213A%22 stroke-width=%227%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3Cpath transform=%22translate(128 66) scale(0.7)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23F2D98A%22/%3E%3Cpath transform=%22translate(18 22) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E"); }
-html[data-pv="docs"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Cg transform=%22translate(18 30) rotate(-8)%22%3E%3Crect width=%2256%22 height=%2272%22 rx=%228%22 fill=%22%23F1E3C6%22/%3E%3Crect x=%228%22 y=%2210%22 width=%2230%22 height=%225%22 rx=%222.5%22 fill=%22%23C9A227%22/%3E%3Crect x=%228%22 y=%2222%22 width=%2240%22 height=%224%22 rx=%222%22 fill=%22%23E0CBA6%22/%3E%3Crect x=%228%22 y=%2230%22 width=%2234%22 height=%224%22 rx=%222%22 fill=%22%23E0CBA6%22/%3E%3C/g%3E%3Cg transform=%22translate(44 34)%22%3E%3Crect width=%2260%22 height=%2274%22 rx=%228%22 fill=%22%23fff%22/%3E%3Crect x=%228%22 y=%229%22 width=%2232%22 height=%226%22 rx=%223%22 fill=%22%231F3A5F%22/%3E%3Crect x=%228%22 y=%2223%22 width=%2244%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3Crect x=%228%22 y=%2231%22 width=%2238%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3Crect x=%225%22 y=%2239%22 width=%2250%22 height=%2215%22 rx=%224%22 fill=%22%23DFF3E6%22/%3E%3Crect x=%229%22 y=%2243%22 width=%2240%22 height=%223.5%22 rx=%221.7%22 fill=%22%231f7a46%22/%3E%3Crect x=%229%22 y=%2249%22 width=%2230%22 height=%223.5%22 rx=%221.7%22 fill=%22%231f7a46%22/%3E%3Crect x=%228%22 y=%2260%22 width=%2236%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3C/g%3E%3Cg transform=%22translate(112 74) rotate(35)%22%3E%3Crect x=%22-4%22 y=%22-44%22 width=%228%22 height=%2240%22 rx=%222%22 fill=%22%23F2D98A%22/%3E%3Crect x=%22-4%22 y=%22-44%22 width=%228%22 height=%228%22 rx=%222%22 fill=%22%23C9A227%22/%3E%3Cpath d=%22M-4 -4 L4 -4 L0 6Z%22 fill=%22%23FBF6EE%22/%3E%3C/g%3E%3Cpath transform=%22translate(124 100) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23F2D98A%22/%3E%3Cpath transform=%22translate(30 18) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E"); }
-html[data-pv="apps"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Cpath d=%22M12 98 C 30 92 44 80 58 66 C 70 54 80 50 92 46%22 fill=%22none%22 stroke=%22%23F2D98A%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-dasharray=%222 8%22/%3E%3Cg transform=%22translate(96 44) rotate(-18)%22%3E%3Cpath d=%22M-30 0 L22 -18 L4 20 L-6 6Z%22 fill=%22%23FBF6EE%22/%3E%3Cpath d=%22M-6 6 L22 -18 L-2 10Z%22 fill=%22%23DCE4F3%22/%3E%3Cpath d=%22M-6 6 L-4 18 L4 10%22 fill=%22%23C9A227%22/%3E%3C/g%3E%3Cg transform=%22translate(30 76)%22%3E%3Ccircle r=%2216%22 fill=%22%231f7a46%22/%3E%3Cpath d=%22M-7 0 l5 5 l10 -11%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/g%3E%3Cpath transform=%22translate(122 86) scale(0.7)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23F2D98A%22/%3E%3Cpath transform=%22translate(58 24) scale(0.55)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E"); }
-html[data-pv="feedback"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Cg transform=%22translate(14 36)%22%3E%3Crect width=%2262%22 height=%2240%22 rx=%2214%22 fill=%22%23FBF6EE%22/%3E%3Cpath d=%22M14 40 L8 54 L28 40Z%22 fill=%22%23FBF6EE%22/%3E%3Ccircle cx=%2218%22 cy=%2220%22 r=%224.5%22 fill=%22%231F3A5F%22/%3E%3Ccircle cx=%2231%22 cy=%2220%22 r=%224.5%22 fill=%22%231F3A5F%22/%3E%3Ccircle cx=%2244%22 cy=%2220%22 r=%224.5%22 fill=%22%231F3A5F%22/%3E%3C/g%3E%3Cg transform=%22translate(66 58)%22%3E%3Crect width=%2256%22 height=%2238%22 rx=%2214%22 fill=%22%23C9A227%22/%3E%3Cpath d=%22M42 38 L50 50 L32 38Z%22 fill=%22%23C9A227%22/%3E%3Cpath d=%22M28 30 C 16 22 17 12 23 12 C 26 12 28 14 28 16 C 28 14 30 12 33 12 C 39 12 40 22 28 30Z%22 fill=%22%2310213A%22/%3E%3C/g%3E%3Cpath transform=%22translate(124 54) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E"); }
 .ptitle { padding-right: 170px; }
 .ptitle h1 { text-wrap: balance; }
 .ptitle p { color: #E3EAF4; }
@@ -91,7 +86,6 @@ html[data-pv="feedback"] .sky::after { background-image: url("data:image/svg+xml
 .dk-card { border-top: 6px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 0 0 1px rgba(242,217,138,.25); }
 .dk-yes { background-color: var(--yes); background-image: linear-gradient(180deg, #2a9a5b, var(--yes)); }
 .dk-tip { color: #E3EAF4; font-size: 15px; }
-.dk-doneic { box-shadow: 0 0 0 10px rgba(242,217,138,.25), 0 0 0 22px rgba(242,217,138,.12); }
 .dk-done p { color: #E3EAF4; }
 
 /* sign in: the road to the sunrise */
@@ -106,7 +100,7 @@ html[data-pv="feedback"] .sky::after { background-image: url("data:image/svg+xml
 
 /* loading */
 .skel { display: grid; justify-items: center; gap: 14px; font-weight: 700; color: var(--pv-ink2); }
-.skel::before { content: ""; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--gold) 0 46%, rgba(242,217,138,.35) 47% 70%, rgba(242,217,138,0) 71%); }
+.skel:not(:has(.sp-head))::before { content: ""; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--gold) 0 46%, rgba(242,217,138,.35) 47% 70%, rgba(242,217,138,0) 71%); }
 
 /* celebration pieces (assets/fx.js) */
 .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; contain: strict; }
@@ -123,21 +117,17 @@ html[data-pv="feedback"] .sky::after { background-image: url("data:image/svg+xml
   .deckbtn:hover, .kbtn:hover { box-shadow: 0 8px 20px rgba(16,33,58,.14); }
   .sky.pv-enter .ptitle { animation: pvIn .3s cubic-bezier(.2,.8,.2,1) both; }
   .deck.pv-enter { animation: pvFade .22s ease-out both; }
-  .sky.pv-enter::after { animation: pvArt .5s cubic-bezier(.2,.9,.3,1.2) both; }
   .tabbar.pv-enter button[aria-current="true"] svg { animation: pvPop .4s cubic-bezier(.3,1.6,.5,1) both; }
   .trk.pv-grow::after { animation: pvGrow .8s cubic-bezier(.2,.8,.2,1) both; }
   .trk.pv-grow li.now .d { animation: pvPop .45s .55s cubic-bezier(.3,1.6,.5,1) both; }
   .prog .bar i.pv-grow { animation: pvGrow .6s cubic-bezier(.2,.8,.2,1) both; }
   .login .box { animation: pvIn .5s .1s cubic-bezier(.2,.8,.2,1) both; }
-  .skel::before { animation: pvBob 1.6s ease-in-out infinite; }
-  .dk-done .dk-doneic { animation: pvPop .5s cubic-bezier(.3,1.6,.5,1) both; }
 }
 @keyframes pvIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pvFade { from { opacity: .4; } to { opacity: 1; } }
 @keyframes pvArt { from { opacity: 0; transform: translateY(12px) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes pvPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes pvGrow { from { transform: scaleX(var(--s0, 0)); } to { transform: scaleX(1); } }
-@keyframes pvBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
 /* focus: solid, visible on every background */
 #app :focus-visible { outline: 3px solid var(--midnight); outline-offset: 2px; }
@@ -146,19 +136,17 @@ html[data-pv="feedback"] .sky::after { background-image: url("data:image/svg+xml
 .toast :focus-visible { outline: 3px solid var(--dawn); }
 
 @media (max-width: 760px) {
-  .sky::after { top: auto; bottom: 12px; right: max(12px, env(safe-area-inset-right, 0px)); width: 92px; height: 72px; }
   .ptitle { padding-right: 100px; min-height: 72px; }
   .card.empty { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
   .card.empty::before { width: 88px; height: 72px; }
 }
 @media (max-width: 600px) {
   .jc .ans3 button svg { display: none; }
-  /* small phones: keep the header exactly as tall as before; the tab illustration steps aside */
-  .sky::after { display: none; }
+  /* small phones: Sam floats beside the title (r20) */
   .ptitle { padding-right: 0; min-height: 0; }
 }
 @media print {
-  .fx-layer, .tabbar, .sky::after { display: none !important; }
+  .fx-layer, .tabbar, .sp-head { display: none !important; }
   * { animation: none !important; transition: none !important; }
 }
 
@@ -175,8 +163,6 @@ html[data-pv="apps"] .pband::before { background-image: url("data:image/svg+xml,
 html[data-pv="feedback"] .pband::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22xMidYMin slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22f%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%22.86%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22%23FBF6EE%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 30 C 200 10 380 40 620 34 C 860 28 1060 6 1440 26 V200 H0Z%22 fill=%22%23F2E4C8%22 opacity=%22.55%22/%3E%3Cpath d=%22M0 70 C 240 52 520 80 760 70 C 1000 60 1220 44 1440 62 V200 H0Z%22 fill=%22%23F6ECD8%22 opacity=%22.8%22/%3E%3Crect width=%221440%22 height=%22200%22 fill=%22url(%23f)%22/%3E%3C/svg%3E"); }
 html[data-pv="review"] .pband::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22xMidYMin slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22f%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%22.86%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22%23FBF6EE%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 30 C 200 10 380 40 620 34 C 860 28 1060 6 1440 26 V200 H0Z%22 fill=%22%23F2E4C8%22 opacity=%22.55%22/%3E%3Cpath d=%22M0 70 C 240 52 520 80 760 70 C 1000 60 1220 44 1440 62 V200 H0Z%22 fill=%22%23F6ECD8%22 opacity=%22.8%22/%3E%3Crect width=%221440%22 height=%22200%22 fill=%22url(%23f)%22/%3E%3C/svg%3E"); }
 html[data-pv="apply"] .pband::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22xMidYMin slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22f%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%22.86%22 stop-color=%22%23FBF6EE%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22%23FBF6EE%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 30 C 200 10 380 40 620 34 C 860 28 1060 6 1440 26 V200 H0Z%22 fill=%22%23F2E4C8%22 opacity=%22.55%22/%3E%3Cpath d=%22M0 70 C 240 52 520 80 760 70 C 1000 60 1220 44 1440 62 V200 H0Z%22 fill=%22%23F6ECD8%22 opacity=%22.8%22/%3E%3Crect width=%221440%22 height=%22200%22 fill=%22url(%23f)%22/%3E%3C/svg%3E"); }
-html[data-pv="review"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Cg transform=%22translate(14 30) rotate(-6)%22%3E%3Crect width=%2254%22 height=%2270%22 rx=%228%22 fill=%22%23F1E3C6%22/%3E%3Crect x=%228%22 y=%2210%22 width=%2228%22 height=%225%22 rx=%222.5%22 fill=%22%23C9A227%22/%3E%3Crect x=%228%22 y=%2222%22 width=%2236%22 height=%224%22 rx=%222%22 fill=%22%23E0CBA6%22/%3E%3C/g%3E%3Cg transform=%22translate(42 34)%22%3E%3Crect width=%2256%22 height=%2270%22 rx=%228%22 fill=%22%23fff%22/%3E%3Crect x=%228%22 y=%2210%22 width=%2230%22 height=%226%22 rx=%223%22 fill=%22%231F3A5F%22/%3E%3Crect x=%228%22 y=%2224%22 width=%2240%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3Crect x=%228%22 y=%2232%22 width=%2234%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3Crect x=%228%22 y=%2240%22 width=%2238%22 height=%224%22 rx=%222%22 fill=%22%239AACCD%22/%3E%3C/g%3E%3Cg transform=%22translate(96 74)%22%3E%3Ccircle r=%2216%22 fill=%22%23fff%22 fill-opacity=%22.3%22 stroke=%22%2310213A%22 stroke-width=%225%22/%3E%3Cpath d=%22M11 11 L24 24%22 stroke=%22%2310213A%22 stroke-width=%227%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3Cpath transform=%22translate(128 100) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23F2D98A%22/%3E%3C/svg%3E"); }
-html[data-pv="apply"] .sky::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 110%22%3E%3Cdefs%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23F2D98A%22 stop-opacity=%22.75%22/%3E%3Cstop offset=%221%22 stop-color=%22%23F2D98A%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2234%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22108%22 cy=%2226%22 r=%2213%22 fill=%22%23C9A227%22/%3E%3Cpath d=%22M8 100 C 30 96 46 82 62 70 C 76 60 88 56 100 52%22 fill=%22none%22 stroke=%22%23F2D98A%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-dasharray=%222 8%22/%3E%3Cg transform=%22translate(100 52) rotate(-18)%22%3E%3Cpath d=%22M-30 0 L22 -18 L4 20 L-6 6Z%22 fill=%22%23FBF6EE%22/%3E%3Cpath d=%22M-6 6 L22 -18 L-2 10Z%22 fill=%22%23DCE4F3%22/%3E%3Cpath d=%22M-6 6 L-4 18 L4 10%22 fill=%22%23C9A227%22/%3E%3C/g%3E%3Cg transform=%22translate(12 52)%22%3E%3Crect width=%2234%22 height=%2244%22 rx=%226%22 fill=%22%23fff%22/%3E%3Crect x=%226%22 y=%228%22 width=%2218%22 height=%224%22 rx=%222%22 fill=%22%231F3A5F%22/%3E%3Crect x=%226%22 y=%2218%22 width=%2222%22 height=%223%22 rx=%221.5%22 fill=%22%239AACCD%22/%3E%3Crect x=%226%22 y=%2225%22 width=%2216%22 height=%223%22 rx=%221.5%22 fill=%22%239AACCD%22/%3E%3C/g%3E%3Cpath transform=%22translate(60 26) scale(0.6)%22 d=%22M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z%22 fill=%22%23FBF6EE%22/%3E%3C/svg%3E"); }
 
 /* next step: one bold card, its own picture per kind of step */
 .nx { background-color: var(--navy-fill); background-image: radial-gradient(60% 120% at 100% 0%, rgba(233,162,59,.42), rgba(233,162,59,0) 62%), linear-gradient(125deg, #10213A, #1F3A5F 58%, #24506E); box-shadow: 0 14px 30px rgba(16,33,58,.25); border: 1px solid rgba(242,217,138,.35); overflow: hidden; }
@@ -1017,7 +1003,7 @@ html[data-pv="apps"] .pband::before { display: none; }
   #app .jm .jm-m { display: block; -webkit-line-clamp: unset; overflow: visible; height: auto; font-size: 10.5px; line-height: 1.12; padding: 4px 2px; }
 }
 
-/* ===== r52: jobs first, This week fold, compact approved documents, Sam ===== */
+/* ===== r52: jobs first, This week fold, compact approved documents ===== */
 .tweek { margin: 18px 0 8px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--line); overflow: hidden; }
 .tweek > summary { list-style: none; cursor: pointer; min-height: 56px; padding: 12px 48px 12px 16px; display: grid; gap: 2px; position: relative; }
 .tweek > summary::-webkit-details-marker { display: none; }
@@ -1045,17 +1031,6 @@ html[data-pv="apps"] .pband::before { display: none; }
 #app .dc.ok .nm { font-size: 16px; }
 #app .dc.ok .nm svg { width: 22px; height: 22px; }
 
-/* Sam in empty states */
-.card.empty .r52-sam { width: 64px; height: auto; margin: 0 auto 8px; display: block; }
-.card.empty:has(.r52-sam) { text-align: center; }
-.card.empty:has(.r52-sam)::before { display: none; } /* Sam replaces the empty-state picture, not added beside it */
-
-/* Sam cheers after an approval, a sent application or an offer */
-.r52-cheer { position: fixed; right: 14px; bottom: calc(170px + env(safe-area-inset-bottom, 0px)); z-index: 98; width: 84px; pointer-events: none; animation: r52pop 2.1s cubic-bezier(.3,1.4,.5,1) forwards; }
-.r52-cheer img { width: 84px; height: auto; display: block; filter: drop-shadow(0 8px 14px rgba(16,33,58,.25)); }
-@keyframes r52pop { 0% { transform: translateY(140%) rotate(-8deg); opacity: 0; } 18% { transform: translateY(0) rotate(4deg); opacity: 1; } 30% { transform: translateY(-6%) rotate(-3deg); } 42%, 80% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(140%); opacity: 0; } }
-@media (min-width: 1024px) { .r52-cheer { bottom: 28px; right: 28px; } }
-@media (prefers-reduced-motion: reduce) { .r52-cheer { animation: r52fade 1.8s linear forwards; } @keyframes r52fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
 .tweek.soon { border-color: var(--gold, #C9A227); box-shadow: 0 0 0 3px rgba(201,162,39,.15); }
 
 /* ================================ PART: v1.47, Your resume card (Search settings) ================================ */
@@ -1094,3 +1069,71 @@ html[data-pv="apps"] .pband::before { display: none; }
 .jm-st.has.st-need .jm-dot { border-color: var(--attn); }
 .jm-m.st-need { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
 @media (max-width: 760px) { .jm.jm6 .jm-l { font-size: 11px; line-height: 1.15; } }
+
+/* ================================ PART: r20, Sam in every view and the app's motion (Dec 17, 2026) ================================ */
+/* One Sam per view (assets/portal-app.js spSamHtml): in the header's art slot, small and still below the interview prep details,
+   on the swipe deck when it is done, and on the sign-in, opening and error screens. Decorative. --sph is his height; his width
+   follows the art (320 x 470). Every motion below plays only while #app has sp-in (a view just came to the front; --sp-late
+   carries it on through a redraw) or a win, never loops, and only without Reduce Motion: removing the class leaves the end state. */
+.sp-head { --sph: 124px; position: relative; display: block; width: calc(var(--sph) * .681); height: var(--sph); pointer-events: none; }
+.sp-fig { position: relative; display: block; width: 100%; height: 100%; z-index: 1; transform-origin: 50% 96%; }
+.sp-fig .sp-sami { display: block; width: 100%; height: 100%; }
+/* the soft light behind his head and shoulders on dark ground (the app's halo) */
+.sp-h .sp-fig::before, .sp-d .sp-fig::before, .sp-i .sp-fig::before { content: ""; position: absolute; left: -8%; top: -4%; width: 116%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(251,247,239,.18), rgba(251,247,239,.13) 72%, rgba(251,247,239,0)); }
+.sp-rays, .sp-burst { position: absolute; left: 50%; max-width: none; pointer-events: none; overflow: visible; }
+.sp-rays { top: 26%; width: calc(var(--sph) * 1.2); height: calc(var(--sph) * 1.2); margin: calc(var(--sph) * -.6) 0 0 calc(var(--sph) * -.6); }
+.sp-rays line { stroke: #F2D98A; stroke-opacity: .34; stroke-width: 7; stroke-linecap: round; }
+.sp-burst { top: 50%; width: calc(var(--sph) * 1.6); height: calc(var(--sph) * 1.6); margin: calc(var(--sph) * -.8) 0 0 calc(var(--sph) * -.8); opacity: 0; z-index: 2; display: none; }
+.sp-head.sp-win .sp-burst { display: block; } /* only while it plays, so its box never widens the page */
+.sp-burst line { stroke-linecap: round; }
+.sp-burst .g { stroke: #E5B93C; stroke-width: 10; }
+.sp-burst .d { stroke: #F6C9A0; stroke-width: 7; }
+/* header: beside the title, in the slot the tab picture used to hold; his rays never make the page scroll sideways */
+.ptitle { position: relative; }
+.sky { overflow-x: clip; }
+.sp-h { position: absolute; right: 22px; top: 10px; z-index: 1; }
+@media (max-width: 760px) { .sp-h { --sph: 92px; right: 4px; top: -4px; } }
+@media (max-width: 600px) { .sp-h { --sph: 78px; position: relative; float: right; right: auto; top: 0; margin: 2px 0 2px 12px; } .sp-h + h1 { display: flow-root; } } /* the title's box (and its focus ring) stays beside him */
+/* the other places */
+.sp-b { --sph: 96px; margin: 18px auto 4px; }
+.sp-d { --sph: 104px; }
+.skel .sp-s { --sph: 104px; }
+.errscr .sp-e { --sph: 96px; margin: 0 auto 6px; }
+.login .sp-i { --sph: 132px; float: right; margin: 0 0 4px 16px; }
+@media (max-width: 760px) { .login .sp-i { --sph: 78px; margin: -4px 0 0 12px; } }
+/* the dawn scene under the header (assets/site.js scene) breathes and drifts without end on the public pages; in the portal it is
+   still, and its sun rises only as a view opens, not on every redraw (the owner's rules: nothing loops, a redraw replays nothing) */
+#app .sky .scene .glow, #app .sky .scene .dash, #app .sky .scene .sun { animation: none; }
+/* the interest ring on a job card's interest line (the number is in the line; the ring repeats it for the eye) */
+.sp-ring { position: relative; display: inline-block; vertical-align: middle; width: 34px; height: 34px; margin: -6px 8px -4px 0; }
+.sp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.sp-ring circle { fill: none; stroke-width: 4; }
+.sp-rt { stroke: #EFE6D3; }
+.sp-ra { stroke: var(--gold, #C9A227); stroke-linecap: round; stroke-dasharray: 100 100; }
+.sp-ring::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; font: 800 11px/1 var(--display, inherit); color: var(--ink, #10213A); }
+html[data-theme="dark"] .sp-rt { stroke: rgba(251,246,238,.18); }
+html[data-theme="dark"] .sp-ring::after { color: var(--cream, #FBF6EE); }
+@media (prefers-reduced-motion: no-preference) {
+  /* a view comes to the front: Sam pops in (180 ms fade, 80% to 108% to 100% over 420 ms), the rays turn 14 degrees and settle
+     back (1.4 s), the cards slide up 60 ms apart (220 ms each, the last starting by 360 ms), the ring draws itself (700 ms) */
+  :where(#app.sp-in) .sp-fig { animation: spArrive 420ms cubic-bezier(.45,0,.25,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
+  :where(#app.sp-in) .sky .scene .sun { animation: rise 1.6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
+  :where(#app.sp-in) .sp-rays { animation: spRays 1400ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
+  :where(#app.sp-in) .pmain > * { animation: spUp 220ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--spi, 0) * 60ms - var(--sp-late, 0ms)); }
+  :where(#app.sp-in) .pmain > :nth-child(2) { --spi: 1; }
+  :where(#app.sp-in) .pmain > :nth-child(3) { --spi: 2; }
+  :where(#app.sp-in) .pmain > :nth-child(4) { --spi: 3; }
+  :where(#app.sp-in) .pmain > :nth-child(5) { --spi: 4; }
+  :where(#app.sp-in) .pmain > :nth-child(6) { --spi: 5; }
+  :where(#app.sp-in) .pmain > :nth-child(n+7) { --spi: 6; }
+  :where(#app.sp-in) .sp-ra { animation: spRing 700ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-late, 0ms)); }
+  /* a win: the ring of rays goes out once from behind him (900 ms) */
+  .sp-head.sp-win .sp-burst { animation: spBurst 900ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0ms - var(--sp-wl, 0ms)); }
+  /* a move cut short by a redraw carries on where it was (not the blinks after it) */
+  #app .sam-live.sp-late:not(.m-blinks):not(.m-idle), #app .sam-live.sp-late:not(.m-blinks):not(.m-idle) * { animation-delay: calc(0ms - var(--sp-late, 0ms)); }
+}
+@keyframes spArrive { 0% { opacity: 0; transform: scale(.8); } 43% { opacity: 1; } 62% { transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes spRays { 0% { transform: rotate(0); } 57% { transform: rotate(14deg); } 100% { transform: rotate(0); } }
+@keyframes spUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes spRing { from { stroke-dashoffset: 100; } }
+@keyframes spBurst { 0% { opacity: 0; transform: scale(.4) rotate(0); } 13% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25) rotate(18deg); } }

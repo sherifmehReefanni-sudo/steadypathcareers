@@ -1,7 +1,9 @@
 """Sam live on real pages (r2-sam, Dec 9, 2026): the first placements, each replacing a still Sam that was already there.
   - home, "How it works" (#how): the four step Sams tick once each as they scroll into view (short timing);
   - home, closing "Ready when you are.": the cheer Sam waves once (focus timing);
-  - portal, empty Documents and empty Jobs: the wave Sam waves once per page view (short timing).
+  - portal (r20, Dec 17): the header Sam of each view replaced the wave Sam of empty Documents and empty Jobs; for empty
+    Documents he waves once each time the view comes to the front, never on a redraw (short timing). The rest of the portal
+    Sam is checked in test_portal_sam.py.
 Each plays once per page view, never again on scroll back or re-render, is hidden from screen readers, moves nothing on
 the page, stops when done, and is exactly the old still image without JavaScript or under reduced motion.
 The pages come from the local copy (or SP_BASE_URL) with the same blocks as conftest.py: GET to the site only."""
@@ -132,28 +134,32 @@ def test_home_reduced_motion_keeps_the_stills(site_page):
 
 def portal_empty(page):
     page.wait_for_function('() => typeof S !== "undefined" && S.status === "ready"', timeout=10000)
-    page.evaluate('() => { S.data.docs = []; S.view = "docs"; render(); }')
+    # r20: Sam plays as a view comes to the front, so empty Documents is opened from another view (Jobs: he scouts there)
+    page.evaluate('() => { S.data.docs = []; S.view = "jobs"; render(); go("docs"); }')
 
 
-def test_portal_empty_docs_waves_once_per_page_view(site_page):
+def test_portal_empty_docs_waves_once_per_view(site_page):
     page = site_page('/portal/?demo=1&v=docs')
     portal_empty(page)
-    page.wait_for_function('() => document.querySelector(".e-docs .sam-live svg.sam-rig")', timeout=10000)
+    page.wait_for_function('() => document.querySelector(".sp-head[data-sp=docsEmpty] .sam-live svg.sam-rig")', timeout=10000)
     page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-wave")', timeout=5000)
     page.wait_for_function(SAM_IDLE, timeout=10000)
     # the screen is drawn again (as the portal does on every change): no second wave
     for _ in range(3):
         page.evaluate('() => render()')
         page.wait_for_timeout(400)
-    assert plays(page) == [['portal-empty', 'm-wave']], plays(page)
+    assert [x[1] for x in plays(page) if x[1] == 'm-wave'] == ['m-wave'], plays(page)
+    # one Sam: the empty card has none of its own now
+    assert page.evaluate('() => document.querySelectorAll(".sam-live").length') == 1
+    assert page.evaluate('() => document.querySelectorAll(".e-docs .sam-live").length') == 0
     # the same box as the still image (measured under reduced motion, where the still stays)
     size = '(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }'
-    box = page.evaluate(size, '.e-docs .sam-live svg')
+    box = page.evaluate(size, '.sp-head .sam-live svg')
     still = site_page('/portal/?demo=1&v=docs', reduced=True)
     portal_empty(still)
     still.evaluate('() => window.scrollTo(0, 0)'); page.evaluate('() => window.scrollTo(0, 0)')
-    assert page.evaluate(size, '.e-docs .sam-live svg') == still.evaluate(size, '.e-docs .sam-live img'), box
-    assert page.get_attribute('.e-docs .sam-live svg', 'aria-hidden') == 'true'
+    assert page.evaluate(size, '.sp-head .sam-live svg') == still.evaluate(size, '.sp-head .sam-live img'), box
+    assert page.get_attribute('.sp-head .sam-live svg', 'aria-hidden') == 'true'
     assert page.evaluate(SAM_IDLE)
     assert not page.errors
 
@@ -162,12 +168,12 @@ def test_portal_empty_docs_still_under_reduced_motion(site_page):
     page = site_page('/portal/?demo=1&v=docs', reduced=True)
     portal_empty(page)
     page.wait_for_timeout(600)
-    assert page.evaluate('() => !!document.querySelector(".e-docs .sam-live img.r52-sam") && !document.querySelector(".e-docs .sam-live svg")')
+    assert page.evaluate('() => !!document.querySelector(".sp-head[data-sp=docsEmpty] .sam-live img.sp-sami") && !document.querySelector(".sp-head .sam-live svg")')
     assert plays(page) == []
 
 
 def test_portal_keeps_the_still_if_the_script_is_missing(browser, base_url, is_live):
-    """if sam-live.js never loads, the portal still draws the old still image and nothing breaks"""
+    """if sam-live.js never loads, the portal still draws the still image and nothing breaks"""
     if is_live:
         pytest.skip('Sam live is not on the live site yet')
     ctx = browser.new_context(service_workers='block', reduced_motion='no-preference')
@@ -179,7 +185,7 @@ def test_portal_keeps_the_still_if_the_script_is_missing(browser, base_url, is_l
     page.goto(base_url + '/portal/?demo=1&v=docs', wait_until='load')
     portal_empty(page)
     page.wait_for_timeout(300)
-    assert page.evaluate('() => !!document.querySelector(".e-docs .sam-live img.r52-sam")')
+    assert page.evaluate('() => !!document.querySelector(".sp-head[data-sp=docsEmpty] .sam-live img.sp-sami")')
     assert not errors, errors
     ctx.close()
 
