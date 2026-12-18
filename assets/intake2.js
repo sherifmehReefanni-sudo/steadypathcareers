@@ -980,26 +980,29 @@
       busy = false;
       if (d.ok) {
         /* Dec 17, 2026: the backend answers {ok: true} for every address, new or already a client's, and
-           signs nobody in from this form. It emails the usual sign-in link to the address itself, so this page asks for
-           nothing more, keeps no session and shows the one "check your email" screen to everyone. */
+           signs nobody in from this form. It sends the sign-in email itself (a new client's welcome email carries the
+           sign-in button), so this page asks for nothing more, keeps no session and shows the one "check your email"
+           screen to everyone. */
         sent = d; ievent('sent', 4); try { localStorage.removeItem(KEY); } catch (e) {} finish(false, b.email); return; }
       msgKind = d.error === 'recent' ? 'info' : 'err';
       msg = d.error === 'recent' ? 'An intake from this email came in a few minutes ago, so this one was not saved twice. You can <a href="/portal/">sign in to your portal</a> anytime.' :
         d.error === 'no links' ? 'Please type your name without a web address, an email address or a phone number in it.' :
+        d.error === 'name too long' ? 'Your first name is too long. Please keep it to 40 characters or fewer.' :
         d.error === 'missing' ? 'A few required answers are missing: ' + esc((d.fields || []).join(', ')) + '.' :
         d.error === 'file too large' ? 'That resume file is over 10 MB. Try a PDF, or go back and choose "No resume".' : 'Something went wrong on our side. Please try again in a few minutes, or email hello@steadypathcareers.com.';
-      if (d.error === 'no links') { cur = idx('contact'); bad = ['name']; save(); } /* the name box, marked, with the message above it */
+      if (d.error === 'no links' || d.error === 'name too long') { cur = idx('contact'); bad = ['name']; save(); } /* the name box, marked, with the message above it */
       render();
     }).catch(function () { busy = false; msgKind = 'err'; msg = 'Your intake did not send. Please check your connection and try again. Your answers are saved on this device.'; render(); });
   }
   function finish(preview, email) {
-    /* One screen for everyone (Dec 17, 2026): the form signs nobody in, and the backend emails the usual
-       sign-in link to the address, whether it is new or already a client's. The words never say whether an account exists.
+    /* One screen for everyone (Dec 17, 2026): the form signs nobody in, and the backend emails a sign-in link to the
+       address, whether it is new (the welcome email's button) or already a client's (the usual sign-in email). The words
+       never say whether an account exists, so they promise a link, not a code: only the usual sign-in email has a code.
        App mode: "Open the app" opens its sign-in screen (steadypath://signin, with the email as before); the emailed link
        opens the app too. */
     var app = APP && !preview, appUrl = app ? 'steadypath://signin?email=' + encodeURIComponent(email || '') + (APP_S ? '&s=' + encodeURIComponent(APP_S) : '') : '';
     var lead = !app ? 'Check your email for your sign-in link. Links are limited to 5 a day.' :
-      'Check your email on this phone for your sign-in link and code. Open the link, or tap Open the app and sign in there. Links are limited to 5 a day.';
+      'Check your email on this phone for your sign-in link. Open the link, or tap Open the app and sign in there. Links are limited to 5 a day.';
     var noRes = !file && !V.noResume; /* sent without a resume file (not the "I don't have a resume" path) */
     var portal = '<a class="btn gold" href="/portal/">Open my portal</a>';
     /* app mode: the same portal link, smaller, so the portal steps on this screen (resume upload, Find Your Fit) still have a target */

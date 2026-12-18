@@ -335,6 +335,24 @@ def test_a_name_refused_as_a_link_goes_back_to_the_contact_step(open_page):
     assert 'Please type your name without a web address, an email address or a phone number in it.' in visible_text(page)
     assert not page.locator('#i2 .i2-done').count()
 
+
+def test_a_first_name_over_40_characters_goes_back_to_the_contact_step(open_page):
+    """Dec 17, 2026: a first word over 40 characters has its own answer ({ok: false, error: 'name too long',
+    fields: ['name']}), not the "no links" one. The form says so plainly and opens the contact step with the name marked."""
+    page = with_backend(open_page, 'supabase', reply=replies(intake={'ok': False, 'error': 'name too long', 'fields': ['name']}))
+    __import__('conftest').seed_intake(page)
+    go_to(page, '/start/', 600)
+    at(page, 'confirmSend')
+    sign(page)
+    cont(page)
+    page.click('#i2nores [data-act="sendnoresume"]')
+    page.wait_for_timeout(800)
+    assert screen_id(page) == 'contact', screen_id(page)
+    text = visible_text(page)
+    assert 'Your first name is too long. Please keep it to 40 characters or fewer.' in text, text
+    assert 'web address' not in text
+    assert not page.locator('#i2 .i2-done').count()
+
 # ---------------- 3. progress ----------------
 def test_no_question_counter_only_named_stops(open_page):
     page = start(open_page, INTAKE_DONE)

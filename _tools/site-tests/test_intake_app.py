@@ -25,7 +25,7 @@ KEY = 'zqAppKey/One+Time=Key&x'  # characters that must be encoded in the link
 TOKEN_NEW = 'tok_new_client_123'
 EMAIL = INTAKE_DONE['email']
 S = 'zqState_abc-0123456789XYZ'  # a well-formed state value from the app
-APP_WORDS = ('Check your email on this phone for your sign-in link and code. Open the link, or tap Open the app and sign in there. '
+APP_WORDS = ('Check your email on this phone for your sign-in link. Open the link, or tap Open the app and sign in there. '
              'Links are limited to 5 a day. We set up your search within 2 business days')
 # what the backend may answer: today's one answer, and the two shapes an older backend gave (a new address, an address on file)
 ANSWERS = ({'ok': True}, {'ok': True, 'clientId': 'C-9', 'token': TOKEN_NEW, 'k': KEY}, {'ok': True, 'clientId': '', 'token': ''})
