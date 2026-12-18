@@ -985,6 +985,14 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
 /* ---- token handling ---- */
 (function () {
   var q = new URLSearchParams(location.search);
+  /* Dec 17, 2026: the portal never takes a session from its address. A ?t= (older emails, and the backend's
+     old sign-in and Question redirects) leaves the address bar first, before anything else runs, so it is not in the address
+     bar to copy and paste and not in the back and forward entries. The browser's own history list may already hold the address
+     as it was opened; only ending such links on the backend side stops that. It is never stored and never replaces the
+     session this device keeps: that session opens if it works, and
+     with none the sign-in screen says the link no longer signs in. Sign-in from a link is only ever the one-time ?k= key. */
+  var oldLink = q.has('t');
+  if (oldLink) { q.delete('t'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
   /* r1 round 2 (review item 8): ?from=app, the portal opened from the mobile app (which sells nothing in-app). No purchase prompt
      or price is shown, per app store rules; billing status, Manage billing and I got hired stay. The guard holds in this browser for
      24 hours (a reload, or the emailed sign-in link opened here a minute later): one non-personal flag, sp_fromapp, holding only
@@ -998,16 +1006,18 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
     if (q.get('resume') === '1') S.wantResume = true; /* v1.48: as for a real client, so the site checks can open it */
     if (q.get('c16') === '0') S.daDemoOff = true; /* C16: the demo as it is with a backend that sends no ready or docAnswers */
     if (q.get('rvload')) S.rvDemoLoad = true; /* r36: &rvload=1 shows the reader's loading message in the demo (screenshots) */
-    if (q.get('t') || q.get('review')) { q.delete('t'); q.delete('review'); history.replaceState({}, '', location.pathname + '?' + q.toString()); }
+    if (q.get('review')) { q.delete('review'); history.replaceState({}, '', location.pathname + '?' + q.toString()); }
     return;
   }
-  var t = q.get('t'), k = q.get('k');
-  if (t) { lsSet('sp_token', t); S.token = t; linkKeyDrop(); } /* a ?t= link wins over a kept one-time key */
-  else S.token = lsGet('sp_token');
-  if (k && !t) { S.linkKey = k; linkKeySave(k); } /* round 12: the emailed link carries a one-time key; traded once, on Continue */
-  else if (!t) { var kept = linkKeyRead(); if (kept) S.linkKey = kept; } /* a reload on the Continue screen keeps the key (30 minutes) */
-  if (!t && !k) { var cw = codeWaitRead(); if (cw) { S.sent = cw.email; S.sentAt = cw.at; } } /* r1: back on the code step after a reload */
-  if (q.get('expired')) { S.status = 'signin'; S.err = 'That link has expired. Enter your email and we\'ll send you a new one.'; lsDel('sp_token'); S.token = null; }
+  var k = q.get('k');
+  S.token = lsGet('sp_token');
+  if (k) { S.linkKey = k; linkKeySave(k); } /* round 12: the emailed link carries a one-time key; traded once, on Continue */
+  else { var kept = linkKeyRead(); if (kept) S.linkKey = kept; } /* a reload on the Continue screen keeps the key (30 minutes) */
+  if (!k) { var cw = codeWaitRead(); if (cw) { S.sent = cw.email; S.sentAt = cw.at; } } /* r1: back on the code step after a reload */
+  /* ?expired=1 is about the link's own session (the backend's old redirects), never this device's: a kept session stays and opens
+     with a note, as a used ?k= does (Dec 17, 2026: no link can sign a client out) */
+  if (q.get('expired')) { if (S.token) S.linkFlash = 'expired'; else { S.status = 'signin'; S.err = 'That link has expired. Enter your email and we\'ll send you a new one.'; } }
+  else if (oldLink && !S.token) S.err = 'That link no longer signs you in. Enter your email and we\'ll send you a new one.';
   if (q.get('answered')) S.flashJob = q.get('answered');
   if (q.get('ask')) S.askJob = q.get('ask'); /* round 12: the email's Question button opens that job with its question box */
   if (q.get('closed')) S.flash = 'That job posting has closed, so there is nothing to answer.';
@@ -1015,7 +1025,7 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
   else if (q.get('answered') || q.get('closed') || q.get('ask') || q.get('review')) S.view = 'jobs'; /* r42: an email link about a job still opens Jobs, not Home */
   if (q.get('review') && !q.get('expired')) S.wantReview = q.get('review'); /* from the "documents ready" email: open the review screen for that job */
   if (q.get('resume') === '1' && !q.get('expired')) S.wantResume = true; /* v1.48: the resume reminder email opens Search settings at Your resume */
-  if (t || k || q.get('ask') || q.get('expired') || q.get('answered') || q.get('closed') || q.get('review') || q.get('resume')) history.replaceState({}, '', location.pathname);
+  if (k || q.get('ask') || q.get('expired') || q.get('answered') || q.get('closed') || q.get('review') || q.get('resume')) history.replaceState({}, '', location.pathname);
 })();
 /* r42: Home is the landing view. Anything that is not a known view opens Home. */
 if (!/^(home|jobs|docs|apps|iv|more|feedback|prefs|fit|billing|delete|practice|fu|offer|training)$/.test(S.view)) S.view = 'home';
@@ -1063,6 +1073,7 @@ function errText(e, thing) {
   /* r1 (review B5.6): say plainly what was lost and what to do */
   if (e === 'expired') return thing === 'job' ? 'Your sign-in has expired, so your answer was not saved. Sign in again, then tap your answer once more.' : thing ? 'Your sign-in has expired, so this was not saved. Sign in again, then try once more.' : 'Your sign-in has expired.';
   if (e === 'plan needed') return PLAN_NEEDED_MSG;
+  if (/^no links/.test(e)) return NO_LINKS_MSG;
   if (e === 'closed') return 'This posting has just closed, so nothing was saved. Refresh this page to see the latest.';
   if (e === 'changed') return 'This document changed since you opened it, so it was not approved. Showing you the latest version now.';
   if (e === 'network') return 'That didn\'t save. Please check your connection and try again.';
@@ -2699,6 +2710,9 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
 /* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
    screen appears. Once per paused spell: S.pnDone is cleared by any me that is not paused (prepData). No timer. */
 var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
+/* Dec 17, 2026: the backend refuses a company or job title that holds a web address, an email or a phone number ("no links",
+   or "no links in ..." for a named field) */
+var NO_LINKS_MSG = 'Not saved. Please leave out web addresses, email addresses and phone numbers.';
 function planNeeded() {
   S.pzMsg = PLAN_NEEDED_MSG;
   if (S.pnDone || !S.token) return;
@@ -3117,7 +3131,7 @@ document.addEventListener('click', function (e) {
     S.logBusy = true; S.logErr = ''; S.logRe = false; render();
     saveApp(body, function (r) { S.logBusy = false;
       if (r.ok) { S.data.apps.unshift({ id: r.id, company: body.company, role: body.role, applied: body.applied, status: body.status, interview: body.interview, nextAction: body.nextAction, followUpOn: body.followUpOn, type: body.type, ivTime: body.ivTime, contact: body.contact, myNotes: body.myNotes }); S.logOpen = false; S.logDraft = {}; S.logMsg = 'Saved. ' + body.company + ' is on your board.'; openAppCol(S.data.apps[0]); S.data.apps[0].submittedOn = S.data.apps[0].lastUpdate = todayISO(); if (!r18MsCheck(false) && body.status === 'Offer') { celebrate(); toast('An offer! Congratulations.'); } }
-      else { S.logErr = r.error === 'expired' ? 'Your sign-in has expired. Sign in again, then add it.' : 'Sorry, that didn\'t save. Please check your connection and try again.'; S.logRe = r.error === 'expired'; }
+      else { var nl = /^no links/.test(r.error); S.logErr = r.error === 'expired' ? 'Your sign-in has expired. Sign in again, then add it.' : nl ? NO_LINKS_MSG : 'Sorry, that didn\'t save. Please check your connection and try again.'; S.logRe = r.error === 'expired'; if (nl) S.focusTo = /title|role/.test(r.error) ? '#lgRole' : '#lgCompany'; }
       render(); });
     return;
   }
