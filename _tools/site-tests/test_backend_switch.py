@@ -424,6 +424,43 @@ def test_expired_link_never_ends_a_saved_session(open_page, kind):
     assert 'That link has expired. You are still signed in as Pat.' in page.inner_text('#app'), page.inner_text('#app')[:400]
 
 
+NO_LINKS_MSG = 'Not saved. Please leave out web addresses, email addresses and phone numbers.'
+
+
+@pytest.mark.parametrize('kind', KINDS)
+@pytest.mark.parametrize('err,focus', [('no links', 'lgCompany'), ('no links in company', 'lgCompany'), ('no links in job title', 'lgRole')])
+def test_log_an_application_with_a_link_says_what_to_leave_out(open_page, kind, err, focus):
+    """Dec 17, 2026: the backend refuses a link, email or phone number in a new application's company or title. The form says
+    so in plain words, keeps what was typed and puts the cursor back in the field; other errors keep their own words"""
+    page = go(with_backend(open_page, kind, saved_token=TOKEN, reply=replies(app={'ok': False, 'error': err})), '/portal/?v=apps', 1100)
+    page.click('[data-logopen]')
+    page.fill('#lgCompany', 'Example Health www.example.com')
+    page.fill('#lgRole', 'Office Coordinator')
+    page.click('[data-logsave]')
+    page.wait_for_timeout(600)
+    assert [b for m, u, b in page.calls if b.get('action') == 'app'], page.calls
+    warn = page.inner_text('.logbox .warn')
+    assert warn == NO_LINKS_MSG, warn
+    assert page.input_value('#lgCompany') == 'Example Health www.example.com' and page.input_value('#lgRole') == 'Office Coordinator'
+    assert page.evaluate('document.activeElement && document.activeElement.id') == focus
+    assert page.evaluate("errText(%s, 'application')" % json.dumps(err)) == NO_LINKS_MSG  # the toast path ("I applied")
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_log_an_application_other_errors_keep_their_words(open_page, kind):
+    for err, want in [('busy', "Sorry, that didn't save. Please check your connection and try again."),
+                      ('expired', 'Your sign-in has expired. Sign in again, then add it.')]:
+        page = go(with_backend(open_page, kind, saved_token=TOKEN, reply=replies(app={'ok': False, 'error': err})), '/portal/?v=apps', 1100)
+        page.click('[data-logopen]')
+        page.fill('#lgCompany', 'Example Health')
+        page.fill('#lgRole', 'Office Coordinator')
+        page.click('[data-logsave]')
+        page.wait_for_timeout(600)
+        assert page.inner_text('.logbox .warn').startswith(want), page.inner_text('.logbox .warn')
+    assert page.evaluate("errText('busy', 'application')") == 'Not saved. Please try again in a minute.'
+    assert page.evaluate("errText('name too long', 'application')") == 'Not saved. Please try again in a minute.'  # only "no links..." maps
+
+
 @pytest.mark.parametrize('kind', KINDS)
 def test_documents_from_the_backend_shape(open_page, kind):
     """the new download buttons with a me answer in the Supabase shape: a frozen approved PDF is offered, a held one gives no

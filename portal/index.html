@@ -986,8 +986,10 @@ function codeWaitRead() { try { var o = JSON.parse(sessionStorage.getItem('sp_co
 (function () {
   var q = new URLSearchParams(location.search);
   /* Dec 17, 2026: the portal never takes a session from its address. A ?t= (older emails, and the backend's
-     old sign-in and Question redirects) leaves the address bar first, before anything else runs, so it stays out of history and
-     copy and paste. It is never stored and never replaces the session this device keeps: that session opens if it works, and
+     old sign-in and Question redirects) leaves the address bar first, before anything else runs, so it is not in the address
+     bar to copy and paste and not in the back and forward entries. The browser's own history list may already hold the address
+     as it was opened; only ending such links on the backend side stops that. It is never stored and never replaces the
+     session this device keeps: that session opens if it works, and
      with none the sign-in screen says the link no longer signs in. Sign-in from a link is only ever the one-time ?k= key. */
   var oldLink = q.has('t');
   if (oldLink) { q.delete('t'); try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
@@ -1071,6 +1073,7 @@ function errText(e, thing) {
   /* r1 (review B5.6): say plainly what was lost and what to do */
   if (e === 'expired') return thing === 'job' ? 'Your sign-in has expired, so your answer was not saved. Sign in again, then tap your answer once more.' : thing ? 'Your sign-in has expired, so this was not saved. Sign in again, then try once more.' : 'Your sign-in has expired.';
   if (e === 'plan needed') return PLAN_NEEDED_MSG;
+  if (/^no links/.test(e)) return NO_LINKS_MSG;
   if (e === 'closed') return 'This posting has just closed, so nothing was saved. Refresh this page to see the latest.';
   if (e === 'changed') return 'This document changed since you opened it, so it was not approved. Showing you the latest version now.';
   if (e === 'network') return 'That didn\'t save. Please check your connection and try again.';
@@ -2707,6 +2710,9 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
 /* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
    screen appears. Once per paused spell: S.pnDone is cleared by any me that is not paused (prepData). No timer. */
 var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
+/* Dec 17, 2026: the backend refuses a company or job title that holds a web address, an email or a phone number ("no links",
+   or "no links in ..." for a named field) */
+var NO_LINKS_MSG = 'Not saved. Please leave out web addresses, email addresses and phone numbers.';
 function planNeeded() {
   S.pzMsg = PLAN_NEEDED_MSG;
   if (S.pnDone || !S.token) return;
@@ -3125,7 +3131,7 @@ document.addEventListener('click', function (e) {
     S.logBusy = true; S.logErr = ''; S.logRe = false; render();
     saveApp(body, function (r) { S.logBusy = false;
       if (r.ok) { S.data.apps.unshift({ id: r.id, company: body.company, role: body.role, applied: body.applied, status: body.status, interview: body.interview, nextAction: body.nextAction, followUpOn: body.followUpOn, type: body.type, ivTime: body.ivTime, contact: body.contact, myNotes: body.myNotes }); S.logOpen = false; S.logDraft = {}; S.logMsg = 'Saved. ' + body.company + ' is on your board.'; openAppCol(S.data.apps[0]); S.data.apps[0].submittedOn = S.data.apps[0].lastUpdate = todayISO(); if (!r18MsCheck(false) && body.status === 'Offer') { celebrate(); toast('An offer! Congratulations.'); } }
-      else { S.logErr = r.error === 'expired' ? 'Your sign-in has expired. Sign in again, then add it.' : 'Sorry, that didn\'t save. Please check your connection and try again.'; S.logRe = r.error === 'expired'; }
+      else { var nl = /^no links/.test(r.error); S.logErr = r.error === 'expired' ? 'Your sign-in has expired. Sign in again, then add it.' : nl ? NO_LINKS_MSG : 'Sorry, that didn\'t save. Please check your connection and try again.'; S.logRe = r.error === 'expired'; if (nl) S.focusTo = /title|role/.test(r.error) ? '#lgRole' : '#lgCompany'; }
       render(); });
     return;
   }
