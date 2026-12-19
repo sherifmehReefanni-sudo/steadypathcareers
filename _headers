@@ -1,21 +1,44 @@
 # Cloudflare Pages response headers (format: https://developers.cloudflare.com/pages/configuration/headers/).
 # A URL pattern, then indented "Name: value" lines. Every matching rule adds its headers; a redirect in _redirects wins over these.
+# Rules apply in file order, and "! Name" removes only what an earlier rule added, so a narrower rule always comes after /*.
 # Dec 9, 2026: security headers for every page and file.
 #  - nosniff: the browser never guesses a file type.
 #  - Referrer-Policy: other sites see only steadypathcareers.com, never a full path (a page path can hold a key).
 #  - Permissions-Policy: no page may use the camera, microphone or location. The one exception: the intake form (/start/ and
 #    /start/v2/, assets/intake2.js) has an optional "Speak instead of typing" button, so there the site itself (never a frame)
 #    may ask for the microphone. The first two /start/ rules remove the site-wide policy, the last two set the intake one.
-#  - X-Frame-Options and frame-ancestors: no other site may show these pages (the portal above all) inside a frame.
-# Not a full Content-Security-Policy yet: the portal still has large inline scripts. See _tools/CSP_PLAN.md.
+#  - X-Frame-Options and the enforced Content-Security-Policy (frame-ancestors only): no other site may show these pages (the
+#    portal above all) inside a frame.
+# Dec 18, 2026:
+#  - Strict-Transport-Security: browsers use https only for this domain and every subdomain (all serve https) for a
+#    year. No preload yet. Any new subdomain must serve https from day one.
+#  - Content-Security-Policy-Report-Only: the full policy, reporting only (it blocks nothing). It lists what the pages load
+#    today: this site, Google Fonts, Cloudflare Web Analytics, Microsoft Clarity (public pages), the backend (the two
+#    addresses in assets/backend.js: the Supabase functions address, and the Apps Script one pinned to its exact address; that
+#    Apps Script deployment was archived on Dec 18, 2026, so it no longer answers and is no longer a rollback; its entries go
+#    from this file, assets/backend.js, the /answer/ meta tag and the rollback checks together, before the policy is
+#    enforced), the Ghost Job Checker's two job-board APIs and the portal's Google Docs preview.
+#    Scripts still allow 'unsafe-inline' because of the inline scripts listed in _tools/CSP_PLAN.md.
+#    The portal gets a narrower copy: no analytics or job-board hosts, since nothing there uses them.
+#    /answer/ keeps its own enforced policy in a meta tag. The two differ: the meta tag is stricter for scripts, styles and
+#    images; the connect-src below is narrower (the meta tag allows the whole Supabase and script.google.com hosts). The page
+#    calls only the functions address, which both allow.
+#    _tools/CSP_PLAN.md says how this becomes the enforced policy, and _tools/site-tests checks every page against it.
+#  - pages.dev copies of the site are never indexed by search engines.
 # Private pages (portal, answer, start/v2, intake, offline, 404) already carry <meta name="robots" content="noindex">, so no
-# X-Robots-Tag is set here; robots.txt and the meta tags stay the one place for that.
+# X-Robots-Tag is set for the real domain; robots.txt and the meta tags stay the one place for that.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com https://boards-api.greenhouse.io https://api.lever.co https://cloudflareinsights.com https://*.clarity.ms; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+
+/portal/
+  ! Content-Security-Policy-Report-Only
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
 
 /start/
   ! Permissions-Policy
@@ -28,3 +51,9 @@
 
 /start/*
   Permissions-Policy: camera=(), microphone=(self), geolocation=()
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

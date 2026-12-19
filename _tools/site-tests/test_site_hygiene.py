@@ -10,7 +10,7 @@ import tempfile
 import pytest
 
 import server
-from conftest import ROOT, html_files, sitemap_paths
+from conftest import ROOT, backend_file, html_files, sitemap_paths
 
 FILES = html_files()
 REL = lambda f: os.path.relpath(f, ROOT).replace(os.sep, '/')
@@ -95,8 +95,50 @@ def test_security_headers_file():
         'the intake form needs its own page to be allowed the microphone (the optional Speak button), got %r' % start.get('permissions-policy'))
     assert start.get('x-frame-options') == 'DENY'
     csp = every.get('content-security-policy', '')
-    assert csp == "frame-ancestors 'none'", ('only frame-ancestors belongs in the site-wide CSP this round (a full policy needs '
-                                              'the portal inline scripts moved first; see _tools/CSP_PLAN.md), got %r' % csp)
+    assert csp == "frame-ancestors 'none'", ('the enforced CSP stays frame-ancestors only until the report-only policy is switched '
+                                              'on as _tools/CSP_PLAN.md says (update this check in that commit), got %r' % csp)
+    assert every.get('strict-transport-security') == 'max-age=31536000; includeSubDomains', every.get('strict-transport-security')
+    for path in ['/', '/portal/', '/start/', '/start/v2/', '/answer/', '/pay/', '/free/ghost-check/', '/assets/site.js']:
+        csp_check(server.headers_for(rules, path), path)
+    portal = policy(server.headers_for(rules, '/portal/'))
+    for host in ('clarity.ms', 'cloudflareinsights.com', 'greenhouse.io', 'lever.co'):
+        assert host not in ' '.join(sum(portal.values(), [])), 'the portal policy allows %s, which nothing there uses' % host
+    assert portal['frame-src'] == ['https://docs.google.com'], 'the portal document preview needs Google Docs frames'
+    for p, hs in rules:  # pages.dev copies (preview and project names) are never indexed
+        if p.startswith('https://'):
+            assert p.endswith('.pages.dev/*') and dict(hs).get('X-Robots-Tag') == 'noindex', p
+
+
+def policy(headers):
+    """the one Content-Security-Policy-Report-Only a path gets, as {directive: [sources]}"""
+    vals = [v for k, v in headers.items() if k.lower() == 'content-security-policy-report-only']
+    assert len(vals) == 1, 'expected one report-only policy, got %r' % vals
+    assert ', ' not in vals[0], 'two report-only policies were joined (detach the site-wide one first): %r' % vals[0]
+    out = {}
+    for part in vals[0].split(';'):
+        words = part.split()
+        if words:
+            assert words[0] not in out, 'directive %s twice' % words[0]
+            out[words[0]] = words[1:]
+    return out
+
+
+def csp_check(headers, path):
+    """the report-only policy keeps the safe defaults and lets the page reach the live backend (assets/backend.js), nothing wider"""
+    d = policy(headers)
+    for k, v in {'default-src': ["'self'"], 'object-src': ["'none'"], 'base-uri': ["'none'"], 'frame-ancestors': ["'none'"],
+                 'form-action': ["'self'"], 'worker-src': ["'self'"]}.items():
+        assert d.get(k) == v, '%s: %s should be %s, got %s' % (path, k, v, d.get(k))
+    every = sum(d.values(), [])
+    assert "'unsafe-eval'" not in every and '*' not in every and 'https:' not in every and 'data:' not in d.get('script-src', []), (
+        path, d)
+    # both backend addresses in assets/backend.js (live and rollback, as /answer/ allows them), each exactly, and no other
+    b = backend_file()
+    own = ['https://%s.supabase.co/functions/v1/' % b['ref'], b['apps'], 'https://script.googleusercontent.com']
+    for n in own:
+        assert n in d['connect-src'], '%s: connect-src does not allow the backend %s (change _headers with backend.js)' % (path, n)
+    other = [x for x in d['connect-src'] if ('supabase.co' in x or 'google' in x) and x not in own]
+    assert not other, '%s: connect-src allows another backend address: %s' % (path, other)
 
 
 def test_security_headers_are_served(open_page, base_url):
@@ -106,6 +148,10 @@ def test_security_headers_are_served(open_page, base_url):
         h = {k.lower(): v for k, v in r.headers.items()}
         assert h.get('x-frame-options') == 'DENY', '%s can be framed' % path
         assert h.get('x-content-type-options') == 'nosniff', path
+        assert h.get('strict-transport-security', '').startswith('max-age='), '%s has no HSTS' % path
+        assert "default-src 'self'" in h.get('content-security-policy-report-only', ''), '%s has no report-only CSP' % path
+        if path == '/':  # the pages.dev noindex rules must never reach the real domain
+            assert 'x-robots-tag' not in h, 'the home page sends X-Robots-Tag: %s' % h.get('x-robots-tag')
 
 
 # ---------- 4. What is published: the build step leaves repo-only files out ----------
