@@ -150,6 +150,8 @@ def test_security_headers_are_served(open_page, base_url):
         assert h.get('x-content-type-options') == 'nosniff', path
         assert h.get('strict-transport-security', '').startswith('max-age='), '%s has no HSTS' % path
         assert "default-src 'self'" in h.get('content-security-policy-report-only', ''), '%s has no report-only CSP' % path
+        if path == '/':  # the pages.dev noindex rules must never reach the real domain
+            assert 'x-robots-tag' not in h, 'the home page sends X-Robots-Tag: %s' % h.get('x-robots-tag')
 
 
 # ---------- 4. What is published: the build step leaves repo-only files out ----------

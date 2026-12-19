@@ -9,8 +9,9 @@ Safety first: these tests must never touch real data. Every request the page mak
   - WebSockets are refused (Playwright's routing does not see them);
   - Cloudflare's analytics beacon (/cdn-cgi/rum) is blocked, so test visits never count as real traffic.
 Direct test-process requests (page.context.request) are GET-only, same-site, and always use max_redirects=0.
-A test fails if the page throws a JavaScript error, or if anything on it breaks the site's Content-Security-Policy (sent as
-Content-Security-Policy-Report-Only by _headers until it is enforced, so the browser only reports; see _tools/CSP_PLAN.md).
+A test fails if the page throws a JavaScript error, or if anything on any page it opens (in any browser context) breaks the
+site's Content-Security-Policy (sent as Content-Security-Policy-Report-Only by _headers until it is enforced, so the browser only
+reports; see _tools/CSP_PLAN.md).
 
 Where it runs:
   - default: a local copy of this repo (server.py), so a push is checked before anyone sees it;
@@ -51,12 +52,51 @@ def is_live():
     return bool(LIVE_URL)
 
 
+# ---- CSP: every page in every browser context a check makes reports its CSP violations here (report-only or enforced) ----
+CSP_PAGES = []  # every page opened in the session; each keeps .csp, the violations the browser reported on it
+CSP_LISTENER = ("document.addEventListener('securitypolicyviolation', function (e) { window.__spCsp("
+                "[e.disposition, e.effectiveDirective, e.blockedURI, e.sourceFile + ':' + e.lineNumber].join(' ')); }, true);")
+
+
+def _csp_page(page):
+    if not hasattr(page, 'csp'):
+        page.csp = []
+    CSP_PAGES.append(page)
+
+
+def _csp_report(source, text):
+    page = source['page']
+    if not hasattr(page, 'csp'):
+        page.csp = []
+    page.csp.append(text)
+
+
 @pytest.fixture(scope='session')
 def browser():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
+        plain = b.new_context
+
+        def new_context(*a, **kw):
+            """browser.new_context, with the CSP listener in every frame before any page script (the binding survives navigation)"""
+            ctx = plain(*a, **kw)
+            ctx.on('page', _csp_page)
+            ctx.expose_binding('__spCsp', _csp_report)
+            ctx.add_init_script(CSP_LISTENER)
+            return ctx
+        b.new_context = new_context
         yield b
         b.close()
+
+
+@pytest.fixture(autouse=True)
+def csp_guard():
+    """fails the test if any page it opened, in any context, broke the Content-Security-Policy. A check that triggers a
+    violation on purpose asserts it and clears page.csp. Runs after every other fixture's teardown (contexts are closed)."""
+    start = len(CSP_PAGES)
+    yield
+    found = ['%s: %s' % (p.url, v) for p in CSP_PAGES[start:] for v in p.csp]
+    assert not found, 'Content-Security-Policy violations (see _headers and _tools/CSP_PLAN.md):\n' + '\n'.join(found[:20])
 
 
 def _same_site(url, base):
@@ -75,11 +115,7 @@ def open_page(browser, base_url):
                                   reduced_motion='reduce', locale='en-US', timezone_id='America/New_York')
         contexts.append(ctx)
         page = ctx.new_page()
-        page.blocked, page.errors, page.base, page.csp = [], [], base_url, []
-        # every CSP violation on this page (report-only or enforced), as the browser reports it
-        ctx.expose_binding('__spCsp', lambda src, v: page.csp.append(v))
-        ctx.add_init_script("document.addEventListener('securitypolicyviolation', function (e) { window.__spCsp("
-                            "[e.disposition, e.effectiveDirective, e.blockedURI, e.sourceFile + ':' + e.lineNumber].join(' ')); }, true);")
+        page.blocked, page.errors, page.base = [], [], base_url  # page.csp: CSP violations (browser fixture, csp_guard)
 
         def allowed(method, url):
             return method in ('GET', 'HEAD') and _same_site(url, base_url) and '/cdn-cgi/rum' not in url
@@ -122,15 +158,13 @@ def open_page(browser, base_url):
         return page
 
     yield _open
-    errors, csp = [], []
+    errors = []
     for ctx in contexts:
         for p in ctx.pages:
             errors += ['%s: %s' % (p.url, e) for e in p.errors]
-            csp += ['%s: %s' % (p.url, v) for v in getattr(p, 'csp', [])]
         closed.append(ctx)  # before close, so a request still in flight is known to belong to a closed test
         ctx.close()
     assert not errors, 'JavaScript errors on the page:\n' + '\n'.join(errors)
-    assert not csp, 'Content-Security-Policy violations (see _headers and _tools/CSP_PLAN.md):\n' + '\n'.join(csp[:20])
 
 
 def sitemap_paths():

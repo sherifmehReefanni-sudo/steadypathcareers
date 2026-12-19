@@ -14,11 +14,15 @@
 #    year. No preload yet. Any new subdomain must serve https from day one.
 #  - Content-Security-Policy-Report-Only: the full policy, reporting only (it blocks nothing). It lists what the pages load
 #    today: this site, Google Fonts, Cloudflare Web Analytics, Microsoft Clarity (public pages), the backend (the two
-#    addresses in assets/backend.js, as the /answer/ page allows them, so a rollback stays the one line there; the Apps Script
-#    one is pinned to its exact address), the Ghost Job Checker's two job-board APIs and the portal's Google Docs preview.
+#    addresses in assets/backend.js: the Supabase functions address, and the Apps Script one pinned to its exact address; that
+#    Apps Script deployment was archived on Dec 18, 2026, so it no longer answers and is no longer a rollback; its entries go
+#    from this file, assets/backend.js, the /answer/ meta tag and the rollback checks together, before the policy is
+#    enforced), the Ghost Job Checker's two job-board APIs and the portal's Google Docs preview.
 #    Scripts still allow 'unsafe-inline' because of the inline scripts listed in _tools/CSP_PLAN.md.
 #    The portal gets a narrower copy: no analytics or job-board hosts, since nothing there uses them.
-#    /answer/ keeps its own stricter policy in a meta tag; the site-wide one below allows everything that one does.
+#    /answer/ keeps its own enforced policy in a meta tag. The two differ: the meta tag is stricter for scripts, styles and
+#    images; the connect-src below is narrower (the meta tag allows the whole Supabase and script.google.com hosts). The page
+#    calls only the functions address, which both allow.
 #    _tools/CSP_PLAN.md says how this becomes the enforced policy, and _tools/site-tests checks every page against it.
 #  - pages.dev copies of the site are never indexed by search engines.
 # Private pages (portal, answer, start/v2, intake, offline, 404) already carry <meta name="robots" content="noindex">, so no
