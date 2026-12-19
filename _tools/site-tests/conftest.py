@@ -9,7 +9,8 @@ Safety first: these tests must never touch real data. Every request the page mak
   - WebSockets are refused (Playwright's routing does not see them);
   - Cloudflare's analytics beacon (/cdn-cgi/rum) is blocked, so test visits never count as real traffic.
 Direct test-process requests (page.context.request) are GET-only, same-site, and always use max_redirects=0.
-A test fails if the page throws a JavaScript error.
+A test fails if the page throws a JavaScript error, or if anything on it breaks the site's Content-Security-Policy (sent as
+Content-Security-Policy-Report-Only by _headers until it is enforced, so the browser only reports; see _tools/CSP_PLAN.md).
 
 Where it runs:
   - default: a local copy of this repo (server.py), so a push is checked before anyone sees it;
@@ -74,7 +75,11 @@ def open_page(browser, base_url):
                                   reduced_motion='reduce', locale='en-US', timezone_id='America/New_York')
         contexts.append(ctx)
         page = ctx.new_page()
-        page.blocked, page.errors, page.base = [], [], base_url
+        page.blocked, page.errors, page.base, page.csp = [], [], base_url, []
+        # every CSP violation on this page (report-only or enforced), as the browser reports it
+        ctx.expose_binding('__spCsp', lambda src, v: page.csp.append(v))
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', function (e) { window.__spCsp("
+                            "[e.disposition, e.effectiveDirective, e.blockedURI, e.sourceFile + ':' + e.lineNumber].join(' ')); }, true);")
 
         def allowed(method, url):
             return method in ('GET', 'HEAD') and _same_site(url, base_url) and '/cdn-cgi/rum' not in url
@@ -117,13 +122,15 @@ def open_page(browser, base_url):
         return page
 
     yield _open
-    errors = []
+    errors, csp = [], []
     for ctx in contexts:
         for p in ctx.pages:
             errors += ['%s: %s' % (p.url, e) for e in p.errors]
+            csp += ['%s: %s' % (p.url, v) for v in getattr(p, 'csp', [])]
         closed.append(ctx)  # before close, so a request still in flight is known to belong to a closed test
         ctx.close()
     assert not errors, 'JavaScript errors on the page:\n' + '\n'.join(errors)
+    assert not csp, 'Content-Security-Policy violations (see _headers and _tools/CSP_PLAN.md):\n' + '\n'.join(csp[:20])
 
 
 def sitemap_paths():

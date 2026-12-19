@@ -51,7 +51,8 @@ def site_files():
 
 
 def test_the_backend_address_lives_only_in_backend_js():
-    """the one exception: the /answer/ connect-src may name the production host, exactly as the flip writes it"""
+    """the two exceptions: the /answer/ connect-src may name the production host, exactly as the flip writes it, and the
+    _headers report-only CSP may name both backend addresses, exactly"""
     b = backend_file()
     hits = {}
     for f in site_files():
@@ -61,6 +62,8 @@ def test_the_backend_address_lives_only_in_backend_js():
             continue
         if rel == os.path.join('answer', 'index.html') and real_ref(b['ref']) and s.count(csp_line_flipped(b['ref'])) == 1:
             s = s.replace(csp_line_flipped(b['ref']), CSP_LINE_TODAY)
+        if rel == '_headers' and real_ref(b['ref']):  # the report-only CSP's connect-src names both, exactly (test_site_hygiene.py)
+            s = s.replace(' https://%s.supabase.co/functions/v1/ %s https://script.googleusercontent.com' % (b['ref'], b['apps']), '')
         for needle in ('script.google.com/macros', 'AKfycb', '.supabase.co', 'supabase.co/functions'):
             if needle in s:
                 hits.setdefault(rel, []).append(needle)
@@ -551,6 +554,10 @@ def test_answer_page_half_flip_cannot_reach_supabase(open_page):
     page = go(with_backend(open_page, 'supabase', csp='today'), '/answer/#k=' + KEY, 1200)
     assert page.calls == [], page.calls
     assert 'We could not reach Steady Path' in page.inner_text('main')
+    # the page's own enforced CSP is what stopped it; that violation is the point here, so the conftest does not fail on it
+    blocked = 'enforce connect-src ' + backend_file()['supabase']
+    assert page.csp and all(v.startswith(blocked) for v in page.csp), page.csp
+    page.csp.clear()
 
 
 @pytest.mark.parametrize('kind', KINDS)
