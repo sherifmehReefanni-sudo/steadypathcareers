@@ -197,8 +197,8 @@
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_days_end": {
-      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before October 26, 2026, your access is never paused.",
-      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before October 26, 2026, your access is never paused. If you signed up from October 26, 2026 to the day before [RELEASE DATE], your access is not paused before [EFFECTIVE DATE], the date these terms take effect for you, which is in the email we sent you.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Also holds [EFFECTIVE DATE] (must equal the backend's TERMS_EFFECTIVE)."
     },
     "terms_who_can_buy": {
       "text": "Paid plans are open to clients in New Jersey and New York, and to remote clients: everyone listed under Who can use this.",
@@ -217,7 +217,7 @@
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_hired": {
-      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we cancel your plan that day. No charges are made after that day. You can also tell us by email; we then cancel your plan and refund any charge made after the day you told us. Stopping billing does not refund the month you already paid for, unless you are still within the 3 business days below.",
+      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we stop your billing that day. No charges are made after that day. You can also tell us by email; we then stop your billing and refund any charge made after the day you told us. You keep your plan to the end of the month you already paid for. That month is not refunded, unless you are still within the 3 business days below.",
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_refunds": {
