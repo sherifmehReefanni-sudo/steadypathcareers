@@ -105,6 +105,7 @@ async function collectReal(browser, port) {
       if (mode === '500 html') return route.fulfill({ status: 500, headers: H, contentType: 'text/html', body: '<html><body>Error</body></html>' });
       if (mode === '500 json') return route.fulfill({ status: 500, headers: H, contentType: 'application/json', body: '{"ok":false,"error":"server"}' });
       if (mode === 'ok') return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
+      if (/^stop /.test(mode)) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: true, billingStop: mode.slice(5), billingNote: 'note for the owner' }) });
       return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: false, error: err }) });
     });
     await pg.route('https://buy.stripe.com/**', route => { stripe.push(action + ' ' + mode + ' ' + route.request().url()); return route.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }); });
@@ -125,6 +126,8 @@ async function collectReal(browser, port) {
   for (const item of ['linkedin', 'salary', 'call']) await run('billingConsent', 'network', null, item);
   for (const [mode, err] of [['network', null], ['500 html', null], ['500 json', null]].concat(HIRED_ERRS.map(e => ['error ' + e, e]))) await run('hired', mode, err);
   await run('hired', 'ok', null);
+  /* the live-release answer: billingStop done, working, manual or none (billingNote is never shown) */
+  for (const s of ['done', 'working', 'manual', 'none']) await run('hired', 'stop ' + s, null);
   return { strings: [...strings], errs, stripe, cases };
 }
 /* second layer: the older guard against lines that say billing stops by itself. Since the live release (Dec 19, 2026) the backend
@@ -143,7 +146,10 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   const cf = now.cases.filter(x => x.action === 'billingConsent');
   ok(cf.length === 12 && cf.every(x => x.posted === 1 && x.shown && /did not open|expired/.test(x.shown) && !/stripe/.test(x.url)), 'every consent failure posted once and shows an error on the page (' + cf.length + ' cases)', JSON.stringify(cf.filter(x => !x.shown)));
   const hf = now.cases.filter(x => x.action === 'hired');
-  ok(hf.length === 9 && hf.filter(x => x.mode !== 'ok').every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /We are stopping your billing/.test(hf.filter(x => x.mode === 'ok')[0].shown), 'every hired failure shows an error; the real success says billing is stopping (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
+  const hs = m => (hf.filter(x => x.mode === m)[0] || {}).shown || '';
+  ok(hf.length === 13 && hf.filter(x => x.mode !== 'ok' && !/^stop /.test(x.mode)).every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /no paid plan to stop/.test(hs('ok')) &&
+    /Billing has stopped/.test(hs('stop done')) && /We are stopping your billing/.test(hs('stop working')) && /by hand today/.test(hs('stop manual')) && /no paid plan to stop/.test(hs('stop none')) &&
+    !hf.some(x => /note for the owner/.test(x.shown)), 'every hired failure shows an error; each billingStop answer shows its own line and never the note; an older answer for a client with no plan says there is none (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
   ok(now.errs.length === 0, 'no page errors while collecting', now.errs.join(' | '));
   if (process.argv.includes('--update')) { fs.writeFileSync(SNAP, JSON.stringify(now.strings, null, 1) + '\n'); console.log('Snapshot written: ' + now.strings.length + ' strings. Review the diff before committing.'); }
   const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));

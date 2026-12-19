@@ -1043,6 +1043,7 @@ function demoApi(b) {
   else if (b.action === 'docAnswers' && !S.daDemoOff && typeof daDemoApi === 'function') r = daDemoApi(b); /* C16 */
   else if (b.action === 'app') r = b.id ? { ok: true, id: b.id } : { ok: true, id: 'A-D' + (++demoN) };
   else if (b.action === 'redeem') r = { ok: true, t: 'demo' };
+  else if (b.action === 'hired') r = { ok: true, billingStop: billHasPlan() ? 'done' : 'none' }; /* as the backend answers (live release) */
   else if (b.action === 'board') r = { ok: true, id: b.id || 'A-D' + (++demoN), stage: b.stage, status: b.closedAs || { submitted: 'Applied', interview: 'Interview scheduled', offer: 'Offer', hired: 'Hired' }[b.stage] || '' }; /* round 18 */
   return new Promise(function (res) { setTimeout(function () { res(r); }, 120); });
 }
@@ -3822,7 +3823,11 @@ function billState() {
   if (billHired()) {
     if (s === 'canceling') return { key: 'hired-canceling', cls: 'ok', page: (d ? 'Billing ends on ' + d + '.' : 'Your cancel is confirmed.') + ' You told us you were hired. Congratulations.', hello: (d ? 'Billing ends on ' + d + '.' : 'Billing is ending.') + ' Congratulations on the new job.', hire: d ? 'Your cancel is confirmed. Billing ends on ' + d + '.' : 'Your cancel is confirmed.' };
     if (/^cancel+ed/.test(s)) return { key: 'hired-canceled', cls: 'ok', page: 'Billing stopped: you told us you were hired. Congratulations.', hello: 'Billing has stopped. Congratulations on the new job.', hire: 'Billing has stopped.' };
-    return { key: 'hired-pending', cls: '', page: 'You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.', hello: 'We are stopping your billing', hire: 'We are stopping your billing. No more charges will be made.' };
+    /* no plan to stop: the hired answer said billingStop "none", or (on a later visit) the backend's "hired, cancel pending" with no
+       paid-through date, which is a free-trial client: a plan holder always has one from Stripe */
+    if (!s || s === 'hired' || S.bill.stop === 'none' || (s === 'cancel pending' && !b.paidThrough && S.bill.stop !== 'manual' && S.bill.stop !== 'working')) return { key: 'hired-none', cls: 'ok', page: 'You told us you were hired. Congratulations.', hello: 'Congratulations on the new job.', hire: 'There is no paid plan to stop, so nothing will be charged.' };
+    /* billingStop "working" (Stripe is cancelling), "manual" (the owner stops it by hand today), or an older backend's answer */
+    return { key: 'hired-pending', cls: '', page: 'You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.', hello: 'We are stopping your billing', hire: S.bill.stop === 'manual' ? 'We will stop your billing by hand today. You won\'t be charged again.' : 'We are stopping your billing. No more charges will be made.' };
   }
   if (s === 'canceling' || (/^cancel+ed/.test(s) && future)) return { key: 'ending', cls: '', page: (d ? 'Your plan ends on ' + d + '.' : 'Your plan is ending.') + ' You won\'t be charged again.', hello: d ? 'Your plan ends on ' + d : 'Your plan is ending' };
   if (/^cancel+ed/.test(s)) return { key: 'ended', cls: '', page: d ? 'Your plan ended on ' + d + '.' : 'Your plan has ended.', hello: 'Your plan has ended' };
@@ -3980,7 +3985,17 @@ function billHire() {
   if (S.bill.hire === 'busy') return;
   S.bill.hire = 'busy'; S.bill.hireErr = ''; S.bill.hireRe = false; render();
   post({ action: 'hired', t: S.token }).then(function (d) {
-    if (d && d.ok) { S.bill.hire = 'done'; S.bill.cheer = true; var b = S.data.billing; if (!b.hiredDate) b.hiredDate = todayISO(); if (!/^(cancel|hired\b)/i.test(String(b.status || '').trim())) b.status = 'hired, cancel pending'; /* r17: keep a confirmed cancel (canceling, canceled) as it is */ S.focusTo = '#blHired'; render(); return; }
+    if (d && d.ok) {
+      /* the backend's answer (live release): billingStop done (Stripe cancelled the plan; status becomes "hired, canceled"),
+         working (cancelling now), manual (the owner stops it by hand today) or none (no plan to stop). billingNote is the
+         backend's own sentence for the same four cases; the portal shows its own lines from _tools/pricing.json instead. An older
+         answer without billingStop is read as working. */
+      var stop = String(d.billingStop || ''), b = S.data.billing, st = String(b.status || '').trim();
+      S.bill.hire = 'done'; S.bill.cheer = true; S.bill.stop = stop; if (!b.hiredDate) b.hiredDate = todayISO();
+      if (stop === 'done') b.status = 'hired, canceled';
+      else if (!/^(cancel|hired\b)/i.test(st)) b.status = 'hired, cancel pending'; /* as the backend sets it; r17: keep a confirmed cancel (canceling, canceled) as it is */
+      S.focusTo = '#blHired'; render(); return;
+    }
     S.bill.hire = 'ask'; S.bill.hireRe = !!(d && d.error === 'expired'); S.bill.hireErr = S.bill.hireRe ? 'Your sign-in has expired. Sign in again, then try this.' : 'That didn\'t save. Please try again in a minute.'; render();
   }).catch(function () { S.bill.hire = 'ask'; S.bill.hireErr = 'That didn\'t save. Please check your connection and try again.'; render(); });
 }

@@ -93,6 +93,8 @@
     "portal_state_hired_pending": "You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.",
     "portal_state_hired_pending_short": "We are stopping your billing",
     "portal_state_hired_stopping": "We are stopping your billing. No more charges will be made.",
+    "portal_state_hired_manual": "We will stop your billing by hand today. You won't be charged again.",
+    "portal_state_hired_none": "There is no paid plan to stop, so nothing will be charged.",
     "portal_state_plan_ends": "Your plan ends on",
     "portal_state_plan_ending": "Your plan is ending",
     "portal_state_not_charged_again": "You won't be charged again.",

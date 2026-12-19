@@ -619,3 +619,44 @@ def test_document_timing_wording(open_page):
     assert 'Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.' in t, t
     src = page.content()
     assert 'about an hour' not in src and 'within 1 business day at most' not in src
+
+
+# =================== live release (Dec 19, 2026): the hired answer's billingStop ===================
+HIRED_STOP = {
+    'done': 'Billing has stopped.',
+    'working': 'We are stopping your billing. No more charges will be made.',
+    'manual': "We will stop your billing by hand today. You won't be charged again.",
+    'none': 'There is no paid plan to stop, so nothing will be charged.',
+}
+
+
+@pytest.mark.parametrize('stop', sorted(HIRED_STOP))
+def test_hired_answer_billing_stop_shows_its_line(open_page, stop):
+    """the backend answers hired with {ok, billingStop, billingNote}; the portal keys on billingStop and never shows billingNote"""
+    page = open_page('/portal/?demo=1&v=billing', wait=1000)
+    page.evaluate("""s => { S.data.billing.status = s === 'none' ? '' : 'active'; S.data.billing.paidThrough = s === 'none' ? '' : '2099-01-31';
+        var o = demoApi; demoApi = function (b) { return b.action === 'hired' ? Promise.resolve({ ok: true, billingStop: s, billingNote: 'NOTE-FOR-OWNER' }) : o(b); };
+        render(); }""", stop)
+    page.click('[data-billhired="ask"]'); page.wait_for_timeout(200)
+    page.click('[data-billhired="yes"]'); page.wait_for_timeout(500)
+    assert page.locator('#blHired').inner_text().strip() == HIRED_STOP[stop]
+    assert 'NOTE-FOR-OWNER' not in page.locator('#app').inner_text()
+    status = page.evaluate('S.data.billing.status')
+    assert status == ('hired, canceled' if stop == 'done' else 'hired, cancel pending'), status
+    no_post(page)
+
+
+@pytest.mark.parametrize('status,paid,want', [
+    ('hired, canceled', '2026-12-01', 'Billing has stopped.'),
+    ('hired, cancelled', '2026-12-01', 'Billing has stopped.'),
+    ('hired, cancel pending', '2099-01-31', 'We are stopping your billing. No more charges will be made.'),
+    ('hired, cancel pending', '', 'There is no paid plan to stop, so nothing will be charged.'),
+])
+def test_hired_status_on_a_later_visit(open_page, status, paid, want):
+    """me.billing.status as the backend leaves it after hired: "hired, canceled" (older rows "cancelled"), or "hired, cancel
+    pending" (a plan being stopped, or a free-trial client, who has no paid-through date)"""
+    page = open_page('/portal/?demo=1&v=billing', wait=1000)
+    page.evaluate("([s, p]) => { S.data.billing.status = s; S.data.billing.paidThrough = p; S.data.billing.hiredDate = '2026-12-18'; render(); }", [status, paid])
+    page.wait_for_timeout(300)
+    assert page.locator('#blHired').inner_text().strip() == want
+    no_post(page)
