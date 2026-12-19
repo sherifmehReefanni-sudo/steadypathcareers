@@ -1,5 +1,5 @@
 /* Billing copy allowlist (round 9). Renders the Plan & billing view and the Jobs hello line in demo mode for every state the
-   page can show (the 128-case status matrix, NJ / NY / other regions with and without the backend's "open", pilot day counts,
+   page can show (the 128-case status matrix, NJ / NY / other regions with and without the backend's "open", trial day counts,
    the box ticked, busy, errors, the hired steps, the paid banner, the founding offer on and off whatever the site's switch is
    set to), collects every visible string, and compares the set with copy_snapshot.json.
    Any new or changed string fails until the snapshot is updated on purpose:  node copy_test.js --update
@@ -53,16 +53,17 @@ async function collect(browser, portalHtml) {
     /* the founding offer on for the matrix (the site's switch may be either way; the off state is collected below), so the
        snapshot is the same whichever way founding_open in _tools/pricing.json is set */
     const FOUNDING_NOW = BILLING_LINKS.FOUNDING_OPEN; BILLING_LINKS.FOUNDING_OPEN = true;
-    /* regions as the backend sends them: no "open" while BILLING_REGIONS is NJ, else open true or false (r2b, r5) */
-    const REGIONS = [{ region: 'NJ' }, { region: 'NY' }, { region: 'other' }, { region: 'NY', open: true }, { region: 'other', open: true }, { region: 'NJ', open: false }];
+    /* regions as the backend sends them: open true where plans are sold (NJ, NY, remote US since the live release), open false
+       (r5), and no "open" at all (an old backend: the portal sells nothing then) */
+    const REGIONS = [{ region: 'NJ', open: true }, { region: 'NY', open: true }, { region: 'other', open: true }, { region: 'NJ' }, { region: 'NY' }, { region: 'NJ', open: false }, { region: 'other', open: false }];
     for (const r of REGIONS) for (const st of STAT) for (const p of PT) for (const hd of [false, true]) { set(Object.assign({ status: st, paidThrough: p == null ? '' : iso(p), hiredDate: hd ? iso(-2) : '' }, r)); view(); }
-    /* pilot day counts, ended pilot, no Trial ends */
+    /* trial day counts, ended trial, no Trial ends */
     for (const r of REGIONS) for (const te of [9, 1, 0, -1, null]) { set(r, { trialEnds: te == null ? '' : iso(te) }); view(); }
     /* interaction states (NJ) */
-    const NJ = { region: 'NJ' };
+    const NJ = { region: 'NJ', open: true };
     /* UI states reached by a tap (no messages injected; errors, busy text and the hired success come from collectReal) */
     [{ agree: true }, { hire: 'ask' }].forEach(b => { set(NJ, null, b); view(); });
-    for (const region of ['NJ', 'NY', 'other']) { set({ region }); S.billPaid = 'plan'; go('billing'); grab(document.querySelector('#app main.bl')); S.billPaid = null; }
+    for (const region of ['NJ', 'NY', 'other']) { set({ region, open: true }); S.billPaid = 'plan'; go('billing'); grab(document.querySelector('#app main.bl')); S.billPaid = null; }
     BILLING_LINKS.FOUNDING_OPEN = false; set(NJ); view(); set({ region: 'NY', open: true }); view(); BILLING_LINKS.FOUNDING_OPEN = FOUNDING_NOW;
     return [...out].sort();
   });
@@ -97,7 +98,7 @@ async function collectReal(browser, port) {
     const H = { 'Access-Control-Allow-Origin': '*' };
     await pg.route(u => BACKEND_RX.test(u.href), async route => {
       const req = route.request(), b = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : { action: 'me' };
-      if (b.action === 'me') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(me) }); }
+      if (b.action === 'me') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', open: true, consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(me) }); }
       if (b.action !== action) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
       posted++; await hold; /* held so the busy text can be collected */
       if (mode === 'network') return route.abort('failed');
@@ -126,9 +127,11 @@ async function collectReal(browser, port) {
   await run('hired', 'ok', null);
   return { strings: [...strings], errs, stripe, cases };
 }
-/* second layer: the older guard against lines that say billing stops by itself */
+/* second layer: the older guard against lines that say billing stops by itself. Since the live release (Dec 19, 2026) the backend
+   cancels the plan in Stripe when the client taps I got hired and confirms, so the portal says billing stops that day; this guard
+   still rejects any line that says it stops without the client telling us (automatically, when hired, the day you're hired). */
 const OLD_GUARD = /stops the day|stops[^.]*day you're hired|until you're hired|land the job|Billing stops\.|stops automatically|a team|tell us and we stop/i;
-const PLAN_LINE = "When you\\'re hired, billing stops as soon as you confirm the cancel.";
+const PLAN_LINE = "When you\\'re hired, tap I got hired and confirm. Billing stops that day.";
 const CONSENT_FAIL = "We couldn\\'t record your agreement, so the payment page did not open.";
 const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the day you're hired.", "Billing ends the day you're hired."];
 
@@ -140,13 +143,13 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   const cf = now.cases.filter(x => x.action === 'billingConsent');
   ok(cf.length === 12 && cf.every(x => x.posted === 1 && x.shown && /did not open|expired/.test(x.shown) && !/stripe/.test(x.url)), 'every consent failure posted once and shows an error on the page (' + cf.length + ' cases)', JSON.stringify(cf.filter(x => !x.shown)));
   const hf = now.cases.filter(x => x.action === 'hired');
-  ok(hf.length === 9 && hf.filter(x => x.mode !== 'ok').every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /Last step: confirm the cancel/.test(hf.filter(x => x.mode === 'ok')[0].shown), 'every hired failure shows an error; the real success shows the cancel step (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
+  ok(hf.length === 9 && hf.filter(x => x.mode !== 'ok').every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /We are stopping your billing/.test(hf.filter(x => x.mode === 'ok')[0].shown), 'every hired failure shows an error; the real success says billing is stopping (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
   ok(now.errs.length === 0, 'no page errors while collecting', now.errs.join(' | '));
   if (process.argv.includes('--update')) { fs.writeFileSync(SNAP, JSON.stringify(now.strings, null, 1) + '\n'); console.log('Snapshot written: ' + now.strings.length + ' strings. Review the diff before committing.'); }
   const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));
   const added = now.strings.filter(s => snap.indexOf(s) < 0), gone = snap.filter(s => now.strings.indexOf(s) < 0);
   ok(added.length === 0 && gone.length === 0, 'allowlist: the ' + now.strings.length + ' rendered strings exactly equal copy_snapshot.json', 'new: ' + JSON.stringify(added.slice(0, 8)) + ' missing: ' + JSON.stringify(gone.slice(0, 8)));
-  ok(now.strings.some(s => /^hello: /.test(s)) && now.strings.includes("Paid plans aren't available in New York yet. Your free access continues.") && now.strings.includes("Paid plans aren't available in your area yet. Your free access continues.") && now.strings.includes('Payment received. It can take up to 30 minutes to show here.'), 'collection covers hello lines, NY and other regions and the paid banner');
+  ok(now.strings.some(s => /^hello: /.test(s)) && now.strings.includes('Plans cannot be picked in your portal yet. Your free access continues.') && now.strings.includes('Continue for $99 a month') && now.strings.includes('Payment received. It can take up to 30 minutes to show here.'), 'collection covers hello lines, the cannot-buy line, the buy button and the paid banner');
   const bad = now.strings.filter(s => OLD_GUARD.test(s));
   ok(bad.length === 0, 'second layer: no rendered string matches the old automatic-stop guard', JSON.stringify(bad));
   /* known-bad mutations in a temp copy of the page: each must fail the allowlist */
@@ -165,7 +168,7 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   { const r = await collect(browser, html.replace(CONSENT_FAIL, "We couldn\\'t save that, sorry.")); const add = r.strings.filter(s => snap.indexOf(s) < 0), gone = snap.filter(s => r.strings.indexOf(s) < 0);
     ok(add.some(s => /couldn't save that, sorry/.test(s)) && gone.some(s => /couldn't record your agreement/.test(s)), 'changing the real consent-failure string fails the allowlist', JSON.stringify(add)); }
   /* a mutation in a hello line and in the hero are caught too */
-  for (const [from, to] of [["hello: 'Billing stops when you confirm the cancel in Plan & billing'", "hello: 'Billing stops when you\\'re hired'"], ['One simple plan. Cancel anytime, including the day you\\\'re hired.', 'One simple plan. Billing ends the day you\\\'re hired.']]) {
+  for (const [from, to] of [["hello: 'We are stopping your billing'", "hello: 'Billing stops when you\\'re hired'"], ['One simple plan. Cancel anytime, including the day you\\\'re hired.', 'One simple plan. Billing ends the day you\\\'re hired.']]) {
     if (html.indexOf(from) < 0) { ok(false, 'mutation source present: ' + from); continue; }
     const r = await collect(browser, html.replace(from, to));
     ok(r.strings.filter(s => snap.indexOf(s) < 0).length > 0, 'mutation caught: ' + to.replace(/\\'/g, "'"));

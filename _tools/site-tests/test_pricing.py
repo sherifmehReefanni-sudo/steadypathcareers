@@ -7,8 +7,6 @@
 3. What each page holds once served and its scripts have run (all text, closed FAQ answers and meta descriptions included;
    locally or on the live site) states the same numbers."""
 import copy
-import json
-import os
 import re
 
 import pytest
@@ -17,6 +15,7 @@ from conftest import ROOT, pricing, sitemap_paths
 
 CFG = pricing.load_config(ROOT)
 V = CFG['values']
+OTHER_TRIAL = '21' if V['trial_days'] != '21' else '10'  # a trial length that is not the current one
 STAMPS = re.compile(r'\?v=[\w.-]+|^var V = \'[^\']+\';', re.M)  # cache stamps, which the tool may change in any file
 
 
@@ -57,7 +56,7 @@ def test_guard_catches_drift():
     assert not any(STAMPS.sub('', changed[t]) != STAMPS.sub('', files[t]) for t in changed if t in CFG['by_hand_files']), 'a by-hand file was rewritten'
     # a trial change leaves the legal terms to a person, and says so
     cfg = copy.deepcopy(CFG)
-    cfg['values']['trial_days'] = '7'
+    cfg['values']['trial_days'] = OTHER_TRIAL
     changed, new = pricing.apply(cfg, applied, files, stamp='sp-test')
     left = '\n'.join(pricing.problems(cfg, new, dict(files, **changed)))
     assert 'terms/index.html' not in changed and 'terms_trial' in left and '_tools/make-og.js' in left, left
@@ -98,7 +97,7 @@ def test_bump_reaches_by_hand_files_but_not_their_sentences():
     files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
     files = dict(files, **{'assets/site.js': files['assets/site.js'] + '\n// ' + pricing.render(CFG)['free_for'] + '\n'})
     cfg = copy.deepcopy(CFG)
-    cfg['values']['trial_days'] = '7'
+    cfg['values']['trial_days'] = OTHER_TRIAL
     changed, _ = pricing.apply(cfg, applied, files, stamp='sp-test')
     assert 'assets/site.js' in changed and '/assets/site.js?v=sp-test' in changed['about/index.html']
     for f in ('privacy/index.html', 'terms/index.html'):
@@ -168,23 +167,4 @@ def test_page_shows_prices_from_pricing_json(open_page, path):
         founding = '$%s a month with code %s' % (V['founding_monthly'], V['founding_code'])
         assert (founding in text) == CFG['founding_open'], 'founding_open is %s but the Plan & billing view %s "%s"' % (
             CFG['founding_open'], 'shows' if founding in text else 'does not show', founding)
-
-
-def test_live_draft_merges_cleanly():
-    """the open-plans wording kept for the live Stripe release (_tools/pricing.live-draft.json) is one command away: every
-    draft key is a phrase in pricing.json, the merge keeps the file's layout, and applying it leaves only the by-hand legal items"""
-    with open(os.path.join(ROOT, '_tools/pricing.live-draft.json'), encoding='utf-8') as f:
-        draft = json.load(f)
-    with open(os.path.join(ROOT, '_tools/pricing.json'), encoding='utf-8') as f:
-        text = f.read()
-    merged = pricing.merge(text, draft)
-    assert len(merged.splitlines()) == len(text.splitlines())
-    cfg = json.loads(merged)
-    for k, v in draft['phrases'].items():
-        assert cfg['phrases'][k] == v and '\u2014' not in v and '\u2013' not in v, k
-    files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
-    changed, new = pricing.apply(cfg, applied, files, stamp='sp-test')
-    assert not any(f in CFG['by_hand_files'] and STAMPS.sub('', changed[f]) != STAMPS.sub('', files[f]) for f in changed)
-    left = pricing.problems(cfg, new, dict(files, **changed))
-    assert not left, left
 

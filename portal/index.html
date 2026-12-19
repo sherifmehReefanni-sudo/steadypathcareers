@@ -828,8 +828,9 @@ window.SP_DEMO = function () {
     lastMatchCheck: S.mcDemoDate || '', /* r35: weekly match check-in; &mcdate=YYYY-MM-DD hides the card for 7 days from then */
     client: { id: 'C-DEMO', name: 'Jordan T.', firstName: 'Jordan', stage: 'Trial', startDate: iso(-8), trialEnds: iso(9), payFloor: '$190,000', lastTouch: iso(-1), lastFeedback: '', home: 'Hicksville, NY', std: c16 ? '[Intake answers, updated ' + iso(-8) + ']\nAuthorized to work in the US: Yes\nNeeds visa sponsorship: No\nHighest education: Doctorate\n[Background for documents]\nLicenses and certifications: NY dental license, active\nSoftware: Dentrix, Eaglesoft\n[End of intake answers]\nNY dental license: Yes, active' : 'Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
       weeklyNote: 'Good week, Jordan. Example Dental Arts has your tailored resume and cover letter ready, so you can apply whenever you like. Your question about loan repayment at Sample Community Dental has an answer on that job. Two new Nassau County openings came in on Monday.' },
-    /* round 25: Plan & billing preview. The demo client lives in NY; ?region=nj previews the New Jersey screen with its buy buttons. */
-    billing: { status: '', region: /[?&]region=nj(&|$)/i.test(location.search) ? 'NJ' : 'NY', consented: false, paidThrough: '', hiredDate: '', email: 'jordan@example.com' },
+    /* round 25: Plan & billing preview. The demo client lives in NY (?region=nj: New Jersey); plans are sold in both since the live
+       release, so the demo backend sends open: true, as the real one does for NJ, NY and remote US clients. */
+    billing: { status: '', region: /[?&]region=nj(&|$)/i.test(location.search) ? 'NJ' : 'NY', open: true, consented: false, paidThrough: '', hiredDate: '', email: 'jordan@example.com' },
     jobs: [
       { id: 'J-101', interestFit: 89, fitAreas: 'IRS', fit: 'Strong fit', concern: 'Four days a week, so ask how new patients are split between dentists.', added: iso(-1), postStatus: 'Open', postChecked: iso(-1), company: 'Sample Smiles Dental', title: 'Associate Dentist', location: 'Garden City, NY', setting: 'On-site', pay: '$195,000 - $235,000 a year', payLow: 195000, paySource: 'Posted by employer', floor: 'At or above your floor', why: 'Family practice with 4 chairs and a full hygiene team. Mostly restorative and some cosmetic work, which matches your last 5 years.', link: 'https://example.com/jobs/bright-smiles-associate', notes: 'Four days a week, no Sundays.', answer: '', note: '', answeredOn: '', kit: { pay: '', start: '', why: '' } },
       { id: 'J-102', interestFit: 84, fitAreas: 'IRS', fit: 'Possible fit', concern: 'Hourly pay, and the posting lists no benefits.', added: iso(-1), postStatus: 'Open', postChecked: iso(-1), company: 'Demo Dental Partners', title: 'General Dentist', location: 'Huntington, NY', setting: 'On-site', pay: '$95 - $115 an hour', payLow: 95, paySource: 'Posted by employer', floor: 'At or above your floor', why: 'Busy group practice with in-house lab. Open to dentists who want to build implant skills.', link: 'https://example.com/jobs/lidp-general', notes: '', answer: '', note: '', answeredOn: '' },
@@ -1442,7 +1443,7 @@ function vSignin() {
       '<p class="fine" style="margin:0"><button type="button" class="linkbtn" data-newlink>Send a new link</button> · <button type="button" class="linkbtn" data-changeemail>Wrong address? Change it</button></p>' :
       '<p class="psub">We\'ll email you a sign-in link and a code. Each works once. No password to remember.</p>' + (S.err ? '<div class="warn" role="alert">' + esc(S.err) + '</div>' : '') +
       '<form id="linkForm"><input type="email" id="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" value="' + esc(S.lastEmail || '') + '"><button class="btn gold" id="linkBtn" type="submit" style="width:100%;margin-top:10px">Email me a sign-in link</button></form>') +
-    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Start your free 14 days</a>.</p>' + (standalone() ? '' : '<p class="fine">' + APP_PWA[2] + '</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
+    (S.fromApp ? '' : '<p class="fine">Not a client yet? <a href="/start/">Start your free 7 days</a>.</p>' + (standalone() ? '' : '<p class="fine">' + APP_PWA[2] + '</p>')) + /* r1: none for a visitor from the app */ '<p class="fine">Your information is private. Only Steady Path and the tools listed in the privacy policy, including an AI service, handle it.</p>' + legalLinks('fine legal') + '</div></div>';
 }
 
 /* ---- feedback ---- */
@@ -3300,7 +3301,7 @@ function exportData() {
   var d = S.data || {}, c = d.client || {}, jobs = (d.jobs || []).concat(d.closed || []);
   var out = {
     exported: new Date().toISOString(), from: 'Steady Path Careers client portal',
-    client: { name: c.name || '', firstName: c.firstName || '', startDate: c.startDate || '', freePilotEnds: c.trialEnds || '', home: c.home || '', standardAnswers: c.std || '' },
+    client: { name: c.name || '', firstName: c.firstName || '', startDate: c.startDate || '', freeTrialEnds: c.trialEnds || '', home: c.home || '', standardAnswers: c.std || '' },
     searchSettings: d.prefs ? prefsOf() : null,
     jobs: jobs.map(function (j) { return { id: j.id, added: j.added || '', company: j.company || '', title: j.title || '', location: j.location || '', setting: j.setting || '', pay: j.pay || '', postingLink: safeUrl(j.link), whyItFits: j.why || '', fit: (fitOf(j) || {}).label || '', watchOut: j.concern || '', yourAnswer: j.answer || '', yourNote: j.note || '', answeredOn: j.answeredOn || '', postingClosed: !!j.closed }; }),
     documents: (d.docs || []).map(function (x) { return { id: x.id, jobId: x.jobId || '', name: x.name || '', link: safeUrl(x.link), status: x.status || '', updated: x.updated || '', version: x.version || '', whatChanged: x.changed || '', yourChangeRequest: x.request || '' }; }),
@@ -3593,6 +3594,7 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
 .bl .bl-err { margin: 0; }
 .bl .bl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bl .bl-hint { margin: 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+.bl .bl-addnote { margin: 0 0 12px; }
 .bl .bl-now { color: var(--ink); font-size: 15px; }
 
 /* 1. hero */
@@ -3640,8 +3642,8 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
 .bl .bl-found b { color: var(--bl-mid); }
 
 /* gated line, friendly */
-.bl .bl-ny { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; background: var(--bgx-eaf2ff); color: var(--txx-23467f); border: 1px solid var(--bdx-c9daf6); border-radius: 14px; padding: 12px 14px; font-weight: 800; }
-.bl .bl-ny svg { width: 34px; height: 34px; }
+.bl .bl-gate { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; background: var(--bgx-eaf2ff); color: var(--txx-23467f); border: 1px solid var(--bdx-c9daf6); border-radius: 14px; padding: 12px 14px; font-weight: 800; }
+.bl .bl-gate svg { width: 34px; height: 34px; }
 
 /* 4. agree step: the cancel notice stays big and plain */
 .bl .bl-agreec { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 14px; }
@@ -3780,7 +3782,7 @@ var BILLING_LINKS = {
   FOUNDING_OPEN: true
 };
 /* ATTORNEY REVIEW (NJ career consulting rules: exact wording, business vs calendar days). */
-var CANCEL_NOTICE = 'You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.';
+var CANCEL_NOTICE = 'You may cancel within 3 business days of your first payment and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.';
 var BILL_ADDONS = [['linkedin', 'LinkedIn Profile Makeover', '$129'], ['salary', 'Salary Negotiation Session', '$99'], ['call', 'One-on-One Call', '$59']];
 var BILL_NAMES = { plan: 'Steady Path Plan', linkedin: 'LinkedIn Profile Makeover', salary: 'Salary Negotiation Session', call: 'One-on-One Call' };
 S.bill = { agree: false, busy: '', err: '', re: false, hire: '' };
@@ -3795,10 +3797,11 @@ S.bill = { agree: false, busy: '', err: '', re: false, hire: '' };
   } catch (e) {}
 })();
 function billOn() { return !!(S.data && S.data.billing && typeof S.data.billing === 'object'); }
-/* may this client buy? The backend's rule (app.billing_open, from BILLING_REGIONS): it sends billing.open once the owner changes
-   BILLING_REGIONS from its default (NJ); until then only region NJ may buy. The buy buttons, the consent box, the paused screen's
-   Pick a plan and the founding offer all ask this one function. */
-function billOpen() { var b = billOn() ? S.data.billing : null; return !!b && (Object.prototype.hasOwnProperty.call(b, 'open') ? b.open === true : b.region === 'NJ'); }
+/* may this client buy? Only the backend decides: it sends billing.open true for a client in a region where plans are sold. The one
+   list of those regions is the backend setting BILLING_REGIONS (New Jersey, New York and remote US clients since the live release,
+   Dec 2026). No "open", or "open": false, means no purchase here. The buy buttons, the consent box, the paused screen's Pick a plan
+   and the founding offer all ask this one function. */
+function billOpen() { return billOn() && S.data.billing.open === true; }
 function billEmail() { var e = String((S.data && S.data.billing && S.data.billing.email) || '').trim(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : ''; }
 function billRef() { return String((S.data && S.data.client && S.data.client.id) || '').replace(/[^A-Za-z0-9_-]/g, ''); }
 function billBuyUrl(item) {
@@ -3809,17 +3812,17 @@ function billBuyUrl(item) {
 function billPortalUrl() { var e = billEmail(); return BILLING_LINKS.portal + (e ? '?prefilled_email=' + encodeURIComponent(e) : ''); }
 function billHired() { var b = S.data.billing || {}; return !!b.hiredDate || /^hired\b/i.test(String(b.status || '')); }
 function billSub() { return String((S.data.billing || {}).status || '').toLowerCase().replace(/^hired,\s*/, ''); }
-/* the status line: hired, active, ending, a failed payment, or the free pilot */
+/* the status line: hired, active, ending, a failed payment, or the free trial */
 /* round 5: the one place that decides what a client's billing state is. The billing page status line (page), the Jobs hello
    line (hello, a short form of the same result) and the hired block (hire) all read it, so they can never disagree. */
 function billState() {
   var b = S.data.billing || {}, s = billSub(), raw = String(b.status || '').trim(), d = b.paidThrough ? fmtDate(b.paidThrough) : '';
   var pd = b.paidThrough ? daysFrom(b.paidThrough) : null, future = pd != null && pd > 0;
-  if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'pilot', cls: '', page: tt ? tt + '.' : 'You are on the free trial.', hello: tt }; }
+  if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'trial', cls: '', page: tt ? tt + '.' : 'You are on your free trial.', hello: tt }; }
   if (billHired()) {
     if (s === 'canceling') return { key: 'hired-canceling', cls: 'ok', page: (d ? 'Billing ends on ' + d + '.' : 'Your cancel is confirmed.') + ' You told us you were hired. Congratulations.', hello: (d ? 'Billing ends on ' + d + '.' : 'Billing is ending.') + ' Congratulations on the new job.', hire: d ? 'Your cancel is confirmed. Billing ends on ' + d + '.' : 'Your cancel is confirmed.' };
     if (/^cancel+ed/.test(s)) return { key: 'hired-canceled', cls: 'ok', page: 'Billing stopped: you told us you were hired. Congratulations.', hello: 'Billing has stopped. Congratulations on the new job.', hire: 'Billing has stopped.' };
-    return { key: 'hired-pending', cls: '', page: 'You told us you were hired. Congratulations. Billing stops when you confirm the cancel in Manage billing.', hello: 'Billing stops when you confirm the cancel in Plan & billing', hire: 'Last step: confirm the cancel in Manage billing so no more charges are made.' };
+    return { key: 'hired-pending', cls: '', page: 'You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.', hello: 'We are stopping your billing', hire: 'We are stopping your billing. No more charges will be made.' };
   }
   if (s === 'canceling' || (/^cancel+ed/.test(s) && future)) return { key: 'ending', cls: '', page: (d ? 'Your plan ends on ' + d + '.' : 'Your plan is ending.') + ' You won\'t be charged again.', hello: d ? 'Your plan ends on ' + d : 'Your plan is ending' };
   if (/^cancel+ed/.test(s)) return { key: 'ended', cls: '', page: d ? 'Your plan ended on ' + d + '.' : 'Your plan has ended.', hello: 'Your plan has ended' };
@@ -3828,9 +3831,9 @@ function billState() {
   return { key: 'other', cls: '', page: 'Your plan details are in Manage billing.', hello: 'See Plan & billing for your plan details' };
 }
 function billStatus() { var x = billState(); return { cls: x.cls, t: x.page }; }
-/* round 2: during the free pilot, say plainly that starting the plan ends the free days and charges today */
-function billPilotNote() {
-  if (String((S.data.billing || {}).status || '').trim()) return ''; /* round 4: any Billing status means this is not a plain free pilot */
+/* round 2: during the free trial, say plainly that starting the plan ends the free days and charges today */
+function billTrialNote() {
+  if (String((S.data.billing || {}).status || '').trim()) return ''; /* round 4: any Billing status means this is not a plain free trial */
   var dl = daysFrom((S.data.client || {}).trialEnds); if (dl == null || dl < 0) return '';
   return '<p class="bl-hint bl-now">' + (dl === 1 ? 'You have 1 free day left. Starting your plan now ends it, and your first charge is today.' : dl > 1 ? 'You have ' + dl + ' free days left. Starting your plan now ends them, and your first charge is today.' : 'Starting your plan now ends your free days. Your first charge is today.') + '</p>';
 }
@@ -3861,28 +3864,32 @@ var BILL_ADD_ART = { linkedin: ['a1', 'li', 'Get found by recruiters.'], salary:
 function billCheck(i) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="--i:' + i + '"><circle cx="12" cy="12" r="11"/><path pathLength="1" d="M7 12.5l3.2 3.2L17.2 8.6" style="--i:' + i + '"/></svg>'; }
 function vBilling() {
   var b = S.data.billing, canBuy = billOpen(), x = billState(), hired = billHired(), B = S.bill;
-  /* Automatic renewal terms, shown in the box directly above the button (NY GBL 527-a style: continues until cancelled, price, how often,
-     no minimum, how to cancel online). The same terms go out by email after sign-up (backend v1.46d renewalTermsEmail_). */
+  /* Automatic renewal terms, shown in the box directly above the button (NY GBL 527-a: continues until cancelled, price, how often,
+     no minimum, how to cancel online or by email, the deadline to cancel before the next charge, a cancelled plan runs to the end of
+     the paid month, the refund rule, and price-change notice). They match the Terms. The same terms go out by email after sign-up
+     (the backend's renewal-terms email). */
   var RENEW_TERMS = ['<b>Your plan renews automatically every month until you cancel.</b> You pay $99 today' + (BILLING_LINKS.FOUNDING_OPEN ? ' ($79 with code FOUNDING)' : '') + ', then the same amount every month on the same date, charged to the card or wallet you use.']
     .concat(BILLING_LINKS.FOUNDING_OPEN ? ['The founding member price stays $79 a month for as long as you keep the plan.'] : [])
-    .concat(['There is no minimum. Cancel anytime online with Manage billing, or by emailing <a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>. Cancelling stops all future charges.']);
+    .concat(['There is no minimum. Cancel anytime online with Manage billing, or by emailing <a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>. Cancelling stops all future charges.',
+      '<b>To stop your next charge, cancel before your next payment date.</b> When you cancel, your plan runs to the end of the month you already paid for.',
+      'If the price changes, we email you at least 14 days before the new price starts.']);
   var planBuy = !hired && !billHasPlan(); /* the renewal terms belong with Continue: shown only when the plan can be bought */
   var notice = esc(CANCEL_NOTICE).replace('hello@steadypathcareers.com', '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>');
   var inc = ['Job matches in your portal', 'A tailored resume and cover letter for every job you say yes to', 'Answers to your questions'];
-  /* who cannot buy here: a client with no plan gets the not-available line; a client who holds or held a plan (any Billing status
-     or a hired date, e.g. a paying client the backend shows billing to with "open": false while BILLING is test) gets no such
-     line: their status line and Manage billing say where they stand */
-  var gate = canBuy || x.key !== 'pilot' ? '' : '<p class="bl-ny" role="note">' + BILL_ILL.pin + '<span>' + (b.region === 'NY' ? 'Paid plans aren\'t available in New York yet.' : 'Paid plans aren\'t available in your area yet.') + ' Your free access continues.</span></p>';
+  /* who cannot buy here (the backend did not send "open": true): a client with no plan gets one plain line; a client who holds or
+     held a plan (any Billing status or a hired date, e.g. a paying client the backend shows billing to with "open": false while
+     BILLING is test) gets no such line: their status line and Manage billing say where they stand */
+  var gate = canBuy || x.key !== 'trial' ? '' : '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Plans cannot be picked in your portal yet. Your free access continues.</span></p>';
   var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
     '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p></section>';
   var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><div class="bl-howwrap bl-io"><span class="bl-track" aria-hidden="true"></span><span class="bl-run" aria-hidden="true"><i></i></span><ol class="bl-how">' +
     '<li class="bl-step bl-io" style="--i:1"><b><i>1</i>Free days</b><span>Try everything, no card needed.</span></li>' +
     '<li class="bl-step bl-io" style="--i:2"><b><i>2</i>Your plan</b><span>$99 a month while you search.</span></li>' +
-    '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>Tap I got hired, confirm the cancel, and no more charges.</span></li></ol></div></section>';
+    '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>Tap I got hired, then Confirm, and billing stops that day.</span></li></ol></div></section>';
   var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (canBuy && BILLING_LINKS.FOUNDING_OPEN ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
     '<div><h2 class="bl-h" id="blPlanH">Steady Path Plan</h2><p class="bl-price"><span aria-hidden="true">$<span class="n"><span class="nv">99</span><span class="nw">99</span></span><small>a month</small></span><span class="sr">$99 a month</span></p></div>' +
     '<div><b>What\'s included</b><ul class="bl-inc" style="margin-top:8px">' + inc.map(function (t, i) { return '<li style="--i:' + i + '">' + billCheck(i) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>' +
-    '<p>When you\'re hired, billing stops as soon as you confirm the cancel.</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
+    '<p>When you\'re hired, tap I got hired and confirm. Billing stops that day.</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
     (canBuy ? (BILLING_LINKS.FOUNDING_OPEN ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
   var buy = '';
   if (canBuy) {
@@ -3890,11 +3897,11 @@ function vBilling() {
       '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (planBuy ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
       '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
       (B.err ? '<p class="warn bl-err" role="alert" id="blErr">' + esc(B.err) + (B.re ? reauthBtn() : '') + '</p>' : '') +
-      (!planBuy ? '' : '<div class="bl-buy">' + billBtn('plan', 'Continue for $99 a month', '', 'bl-go') + billPilotNote() +
+      (!planBuy ? '' : '<div class="bl-buy">' + billBtn('plan', 'Continue for $99 a month', '', 'bl-go') + billTrialNote() +
         '<ul class="bl-trust" aria-label="Ways to pay"><li>Apple Pay</li><li>Google Pay</li><li>Card</li><li class="lock">' + BILL_ILL.lock + 'Secure checkout by Stripe</li></ul>' +
-        '<p class="bl-hint">Apple Pay and Google Pay show on the next page when your device supports them.</p></div>') +
+        '<p class="bl-hint">Pay with card, or with Apple Pay or Google Pay where your device supports them.</p></div>') +
       '</section>' +
-      '<section class="bl-sec bl-io" aria-labelledby="blAddH"><h2 class="sec-h" id="blAddH">Add-ons</h2><div class="bl-adds">' + BILL_ADDONS.map(function (a) {
+      '<section class="bl-sec bl-io" aria-labelledby="blAddH"><h2 class="sec-h" id="blAddH">Add-ons</h2><p class="bl-hint bl-addnote">Add-ons are one-time purchases and never renew. An add-on is refunded in full if we have not started work on it.</p><div class="bl-adds">' + BILL_ADDONS.map(function (a) {
         var art = BILL_ADD_ART[a[0]];
         return '<div class="bl-add ' + art[0] + '">' + BILL_ILL[art[1]] + '<div><h3>' + esc(a[1]) + '</h3><p class="ben">' + esc(art[2]) + '</p><p class="pr">' + esc(a[2]) + ' <small>one time</small></p></div>' + billBtn(a[0], 'Buy', 'Buy ' + a[1] + ', ' + a[2] + ', one time', 'ghost') + '</div>';
       }).join('') + '</div></section>';
@@ -3903,9 +3910,9 @@ function vBilling() {
   if (B.hire === 'done' || hired) {
     hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' : '') + '</p><div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div></div>';
   } else if (B.hire === 'ask' || B.hire === 'busy') {
-    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Next, confirm the cancel to stop billing. Continue?</p>' +
+    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, we cancel it today. No more charges are made after today.</p>' +
       (B.hireErr ? '<p class="warn bl-err" role="alert">' + esc(B.hireErr) + (B.hireRe ? reauthBtn() : '') + '</p>' : '') +
-      '<div class="bl-row"><button type="button" class="btn gold" data-billhired="yes"' + (B.hire === 'busy' ? ' disabled' : '') + '>' + (B.hire === 'busy' ? 'Saving…' : 'Confirm') + '</button><button type="button" class="btn ghost" data-billhired="no">Cancel</button></div></div></div>';
+      '<div class="bl-row"><button type="button" class="btn gold" data-billhired="yes"' + (B.hire === 'busy' ? ' disabled' : '') + '>' + (B.hire === 'busy' ? 'Saving…' : 'Confirm') + '</button><button type="button" class="btn ghost" data-billhired="no">Go back</button></div></div></div>';
   } else {
     hire = '<div class="bl-celebrate" id="blCel"><h3>' + BILL_ILL.star.replace('<svg', '<svg width="26" height="26"') + 'Landed the job? Tell us.</h3><div><button type="button" class="btn gold" data-billhired="ask">I got hired</button></div></div>';
   }

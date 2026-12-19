@@ -71,5 +71,7 @@ def test_video_note_and_transcript_say_the_current_form_length(open_page):
     page.locator('#watch [data-video]').click()
     page.wait_for_timeout(500)
     note = page.locator('dialog.vid .vnote')
-    assert note.is_visible() and note.inner_text() == FORM_NOTE
+    # Dec 19, 2026: the recording also says the old trial length, so the same note gives the current one (phrase video_note_trial)
+    from conftest import pricing
+    assert note.is_visible() and note.inner_text() == FORM_NOTE + ' ' + pricing.render(pricing.load_config(ROOT))['video_note_trial']
     assert 'It takes about 3 minutes, and there is no card.' in page.text_content('dialog.vid .vtx p')

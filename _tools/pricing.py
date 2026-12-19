@@ -3,8 +3,9 @@
 
     python3 _tools/pricing.py            apply: rewrite every page, script and page builder that says a changed phrase
     python3 _tools/pricing.py --check    report problems and exit 1 if there are any (the site check runs the same thing)
-    python3 _tools/pricing.py --merge _tools/pricing.live-draft.json
+    python3 _tools/pricing.py --merge <draft.json>
                                          copy a draft's phrases into pricing.json (each phrase line in place), then apply
+                                         (the live-payments draft was merged and removed on Dec 19, 2026)
 
 How it works: _tools/pricing.applied.json records each phrase exactly as the pages say it now, and how many times each file
 says it. When pricing.json changes, apply finds each old sentence (also in its &#39;, &#x27; and \\' forms) and writes the new

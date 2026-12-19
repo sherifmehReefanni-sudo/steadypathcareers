@@ -2,18 +2,18 @@
 founding price and wording show (see _tools/FOUNDING_SWITCH.md and the FOUNDING_SWITCH note in _tools/pricing.py).
 Every check here passes whichever way the switch is set: it reads the switch, and covers both states by rendering a scratch copy
 of the site (pricing.apply on a copy of the config, served from memory, no file written) with the switch on and with it off.
-1. In the portal the founding lines follow the same rule as the buy buttons (billOpen: the backend's billing.open when it sends
-   one, else region NJ), so NJ, NY and remote clients the backend lets buy see the same founding lines while the switch is on.
+1. In the portal the founding lines follow the same rule as the buy buttons (billOpen: the backend's billing.open, true for NJ,
+   NY and remote US clients since the live release), so every client the backend lets buy sees the same founding lines while the
+   switch is on.
 2. With the switch off, no page (every sitemap page, /start/, /start/v2/ and the portal plan screen for every region) shows a
-   founding price or founding wording, today and after the live billing wording is merged; the regular plan price stays.
+   founding price or founding wording; the regular plan price stays.
 3. Opened from the app (from=app): no price, plan pitch, founding wording or purchase link, with the switch on or off.
 4. A client who holds a plan but cannot buy here (r5: "open": false while BILLING is test) sees their plan and Manage billing,
    with no buy area and no "not available" line. A buy is refused in the page when billOpen() is false.
-5. With no billing object, or one without "open", the portal draws exactly what the NJ-only rule drew before this change.
+5. With no billing object, or one without "open" (an old backend), the portal offers no purchase in any region (Dec 19, 2026:
+   the NJ-only fallback was deleted when plans opened to NJ, NY and remote clients).
 Demo mode only. Every POST is blocked by the conftest and each portal test checks none was tried."""
 import copy
-import json
-import os
 import re
 
 import pytest
@@ -27,21 +27,22 @@ R = pricing.render(CFG)
 FOUNDING = re.compile(r'(?i)\bfounding\b|\$%s\b|\bwith code\b' % V['founding_monthly'])
 FOUND_LINES = [R['portal_founding_ribbon'], R['portal_founding_offer'], R['portal_founding_code_hint'], R['portal_founding_today'],
                R['portal_founding_stays']]
-NOT_HERE = [R['portal_not_ny'], R['portal_not_area'], R['portal_free_continues']]
+NOT_HERE = [R['portal_paused_closed'], R['portal_free_continues']]
 PAGES = sorted(set(sitemap_paths() + ['/start/', '/start/v2/']))
 STATES = ['on', 'off']
 
-# billing objects as the backend sends them (app.billing_for): "open" only once BILLING_REGIONS is changed from NJ (r2b), and
-# "open": false for a client shown billing only because they hold a live plan while BILLING is test (r5)
+# billing objects as the backend sends them (app.billing_for): "open": true for NJ, NY and remote US clients (BILLING_REGIONS since
+# the live release), "open": false for a client shown billing only because they hold a live plan while BILLING is test (r5), and
+# no "open" from an old backend, which the portal treats as not open
 CAN_BUY = {
-    'NJ, default regions': {'region': 'NJ'},
     'NJ, open': {'region': 'NJ', 'open': True},
     'NY, open': {'region': 'NY', 'open': True},
     'remote US, open': {'region': 'other', 'open': True},
 }
 CANNOT_BUY = {
-    'NY, default regions': {'region': 'NY'},
-    'other, default regions': {'region': 'other'},
+    'NJ, no open': {'region': 'NJ'},
+    'NY, no open': {'region': 'NY'},
+    'other, no open': {'region': 'other'},
     'NJ, not open': {'region': 'NJ', 'open': False},
     'remote, not open': {'region': 'other', 'open': False},
 }
@@ -49,16 +50,11 @@ BILLING_JS = """(b) => {
   window.SP_DEMO = (function (o) { return function () { var d = o(); if (b === null) delete d.billing; else { delete d.billing.open; Object.assign(d.billing, b); } return d; }; })(window.SP_DEMO);
   load();
 }"""
-OLD_RULE = "billOpen = function () { return billOn() && S.data.billing.region === 'NJ'; }"  # the deleted billNJ(), as it was
 
 
-def site_with(on, merge_live=False):
+def site_with(on):
     """(every file as pricing.py would write it with the switch set to on, files that differ from the repo). A scratch copy."""
     cfg = copy.deepcopy(CFG)
-    if merge_live:
-        with open(os.path.join(ROOT, '_tools/pricing.json'), encoding='utf-8') as f, \
-             open(os.path.join(ROOT, '_tools/pricing.live-draft.json'), encoding='utf-8') as g:
-            cfg = json.loads(pricing.merge(f.read(), json.load(g)))
     cfg['founding_open'] = on
     files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
     changed, new = pricing.apply(cfg, applied, files, stamp='sp-test')
@@ -133,18 +129,17 @@ def test_the_switch_is_one_value_and_the_check_guards_it():
     assert 'closed text of faq_not_open still names' in found and 'founding_open must be true or false' in found, found
 
 
-@pytest.mark.parametrize('merge_live', [False, True], ids=['today', 'after the live billing wording'])
-def test_flipping_the_switch_rewrites_only_the_founding_lines(merge_live):
+def test_flipping_the_switch_rewrites_only_the_founding_lines():
     """the documented flip (the value, then pricing.py) in both directions: the portal line follows it, the FAQ founding sentence
-    (once the live wording is in) comes and goes, and flipping back gives the same files as before"""
-    on_files, _ = site_with(True, merge_live)
-    off_files, _ = site_with(False, merge_live)
+    comes and goes, and flipping back gives the same files as before"""
+    on_files, _ = site_with(True)
+    off_files, _ = site_with(False)
     assert 'FOUNDING_OPEN: true' in on_files['portal/index.html'] and 'FOUNDING_OPEN: false' in off_files['portal/index.html']
     for f in ('index.html', 'questions/index.html'):
         assert not FOUNDING.search(off_files[f]), f
-        assert bool(FOUNDING.search(on_files[f])) == merge_live, f
+        assert FOUNDING.search(on_files[f]), f
     diff = sorted(p for p in on_files if on_files[p] != off_files[p] and not p.startswith('_tools/'))
-    assert diff == (['index.html', 'portal/index.html', 'questions/index.html'] if merge_live else ['portal/index.html']), diff
+    assert diff == ['index.html', 'portal/index.html', 'questions/index.html'], diff
 
 
 # ---- 1. the founding lines follow the buy rule, for every region the backend opens ----
@@ -166,7 +161,8 @@ def test_no_founding_lines_where_the_client_cannot_buy(open_page, state):
         page = portal(open_page, b, files=served(state))
         assert not page.locator('[data-billbuy], #billAgree').count(), '%s: buy buttons for a client who cannot buy' % name
         assert not founding_lines(page) and not page.locator('.bl-ribbon, .bl-found').count(), '%s: founding offer shown' % name
-        assert page.locator('.bl-ny').count() == 1, '%s: the not-available line is missing' % name
+        assert page.locator('.bl-gate').count() == 1, '%s: the cannot-buy line is missing' % name
+        assert page.locator('.bl-gate').inner_text().strip() == R['portal_paused_closed'] + ' ' + R['portal_free_continues'], name
         no_post(page)
 
 
@@ -181,9 +177,8 @@ def test_the_paused_screen_offers_a_plan_by_the_same_rule(open_page):
 
 
 # ---- 2. switch off: no founding price or wording on any page ----
-@pytest.mark.parametrize('merge_live', [False, True], ids=['today', 'after the live billing wording'])
-def test_switch_off_removes_every_founding_line(open_page, merge_live):
-    files, changed = site_with(False, merge_live)
+def test_switch_off_removes_every_founding_line(open_page):
+    files, changed = site_with(False)
     assert 'FOUNDING_OPEN: false' in files['portal/index.html']
     for path in PAGES:
         page = open_page(None)
@@ -224,7 +219,7 @@ def test_plan_holder_who_cannot_buy_sees_their_plan_not_a_not_available_line(ope
     text = page.locator('main').inner_text()
     assert page.locator('.bl-status').count() == 1 and page.locator('.bl-status').inner_text().strip(), 'no plan status line'
     assert page.locator('a[href^="https://billing.stripe.com/"]').count() == 1, 'Manage billing is missing'
-    assert not page.locator('[data-billbuy], #billAgree, .bl-agreec, .bl-ny').count(), 'a buy area or the not-available line'
+    assert not page.locator('[data-billbuy], #billAgree, .bl-agreec, .bl-gate').count(), 'a buy area or the cannot-buy line'
     assert not any(s in text for s in NOT_HERE), text
     no_post(page)
 
@@ -237,21 +232,21 @@ def test_a_buy_is_refused_in_the_page_when_billopen_is_false(open_page):
         page.wait_for_timeout(300)
         assert page.evaluate('S.bill.busy') == '' and not actions(page, 'billingConsent'), '%s: a buy went ahead' % name
         no_post(page)
-    page = portal(open_page, CAN_BUY['NJ, default regions'])  # control: the same call goes ahead for a client who can buy
+    page = portal(open_page, CAN_BUY['NY, open'])  # control: the same call goes ahead for a client who can buy
     page.evaluate("window.open = function () { return null; }; S.bill.agree = true; billBuy('plan')")
     page.wait_for_timeout(300)
     assert actions(page, 'billingConsent'), 'control: the buy did not start for a client who can buy'
 
 
-# ---- 5. no billing object, or one without "open": exactly what the NJ-only rule drew ----
+# ---- 5. no billing object, or one without "open": no purchase anywhere (the NJ-only fallback is gone) ----
 @pytest.mark.parametrize('billing', [None, {'region': 'NJ'}, {'region': 'NY'}, {'region': 'other'}], ids=['none', 'NJ', 'NY', 'other'])
-def test_without_open_the_portal_draws_what_the_nj_rule_drew(open_page, billing):
-    """both rules rendered in the same page: billOpen() as built, and billOpen() swapped for the deleted billNJ() body"""
-    for view in ['home', 'jobs', 'more', 'billing', 'docs']:
-        out = []
-        for before in (OLD_RULE, None):
-            page = portal(open_page, billing, view=view, before=before)
-            out.append(page.locator('#app').inner_html())
-            no_post(page)
-            page.close()
-        assert out[0] == out[1], 'the %s view changed (billing %r)' % (view, billing)
+def test_without_open_the_portal_offers_no_purchase(open_page, billing):
+    page = portal(open_page, billing)
+    assert page.evaluate('billOpen()') is False
+    assert not page.locator('[data-billbuy], #billAgree, .bl-agreec, .bl-ribbon, .bl-found').count(), 'a buy area without "open"'
+    html = page.locator('#app').inner_html()
+    assert 'buy.stripe.com' not in html and R['portal_continue'] not in html
+    page.evaluate("S.data.pause = { reason: 'trial_ended', since: '2026-12-01', trialEnds: '2026-11-30' }; go('home')")
+    page.wait_for_timeout(200)
+    assert not page.locator('#app [data-go="billing"]').count(), 'Pick a plan without "open"'
+    no_post(page)
