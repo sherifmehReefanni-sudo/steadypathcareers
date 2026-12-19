@@ -3916,7 +3916,7 @@ function vBilling() {
   if (B.hire === 'done' || hired) {
     hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' : '') + '</p><div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div></div>';
   } else if (B.hire === 'ask' || B.hire === 'busy') {
-    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, billing stops today. You keep your plan to the end of the month you already paid for.</p>' +
+    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, billing stops today. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop today.</p>' +
       (B.hireErr ? '<p class="warn bl-err" role="alert">' + esc(B.hireErr) + (B.hireRe ? reauthBtn() : '') + '</p>' : '') +
       '<div class="bl-row"><button type="button" class="btn gold" data-billhired="yes"' + (B.hire === 'busy' ? ' disabled' : '') + '>' + (B.hire === 'busy' ? 'Saving…' : 'Confirm') + '</button><button type="button" class="btn ghost" data-billhired="no">Go back</button></div></div></div>';
   } else {

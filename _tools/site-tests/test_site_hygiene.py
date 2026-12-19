@@ -372,8 +372,31 @@ def test_date_placeholders_only_on_the_held_legal_pages():
     assert set(hits) <= HELD_DATES, 'a date placeholder outside the Terms and Privacy pages: %s' % hits
 
 
+STRIPE_TEST = ('buy.stripe.com/test_', 'billing.stripe.com/p/login/test_')
+
+
+def stripe_test_hits():
+    hits = {}
+    for f in served_text_files():
+        with open(f, encoding='utf-8', errors='replace') as h:
+            t = h.read()
+        found = [s for s in STRIPE_TEST if s in t]
+        if found:
+            hits[REL(f)] = found
+    return hits
+
+
+def test_stripe_test_links_only_in_the_portal():
+    """before the release the portal's BILLING_LINKS are Stripe test links; no other served file may hold one"""
+    hits = stripe_test_hits()
+    assert set(hits) <= {'portal/index.html'}, 'a Stripe test link outside the portal: %s' % hits
+
+
 @pytest.mark.skipif(os.environ.get('SP_RELEASE') != '1', reason='set SP_RELEASE=1 at the release step (_tools/LIVE_PAY_RELEASE.md)')
 def test_release_has_no_date_placeholders():
-    """at the release step (SP_RELEASE=1) no served page may still say [RELEASE DATE] or [EFFECTIVE DATE]"""
+    """at the release step (SP_RELEASE=1) no served page may still say [RELEASE DATE] or [EFFECTIVE DATE], or hold a Stripe test
+    link (the portal's BILLING_LINKS must be the live ones)"""
     hits = placeholder_hits()
     assert not hits, 'fill in the dates before publishing: %s' % hits
+    hits = stripe_test_hits()
+    assert not hits, 'swap the Stripe test links for live ones before publishing: %s' % hits
