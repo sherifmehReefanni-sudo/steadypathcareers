@@ -6,7 +6,8 @@ Every check here passes whichever way the flags are set: it reads the switch for
 2. Both off: no block, heading, empty box or store link on the home page or in the portal.
 3. One on: only that button; both on: both, each linking to exactly its store address.
 4. The block is never on /start/ or /start/v2/ (the intake), in any state.
-5. Portal: the buttons sit in More, never from the phone app (from=app) and never while paused.
+5. Portal: the buttons sit in More (and, since r19, in the get-the-app prompts: test_app_prompts.py), never from the phone app
+   (from=app) and never while paused.
    The portal's add-to-home-screen links (More row, sign-in screen) say "No app store needed" exactly as before while both
    flags are off, and other words once a store button shows, so they never contradict the buttons.
 6. The home block fits a 360 px phone in light and dark.
@@ -90,7 +91,9 @@ def test_a_page_edited_by_hand_fails_the_check():
 def test_render_writes_only_what_is_on(state):
     home, portal, pwa = app_badges.render(cfg_for(state))
     if state == 'both off':
-        assert home == app_badges.START + app_badges.END and portal == 'var APP_BADGES = "";'
+        # r19: APP_BADGES is one HTML piece per place (More, and the get-the-app prompt per device); all empty while both are off
+        assert home == app_badges.START + app_badges.END
+        assert portal == 'var APP_BADGES = {"more": "", "ios": "", "android": "", "computer": ""};'
         assert pwa == 'var APP_PWA = ["Get the app", "For your phone. No app store needed.", ' \
                       '"<a href=\\"/app/\\">Get the app<\\/a> for your phone. No app store needed."];'
         return
@@ -198,11 +201,16 @@ def test_portal_buttons_not_from_the_app_or_while_paused(open_page, extra, pause
 
 @pytest.mark.parametrize('view', ['home', 'jobs', 'docs', 'billing'])
 def test_portal_buttons_only_in_more(open_page, view):
+    """r19: More, plus (on a computer, which the test browser is) the small get-the-app card on Home; test_app_prompts.py
+    checks that card and the phone pop-ups in every state"""
     page = open_page(None)
     with_files(page, pages_for('both on'))
     page.goto(page.base + '/portal/?demo=1&v=' + view, wait_until='load')
     page.wait_for_timeout(900)
-    assert store_links(page) == []
+    outside = page.eval_on_selector_all('a[href*="play.google.com"], a[href*="apps.apple.com"]',
+                                        'els => els.filter(e => !e.closest(".apn-card")).map(e => e.getAttribute("href"))')
+    assert outside == []
+    assert store_links(page, '.apn-card') == ([PLAY, APPLE] if view == 'home' else [])
     no_post(page)
 
 
