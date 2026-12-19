@@ -1,7 +1,10 @@
 """The portal's get-the-app prompts (r19, Dec 19, 2026). Same switch as the store buttons: _tools/app_badges.json (play, appstore).
 _tools/app_badges.py writes one prompt per device into the portal's APP_BADGES object; assets/portal-app.js appDevice() picks it.
 Every check passes whichever way the flags are set: each state is rendered on a scratch copy (test_app_badges.pages_for).
-1. Device: iPhone, iPad and an iPad that reports a Mac with touch are 'ios'; Android is 'android'; anything else 'computer'.
+1. Device: iPhone, iPad and an iPad that reports a Mac with touch are 'ios'; Android is 'android', except Amazon Fire and
+   HarmonyOS (no Google Play), which are 'other' and get no prompt; anything else 'computer'.
+   Round 2 (review, Dec 19): the computer card is on the first screen of Home; a phone whose store app is on no longer gets the
+   one-time add-to-home-screen card; the pop-up has a thin edge in dark.
 2. iPhone and iPad: a pop-up after sign-in only while appstore is on, with exactly the App Store button. Android: only while
    play is on, with exactly the Google Play button. A computer: never a pop-up; a small card on Home with exactly the buttons
    that are on, none with both off. Phone pop-ups only on Home, and a milestone celebration comes first.
@@ -29,12 +32,18 @@ UA = {
     'android': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
     'mac': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
     'windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    # round 2 (review #5): Android with no Google Play: Amazon Fire (Silk, or a KF... model name) and HarmonyOS phones
+    'fire': 'Mozilla/5.0 (Linux; Android 9; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/104.4.10 like Chrome/104.0.5112.105 Safari/537.36',
+    'firemodel': 'Mozilla/5.0 (Linux; Android 11; KFRAWI Build/RS8332.2794N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'harmony': 'Mozilla/5.0 (Linux; Android 12; HarmonyOS; ANA-AN00; HMSCore 6.11.0.302) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.88 HuaweiBrowser/14.0.2.300 Mobile Safari/537.36',
 }
-TOUCH = {'iphone': 5, 'ipad': 5, 'ipadmac': 5, 'android': 5, 'mac': 0, 'windows': 0}
-SIZE = {'iphone': (390, 844), 'ipad': (820, 1180), 'ipadmac': (820, 1180), 'android': (412, 915), 'mac': (1280, 800), 'windows': (1280, 800)}
-KIND = {'iphone': 'ios', 'ipad': 'ios', 'ipadmac': 'ios', 'android': 'android', 'mac': 'computer', 'windows': 'computer'}
+TOUCH = {'iphone': 5, 'ipad': 5, 'ipadmac': 5, 'android': 5, 'mac': 0, 'windows': 0, 'fire': 5, 'firemodel': 5, 'harmony': 5}
+SIZE = {'iphone': (390, 844), 'ipad': (820, 1180), 'ipadmac': (820, 1180), 'android': (412, 915), 'mac': (1280, 800), 'windows': (1280, 800),
+        'fire': (800, 1280), 'firemodel': (800, 1280), 'harmony': (412, 915)}
+KIND = {'iphone': 'ios', 'ipad': 'ios', 'ipadmac': 'ios', 'android': 'android', 'mac': 'computer', 'windows': 'computer',
+        'fire': 'other', 'firemodel': 'other', 'harmony': 'other'}
 # what each device's prompt may show: its own store only on a phone, every store that is on for a computer
-STORE_OF = {'ios': [APPLE], 'android': [PLAY], 'computer': [PLAY, APPLE]}
+STORE_OF = {'ios': [APPLE], 'android': [PLAY], 'computer': [PLAY, APPLE], 'other': []}
 PAUSE = "d.pause = { reason: 'trial_ended', since: '2026-12-08', trialEnds: '2026-12-07' };"
 MILESTONE = "d.milestones = { on: true, reached: [], unseen: ['match'] };"
 NO_STORAGE = """(function () { var no = function () { throw new Error('storage blocked'); };
@@ -367,4 +376,57 @@ def test_published_portal_follows_the_switch(open_page, dev):
         assert popup(page).count() == 0 and store_links(page, '.apn-card') == on
     else:
         assert page.locator('.apn-card').count() == 0 and store_links(page, '.apn-wrap') == on
+    no_post(page)
+
+
+# ---- round 2 (review, Dec 19) ----
+@pytest.mark.parametrize('dev', ['fire', 'firemodel', 'harmony'])
+def test_no_store_android_gets_nothing(open_page, dev):
+    """Amazon Fire and HarmonyOS phones have no Google Play: no pop-up and no Home card, even with both stores on"""
+    page = open_as(open_page, dev, 'both on')
+    assert page.locator('.h44-main').count() == 1, 'the portal did not draw'
+    assert page.evaluate('appDevice()') == 'other'
+    assert page.locator('.apn-wrap, .apn-card, [data-apn]').count() == 0
+    no_post(page)
+
+
+@pytest.mark.parametrize('size', [(1280, 800), (1920, 1080)])
+def test_computer_card_is_on_the_first_screen(open_page, size):
+    page = open_as(open_page, 'windows', 'both on', size=size)
+    assert page.evaluate('window.scrollY') == 0
+    box = page.locator('.apn-card').bounding_box()
+    assert 0 <= box['y'] < size[1], box
+    # the next step stays above it, and the heading's rule runs the card's width like the other Home cards
+    assert page.locator('.h44-next').bounding_box()['y'] < box['y']
+    head = page.locator('.apn-card .sec-h').bounding_box()
+    assert head['width'] >= box['width'] - 60, (head, box)
+    no_post(page)
+
+
+def install_card(page):
+    page.evaluate("go('jobs')")
+    page.wait_for_timeout(400)
+    return page.locator('.a2once').count()
+
+
+@pytest.mark.parametrize('dev,state,want', [
+    ('android', 'play only', 0), ('android', 'both on', 0), ('android', 'appstore only', 1), ('android', 'both off', 1),
+    ('iphone', 'appstore only', 0), ('iphone', 'play only', 1), ('iphone', 'both off', 1),
+    ('fire', 'both on', 1), ('harmony', 'both on', 1)])
+def test_home_screen_card_only_where_no_store_app_is_on(open_page, dev, state, want):
+    """the one-time "Add Steady Path to your home screen" card: gone on a phone whose own store app is on (the pop-up offers
+    the app instead), exactly as before everywhere else"""
+    page = open_as(open_page, dev, state)
+    if popup(page).count():
+        page.keyboard.press('Escape')
+    assert install_card(page) == want
+    if want:
+        assert 'Add Steady Path to your home screen' in page.locator('.a2once').inner_text()
+    no_post(page)
+
+
+def test_popup_has_an_edge_in_dark(open_page):
+    page = open_as(open_page, 'android', 'play only', scheme='dark')
+    w, color, bg = page.eval_on_selector('.apn', 'e => { var c = getComputedStyle(e); return [c.borderTopWidth, c.borderTopColor, c.backgroundColor]; }')
+    assert w == '1px' and color != bg, (w, color, bg)
     no_post(page)

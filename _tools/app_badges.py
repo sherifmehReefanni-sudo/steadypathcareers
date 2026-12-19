@@ -68,12 +68,14 @@ STORE_NAME = {'play': 'Google Play', 'appstore': 'the App Store'}
 PROMPT_H = {'phone': 'Get the Steady Path app', 'computer': 'Get the app on your phone'}
 PROMPT_P = 'The Steady Path app is on %s. Sign in with the same email.'
 # the prompts' own look, from the portal's tokens (--surface, --ink, --muted, --navy), so light and dark both follow the portal.
-# The pop-up is a bottom sheet on a phone and a centred card on a wider screen; every button is at least 48 px tall.
+# The pop-up is a bottom sheet on a phone and a centred card on a wider screen, with a thin edge (--line) so it stands out in dark;
+# every button is at least 48 px tall. The computer card sits in Home's lead column: words on top (its heading's rule runs the
+# full width, like the other Home cards), the buttons below.
 PROMPT_STYLE = ('<style>'
                 '.apn-wrap{position:fixed;inset:0;z-index:61;display:grid;align-items:end;justify-items:center;box-sizing:border-box;'
                 'padding:16px 12px max(16px,env(safe-area-inset-bottom,0px));background:rgba(16,33,58,.55)}'
                 '.apn{width:min(420px,100%);box-sizing:border-box;background:var(--surface);color:var(--ink);border-radius:20px;'
-                'padding:22px 20px 18px;box-shadow:0 24px 60px rgba(16,33,58,.35);display:grid;gap:12px}'
+                'padding:22px 20px 18px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(16,33,58,.35);display:grid;gap:12px}'
                 '.apn h2{margin:0;font:800 22px/1.2 var(--display,Manrope,system-ui,sans-serif);color:var(--ink);letter-spacing:-.01em}'
                 '.apn h2:focus{outline:none}'
                 '.apn p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}'
@@ -81,7 +83,8 @@ PROMPT_STYLE = ('<style>'
                 '.apn .btn{width:100%;min-height:48px}'
                 '@media (min-width:600px){.apn-wrap{align-items:center}}'
                 '.apn-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px}'
-                '.apn-card .apn-tx p{margin:4px 0 0;color:var(--muted)}'
+                '.apn-card .apn-tx{flex:1 1 100%;min-width:0}.apn-card .sec-h{margin:0 0 8px}'
+                '.apn-card .apn-tx p{margin:0;color:var(--muted)}'
                 '.apn-card .apn-acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px}'
                 '.apn-card .btn{min-height:48px}'
                 '</style>')

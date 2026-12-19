@@ -200,14 +200,15 @@ function r18MsClose(then) {
 function r18AfterLoad() { setTimeout(function () { if (S.status === 'ready' && !S.deck && !document.querySelector('.ms-wrap, .apn-wrap')) { if (!r18MsCheck(true)) apnOpen(); } }, 500); }
 
 /* ---- r19 (Dec 19, 2026): the device, and the "get the app" prompts ----
-   'ios' (iPhone, iPad, and an iPad that reports itself as a Mac with a touch screen), 'android', or 'computer'. */
-function appDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; return /Android/i.test(u) ? 'android' : 'computer'; }
+   'ios' (iPhone, iPad, and an iPad that reports itself as a Mac with a touch screen), 'android', 'computer', or 'other': a phone or
+   tablet with no store we are on (Amazon Fire with the Silk browser or a KF... model name, and HarmonyOS phones without Google Play). */
+function appDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Silk|\bKF[A-Z]+\b|HarmonyOS/.test(u)) return 'other'; return /Android/i.test(u) ? 'android' : 'computer'; }
 /* APP_BADGES (portal/index.html, written by _tools/app_badges.py from _tools/app_badges.json) holds one prompt per device: ios and
    android are a pop-up after sign-in, computer a small card on Home. A piece is '' while its stores are off, and then nothing shows.
    Never from the phone app, while paused, in the home-screen web app, or before sign-in. Not now, Escape or a store button hide it
    on this device for 30 days (sp_appnudge holds only the time); if storage fails, Not now still holds for this page load. */
 var APN_KEY = 'sp_appnudge', APN_MS = 30 * 86400000;
-function apnHtml() { var b = APP_BADGES && typeof APP_BADGES === 'object' ? APP_BADGES[appDevice()] : ''; return typeof b === 'string' ? b : ''; }
+function apnHtml() { var k = appDevice(), b = k !== 'other' && APP_BADGES && typeof APP_BADGES === 'object' ? APP_BADGES[k] : ''; return typeof b === 'string' ? b : ''; }
 function apnHidden() { if (S.apnOff) return true; var v = lsGet(APN_KEY), t = /^\d{13}$/.test(v || '') ? +v : NaN, now = Date.now(); return t <= now + 60000 && now - t < APN_MS; }
 function apnOn() { return S.status === 'ready' && !!S.data && !S.fromApp && !paused() && !standalone() && !apnHidden() && !!apnHtml(); }
 /* the computer card on Home (vHome) */
@@ -215,7 +216,7 @@ function apnCard() { return appDevice() === 'computer' && apnOn() ? apnHtml() : 
 /* the phone pop-up: decided once per page load, on Home, right after the portal loads (r18AfterLoad) */
 function apnOpen() {
   if (S.apnAsked) return; S.apnAsked = true;
-  if (appDevice() === 'computer' || S.view !== 'home' || S.flow || S.deck || !apnOn() || document.querySelector('.ms-wrap, .apn-wrap')) return;
+  if (appDevice() === 'computer' || appDevice() === 'other' || S.view !== 'home' || S.flow || S.deck || !apnOn() || document.querySelector('.ms-wrap, .apn-wrap')) return;
   var prev = document.activeElement;
   document.body.insertAdjacentHTML('beforeend', apnHtml());
   var w = document.querySelector('.apn-wrap'); if (!w) return;
@@ -245,6 +246,7 @@ function r18A2hsDone() { lsSet('sp_a2hs_once', '1'); }
 function r18InstallCard() {
   if (standalone()) { if (!r18A2hsSeen()) r18A2hsDone(); return ''; }
   if (r18A2hsSeen()) return '';
+  if (appDevice() !== 'computer' && apnHtml()) return ''; /* r19: this phone's store app is on, so the pop-up offers that instead */
   var phone = coarse() || appDevice() !== 'computer';
   if (!phone && !installEvt) return '';
   var ios = '<div class="a2-os"><h3>iPhone</h3><ol><li>In Safari, tap the Share button (the square with an arrow).</li><li>Tap Add to Home Screen.</li><li>Tap Add.</li></ol></div>';
@@ -1253,7 +1255,8 @@ function vHome() {
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
   return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub), k === 'none' ? 'homeRest' : 'homeHello') + /* r20: Sam rests when nothing needs the client */ '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + (k === 'answers' ? '' : daHomeCard()) + /* C16: answers for documents (r1: the hero asks when they hold anything up) */
-    '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' + r42WeekHtml() +
+    '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' +
+    apnCard() + /* r19: on a computer, a small card with the stores that are on (APP_BADGES.computer), first under the next step */ r42WeekHtml() +
     (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
     (fresh ? r1Welcome(needs) : '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
     stops.map(function (s) { var on = hot === s[0];
@@ -1261,7 +1264,6 @@ function vHome() {
     '</ul><p class="h44-end">' + R44_SUN + '<span>Real jobs that fit you. Posted pay on every one.</span></p></section>') +
     /* r47: the tools sit inside the grid, right under the path on phones; each row is an icon, a name and one status line */
     (tools.length ? '<section class="h44-tools" aria-labelledby="h44ToolsH"><h2 class="sec-h" id="h44ToolsH">' + (r44Paid() ? 'Included with your plan' : 'Your tools') + '</h2><ul>' + tools.map(function (t) { return '<li>' + r44Link(t[0], 'h44-tool', '<i class="h44-ic" aria-hidden="true">' + (R47_IC[t[0]] || R47_IC.fit) + '</i><div class="h44-tx"><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + IC.chev, ' data-tool="' + t[0] + '"') + '</li>'; }).join('') + '</ul></section>' : '') + '</div>' +
-    apnCard() + /* r19: on a computer, a small card with the stores that are on (APP_BADGES.computer) */
     (plan ? '<section class="card h-plan" data-hplan><p>' + plan + '</p>' + (billOn() ? '<button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button>' : '') + '</section>' : '') +
     ruHomeQuiet() + r42Foot() + '</main>' + tabbar('home');
 }
