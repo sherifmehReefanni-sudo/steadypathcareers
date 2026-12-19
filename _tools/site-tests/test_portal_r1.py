@@ -639,24 +639,29 @@ def test_hired_answer_billing_stop_shows_its_line(open_page, stop):
         render(); }""", stop)
     page.click('[data-billhired="ask"]'); page.wait_for_timeout(200)
     page.click('[data-billhired="yes"]'); page.wait_for_timeout(500)
-    assert page.locator('#blHired').inner_text().strip() == HIRED_STOP[stop]
+    got = page.locator('#blHired').inner_text().strip()
+    # done: the plan was paid through a future date, so the line also says when it ends (access runs to the end of the paid month)
+    assert got == HIRED_STOP[stop] or (stop == 'done' and got.startswith(HIRED_STOP[stop] + ' Your plan ends on ')), got
     assert 'NOTE-FOR-OWNER' not in page.locator('#app').inner_text()
     status = page.evaluate('S.data.billing.status')
-    assert status == ('hired, canceled' if stop == 'done' else 'hired, cancel pending'), status
+    assert status == {'done': 'hired, canceled', 'none': 'hired'}.get(stop, 'hired, cancel pending'), status
     no_post(page)
 
 
 @pytest.mark.parametrize('status,paid,want', [
     ('hired, canceled', '2026-12-01', 'Billing has stopped.'),
     ('hired, cancelled', '2026-12-01', 'Billing has stopped.'),
+    ('hired, canceled', '2099-01-31', 'Billing has stopped. Your plan ends on '),
     ('hired, cancel pending', '2099-01-31', 'We are stopping your billing. No more charges will be made.'),
-    ('hired, cancel pending', '', 'There is no paid plan to stop, so nothing will be charged.'),
+    ('hired, cancel pending', '', 'We are stopping your billing. No more charges will be made.'),
+    ('hired', '', 'There is no paid plan to stop, so nothing will be charged.'),
 ])
 def test_hired_status_on_a_later_visit(open_page, status, paid, want):
-    """me.billing.status as the backend leaves it after hired: "hired, canceled" (older rows "cancelled"), or "hired, cancel
-    pending" (a plan being stopped, or a free-trial client, who has no paid-through date)"""
+    """me.billing.status as the backend leaves it after hired (round 4): "hired, canceled" (older rows "cancelled"; the plan runs
+    to its paid-through date), "hired, cancel pending" (a plan being stopped, never read as no plan), plain "hired" (no plan)"""
     page = open_page('/portal/?demo=1&v=billing', wait=1000)
     page.evaluate("([s, p]) => { S.data.billing.status = s; S.data.billing.paidThrough = p; S.data.billing.hiredDate = '2026-12-18'; render(); }", [status, paid])
     page.wait_for_timeout(300)
-    assert page.locator('#blHired').inner_text().strip() == want
+    got = page.locator('#blHired').inner_text().strip()
+    assert got == want or (want.endswith(' on ') and got.startswith(want) and got.endswith('.')), got
     no_post(page)

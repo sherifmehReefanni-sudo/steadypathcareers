@@ -340,3 +340,40 @@ def test_level_up_does_not_name_a_client_search():
     for rel in ['level-up/index.html', '_tools/build-levelup.py']:
         assert "client's search" not in read(rel), rel
     assert 'example' in read('level-up/index.html').split('Postings that mention it')[0][-900:], 'the counts are not labeled as an example'
+
+
+# ---- live payments release (Dec 19, 2026): the Terms and Privacy dates are placeholders until the release step fills them ----
+PLACEHOLDERS = ('[RELEASE DATE]', '[EFFECTIVE DATE]')
+HELD_DATES = {'terms/index.html', 'privacy/index.html'}  # the only pages allowed to hold them before the release
+
+
+def served_text_files():
+    """every file the site serves that holds text (folders starting with . or _ are never served)"""
+    out = []
+    for d, dirs, files in os.walk(ROOT):
+        dirs[:] = [x for x in dirs if not x.startswith(('.', '_')) and x != 'node_modules']
+        out += [os.path.join(d, f) for f in files if re.search(r'\.(html|js|json|vtt|xml|txt|webmanifest|css)$', f)]
+    return sorted(out)
+
+
+def placeholder_hits():
+    hits = {}
+    for f in served_text_files():
+        with open(f, encoding='utf-8', errors='replace') as h:
+            t = h.read()
+        found = [p for p in PLACEHOLDERS if p in t]
+        if found:
+            hits[REL(f)] = found
+    return hits
+
+
+def test_date_placeholders_only_on_the_held_legal_pages():
+    hits = placeholder_hits()
+    assert set(hits) <= HELD_DATES, 'a date placeholder outside the Terms and Privacy pages: %s' % hits
+
+
+@pytest.mark.skipif(os.environ.get('SP_RELEASE') != '1', reason='set SP_RELEASE=1 at the release step (_tools/LIVE_PAY_RELEASE.md)')
+def test_release_has_no_date_placeholders():
+    """at the release step (SP_RELEASE=1) no served page may still say [RELEASE DATE] or [EFFECTIVE DATE]"""
+    hits = placeholder_hits()
+    assert not hits, 'fill in the dates before publishing: %s' % hits

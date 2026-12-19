@@ -58,7 +58,7 @@ async function collect(browser, portalHtml) {
     const REGIONS = [{ region: 'NJ', open: true }, { region: 'NY', open: true }, { region: 'other', open: true }, { region: 'NJ' }, { region: 'NY' }, { region: 'NJ', open: false }, { region: 'other', open: false }];
     for (const r of REGIONS) for (const st of STAT) for (const p of PT) for (const hd of [false, true]) { set(Object.assign({ status: st, paidThrough: p == null ? '' : iso(p), hiredDate: hd ? iso(-2) : '' }, r)); view(); }
     /* trial day counts, ended trial, no Trial ends */
-    for (const r of REGIONS) for (const te of [9, 1, 0, -1, null]) { set(r, { trialEnds: te == null ? '' : iso(te) }); view(); }
+    for (const r of REGIONS) for (const te of [6, 1, 0, -1, null]) { set(r, { trialEnds: te == null ? '' : iso(te) }); view(); }
     /* interaction states (NJ) */
     const NJ = { region: 'NJ', open: true };
     /* UI states reached by a tap (no messages injected; errors, busy text and the hired success come from collectReal) */
@@ -147,9 +147,9 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   ok(cf.length === 12 && cf.every(x => x.posted === 1 && x.shown && /did not open|expired/.test(x.shown) && !/stripe/.test(x.url)), 'every consent failure posted once and shows an error on the page (' + cf.length + ' cases)', JSON.stringify(cf.filter(x => !x.shown)));
   const hf = now.cases.filter(x => x.action === 'hired');
   const hs = m => (hf.filter(x => x.mode === m)[0] || {}).shown || '';
-  ok(hf.length === 13 && hf.filter(x => x.mode !== 'ok' && !/^stop /.test(x.mode)).every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /no paid plan to stop/.test(hs('ok')) &&
+  ok(hf.length === 13 && hf.filter(x => x.mode !== 'ok' && !/^stop /.test(x.mode)).every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /We are stopping your billing/.test(hs('ok')) &&
     /Billing has stopped/.test(hs('stop done')) && /We are stopping your billing/.test(hs('stop working')) && /by hand today/.test(hs('stop manual')) && /no paid plan to stop/.test(hs('stop none')) &&
-    !hf.some(x => /note for the owner/.test(x.shown)), 'every hired failure shows an error; each billingStop answer shows its own line and never the note; an older answer for a client with no plan says there is none (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
+    !hf.some(x => /note for the owner/.test(x.shown)), 'every hired failure shows an error; each billingStop answer shows its own line and never the note (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
   ok(now.errs.length === 0, 'no page errors while collecting', now.errs.join(' | '));
   if (process.argv.includes('--update')) { fs.writeFileSync(SNAP, JSON.stringify(now.strings, null, 1) + '\n'); console.log('Snapshot written: ' + now.strings.length + ' strings. Review the diff before committing.'); }
   const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));

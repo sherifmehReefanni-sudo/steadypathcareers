@@ -826,7 +826,7 @@ window.SP_DEMO = function () {
     fit: typeof fitDemoData === 'function' ? fitDemoData(!!S.fxDemoDone, null, S.fxDemoDeep ? FIT_DEMO_ANS2 : null) : undefined, /* r27: Find Your Fit preview; ?fxdone=1 starts with results; r35: &fxdeep=1 all 60 */
     week: { weekOf: iso(-2), read: 64, sent: 7, noPay: 21, area: 14, closed: 9, other: 13, sample: true }, /* r42: sample weekly counts, shown with a Sample label; the live API (v1.45) has no such field, so real clients see no weekly line */
     lastMatchCheck: S.mcDemoDate || '', /* r35: weekly match check-in; &mcdate=YYYY-MM-DD hides the card for 7 days from then */
-    client: { id: 'C-DEMO', name: 'Jordan T.', firstName: 'Jordan', stage: 'Trial', startDate: iso(-8), trialEnds: iso(9), payFloor: '$190,000', lastTouch: iso(-1), lastFeedback: '', home: 'Hicksville, NY', std: c16 ? '[Intake answers, updated ' + iso(-8) + ']\nAuthorized to work in the US: Yes\nNeeds visa sponsorship: No\nHighest education: Doctorate\n[Background for documents]\nLicenses and certifications: NY dental license, active\nSoftware: Dentrix, Eaglesoft\n[End of intake answers]\nNY dental license: Yes, active' : 'Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
+    client: { id: 'C-DEMO', name: 'Jordan T.', firstName: 'Jordan', stage: 'Trial', startDate: iso(-8), trialEnds: iso(4), payFloor: '$190,000', lastTouch: iso(-1), lastFeedback: '', home: 'Hicksville, NY', std: c16 ? '[Intake answers, updated ' + iso(-8) + ']\nAuthorized to work in the US: Yes\nNeeds visa sponsorship: No\nHighest education: Doctorate\n[Background for documents]\nLicenses and certifications: NY dental license, active\nSoftware: Dentrix, Eaglesoft\n[End of intake answers]\nNY dental license: Yes, active' : 'Authorized to work in the US: Yes\nNeed visa sponsorship: No\nNY dental license: Yes, active',
       weeklyNote: 'Good week, Jordan. Example Dental Arts has your tailored resume and cover letter ready, so you can apply whenever you like. Your question about loan repayment at Sample Community Dental has an answer on that job. Two new Nassau County openings came in on Monday.' },
     /* round 25: Plan & billing preview. The demo client lives in NY (?region=nj: New Jersey); plans are sold in both since the live
        release, so the demo backend sends open: true, as the real one does for NJ, NY and remote US clients. */
@@ -3822,10 +3822,11 @@ function billState() {
   if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'trial', cls: '', page: tt ? tt + '.' : 'You are on your free trial.', hello: tt }; }
   if (billHired()) {
     if (s === 'canceling') return { key: 'hired-canceling', cls: 'ok', page: (d ? 'Billing ends on ' + d + '.' : 'Your cancel is confirmed.') + ' You told us you were hired. Congratulations.', hello: (d ? 'Billing ends on ' + d + '.' : 'Billing is ending.') + ' Congratulations on the new job.', hire: d ? 'Your cancel is confirmed. Billing ends on ' + d + '.' : 'Your cancel is confirmed.' };
-    if (/^cancel+ed/.test(s)) return { key: 'hired-canceled', cls: 'ok', page: 'Billing stopped: you told us you were hired. Congratulations.', hello: 'Billing has stopped. Congratulations on the new job.', hire: 'Billing has stopped.' };
-    /* no plan to stop: the hired answer said billingStop "none", or (on a later visit) the backend's "hired, cancel pending" with no
-       paid-through date, which is a free-trial client: a plan holder always has one from Stripe */
-    if (!s || s === 'hired' || S.bill.stop === 'none' || (s === 'cancel pending' && !b.paidThrough && S.bill.stop !== 'manual' && S.bill.stop !== 'working')) return { key: 'hired-none', cls: 'ok', page: 'You told us you were hired. Congratulations.', hello: 'Congratulations on the new job.', hire: 'There is no paid plan to stop, so nothing will be charged.' };
+    /* billing stopped; the plan still runs to the end of the month already paid for (paidThrough) */
+    if (/^cancel+ed/.test(s)) { var runs = future && d ? ' Your plan ends on ' + d + '.' : ''; return { key: 'hired-canceled', cls: 'ok', page: 'Billing stopped: you told us you were hired. Congratulations.' + runs, hello: 'Billing has stopped. Congratulations on the new job.', hire: 'Billing has stopped.' + runs }; }
+    /* no plan to stop: the backend leaves plain "hired" (billingStop "none"); "hired, cancel pending" always means a plan is being
+       stopped (billingStop working or manual) */
+    if (!s || s === 'hired') return { key: 'hired-none', cls: 'ok', page: 'You told us you were hired. Congratulations.', hello: 'Congratulations on the new job.', hire: 'There is no paid plan to stop, so nothing will be charged.' };
     /* billingStop "working" (Stripe is cancelling), "manual" (the owner stops it by hand today), or an older backend's answer */
     return { key: 'hired-pending', cls: '', page: 'You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.', hello: 'We are stopping your billing', hire: S.bill.stop === 'manual' ? 'We will stop your billing by hand today. You won\'t be charged again.' : 'We are stopping your billing. No more charges will be made.' };
   }
@@ -3898,7 +3899,7 @@ function vBilling() {
     (canBuy ? (BILLING_LINKS.FOUNDING_OPEN ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
   var buy = '';
   if (canBuy) {
-    buy = '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (planBuy ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + RENEW_TERMS.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you sign up.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
+    buy = '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (planBuy ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + RENEW_TERMS.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you start your plan.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
       '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (planBuy ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
       '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
       (B.err ? '<p class="warn bl-err" role="alert" id="blErr">' + esc(B.err) + (B.re ? reauthBtn() : '') + '</p>' : '') +
@@ -3915,7 +3916,7 @@ function vBilling() {
   if (B.hire === 'done' || hired) {
     hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' : '') + '</p><div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div></div>';
   } else if (B.hire === 'ask' || B.hire === 'busy') {
-    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, we cancel it today. No more charges are made after today.</p>' +
+    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, billing stops today. You keep your plan to the end of the month you already paid for.</p>' +
       (B.hireErr ? '<p class="warn bl-err" role="alert">' + esc(B.hireErr) + (B.hireRe ? reauthBtn() : '') + '</p>' : '') +
       '<div class="bl-row"><button type="button" class="btn gold" data-billhired="yes"' + (B.hire === 'busy' ? ' disabled' : '') + '>' + (B.hire === 'busy' ? 'Saving…' : 'Confirm') + '</button><button type="button" class="btn ghost" data-billhired="no">Go back</button></div></div></div>';
   } else {
@@ -3992,8 +3993,11 @@ function billHire() {
          answer without billingStop is read as working. */
       var stop = String(d.billingStop || ''), b = S.data.billing, st = String(b.status || '').trim();
       S.bill.hire = 'done'; S.bill.cheer = true; S.bill.stop = stop; if (!b.hiredDate) b.hiredDate = todayISO();
+      /* the statuses the backend sets: done "hired, canceled", none plain "hired", working or manual "hired, cancel pending";
+         r17: a confirmed cancel (canceling, canceled) is kept as it is */
       if (stop === 'done') b.status = 'hired, canceled';
-      else if (!/^(cancel|hired\b)/i.test(st)) b.status = 'hired, cancel pending'; /* as the backend sets it; r17: keep a confirmed cancel (canceling, canceled) as it is */
+      else if (stop === 'none') { if (!/cancel+ed|canceling/i.test(st)) b.status = 'hired'; }
+      else if (!/^(cancel|hired\b)/i.test(st)) b.status = 'hired, cancel pending';
       S.focusTo = '#blHired'; render(); return;
     }
     S.bill.hire = 'ask'; S.bill.hireRe = !!(d && d.error === 'expired'); S.bill.hireErr = S.bill.hireRe ? 'Your sign-in has expired. Sign in again, then try this.' : 'That didn\'t save. Please try again in a minute.'; render();
