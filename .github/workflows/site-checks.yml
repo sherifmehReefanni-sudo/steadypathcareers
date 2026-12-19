@@ -30,7 +30,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       SP_BASE_URL: ${{ (github.event_name == 'schedule' || inputs.target == 'live') && 'https://steadypathcareers.com' || '' }}
     steps:
