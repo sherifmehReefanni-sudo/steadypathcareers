@@ -196,24 +196,65 @@ function r18MsClose(then) {
   var t = prev && document.contains(prev) ? prev : document.querySelector('.ptitle h1');
   if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
 }
-/* after the page loads (and the portal has drawn), the server's unseen milestones */
-function r18AfterLoad() { setTimeout(function () { if (S.status === 'ready' && !S.deck && !document.querySelector('.ms-wrap')) r18MsCheck(true); }, 500); }
+/* after the page loads (and the portal has drawn), the server's unseen milestones; r19: with none to celebrate, the phone app pop-up */
+function r18AfterLoad() { setTimeout(function () { if (S.status === 'ready' && !S.deck && !document.querySelector('.ms-wrap, .apn-wrap')) { if (!r18MsCheck(true)) apnOpen(); } }, 500); }
+
+/* ---- r19 (Dec 19, 2026): the device, and the "get the app" prompts ----
+   'ios' (iPhone, iPad, and an iPad that reports itself as a Mac with a touch screen), 'android', 'computer', or 'other': a phone or
+   tablet with no store we are on (Amazon Fire with the Silk browser or a KF... model name, and HarmonyOS phones without Google Play). */
+function appDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Silk|\bKF[A-Z]+\b|HarmonyOS/.test(u)) return 'other'; return /Android/i.test(u) ? 'android' : 'computer'; }
+/* APP_BADGES (portal/index.html, written by _tools/app_badges.py from _tools/app_badges.json) holds one prompt per device: ios and
+   android are a pop-up after sign-in, computer a small card on Home. A piece is '' while its stores are off, and then nothing shows.
+   Never from the phone app, while paused, in the home-screen web app, or before sign-in. Not now, Escape or a store button hide it
+   on this device for 30 days (sp_appnudge holds only the time); if storage fails, Not now still holds for this page load. */
+var APN_KEY = 'sp_appnudge', APN_MS = 30 * 86400000;
+function apnHtml() { var k = appDevice(), b = k !== 'other' && APP_BADGES && typeof APP_BADGES === 'object' ? APP_BADGES[k] : ''; return typeof b === 'string' ? b : ''; }
+function apnHidden() { if (S.apnOff) return true; var v = lsGet(APN_KEY), t = /^\d{13}$/.test(v || '') ? +v : NaN, now = Date.now(); return t <= now + 60000 && now - t < APN_MS; }
+function apnOn() { return S.status === 'ready' && !!S.data && !S.fromApp && !paused() && !standalone() && !apnHidden() && !!apnHtml(); }
+/* the computer card on Home (vHome) */
+function apnCard() { return appDevice() === 'computer' && apnOn() ? apnHtml() : ''; }
+/* the phone pop-up: decided once per page load, on Home, right after the portal loads (r18AfterLoad) */
+function apnOpen() {
+  if (S.apnAsked) return; S.apnAsked = true;
+  if (appDevice() === 'computer' || appDevice() === 'other' || S.view !== 'home' || S.flow || S.deck || !apnOn() || document.querySelector('.ms-wrap, .apn-wrap')) return;
+  var prev = document.activeElement;
+  document.body.insertAdjacentHTML('beforeend', apnHtml());
+  var w = document.querySelector('.apn-wrap'); if (!w) return;
+  w._prev = prev;
+  var app = document.getElementById('app'); if (app) app.setAttribute('inert', '');
+  var h = w.querySelector('#apnH'); try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
+}
+/* Not now, Escape, a tap outside the card or a store button: hidden here for 30 days; the keyboard goes back where it was */
+function apnClose() {
+  S.apnOff = true; lsSet(APN_KEY, String(Date.now()));
+  var w = document.querySelector('.apn-wrap');
+  if (!w) { if (S.status === 'ready') { S.focusTo = '.ptitle h1'; render(); } return; } /* the computer card on Home */
+  var prev = w._prev; w.remove();
+  var app = document.getElementById('app'); if (app) app.removeAttribute('inert');
+  var t = prev && prev !== document.body && document.contains(prev) ? prev : document.querySelector('.ptitle h1');
+  if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  if (t.classList && t.classList.contains('apn-wrap')) { apnClose(); return; } /* the dimmed page around the pop-up */
+  if (t.closest('[data-apn] a.sbadge')) apnClose(); /* the store opens; the link itself is never stopped */
+});
 
 /* ---- one-time "Add to home screen" card, with iPhone and Android steps ---- */
-function r18IsIOS() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
 function r18A2hsSeen() { return !!(lsGet('sp_a2hs_once') || lsGet('sp_a2hs')); }
 function r18A2hsDone() { lsSet('sp_a2hs_once', '1'); }
 function r18InstallCard() {
   if (standalone()) { if (!r18A2hsSeen()) r18A2hsDone(); return ''; }
   if (r18A2hsSeen()) return '';
-  var phone = coarse() || r18IsIOS() || /Android/i.test(navigator.userAgent || '');
+  if (appDevice() !== 'computer' && apnHtml()) return ''; /* r19: this phone's store app is on, so the pop-up offers that instead */
+  var phone = coarse() || appDevice() !== 'computer';
   if (!phone && !installEvt) return '';
   var ios = '<div class="a2-os"><h3>iPhone</h3><ol><li>In Safari, tap the Share button (the square with an arrow).</li><li>Tap Add to Home Screen.</li><li>Tap Add.</li></ol></div>';
   var and = '<div class="a2-os"><h3>Android</h3><ol><li>In Chrome, tap the menu (three dots, top right).</li><li>Tap Add to Home screen, or Install app.</li><li>Tap Add or Install.</li></ol></div>';
   var ic = '<div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#F2D98A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7 v7 M8.8 10.8 12 14 l3.2 -3.2"/></svg></div>';
   return '<section class="a2hs a2once" aria-labelledby="a2h-h">' + ic + '<div><h2 id="a2h-h">Add Steady Path to your home screen</h2><p>It opens full screen, like an app, one tap from your jobs.</p></div>' +
     (installEvt ? '<div class="row"><button type="button" class="btn gold" data-a2hs-go>Add it now</button></div>' : '') +
-    '<div class="a2-steps">' + (r18IsIOS() ? ios + and : and + ios) + '</div>' +
+    '<div class="a2-steps">' + (appDevice() === 'ios' ? ios + and : and + ios) + '</div>' +
     '<div class="row"><button type="button" class="btn ghost" data-a2hs-done>Got it, don\'t show this again</button></div></section>';
 }
 window.addEventListener('appinstalled', function () { r18A2hsDone(); if (S.status === 'ready') render(); });
@@ -241,6 +282,7 @@ document.addEventListener('click', function (e) {
   var t = e.target.closest && e.target.closest('button'); if (!t) return; var d = t.dataset;
   if (d.a2hsDone != null) { r18A2hsDone(); S.focusTo = '.ptitle h1'; render(); return; }
   if (d.msclose != null) { r18MsClose(); return; }
+  if (d.apnclose != null) { apnClose(); return; } /* r19: Not now, on the pop-up or the Home card */
   if (d.msfeedback != null) { r18MsClose(function () { go('feedback'); }); return; }
   if (S.status !== 'ready') return;
   if (t.getAttribute('aria-disabled') === 'true' && (d.bmove || d.bclosed || d.bsubmit || d.bfollow)) return;
@@ -256,10 +298,10 @@ document.addEventListener('click', function (e) {
 });
 /* the thank-you note keeps its open or closed state across re-renders */
 document.addEventListener('toggle', function (e) { var el = e.target; if (el && el.matches && el.matches('details[data-ty]')) { S.tyOpen = S.tyOpen || {}; S.tyOpen[el.getAttribute('data-ty')] = el.open; } }, true);
-/* the celebration: Escape closes it; Tab stays inside it */
+/* the celebration and the r19 app pop-up: Escape closes it; Tab stays inside it */
 document.addEventListener('keydown', function (e) {
-  var w = document.querySelector('.ms-wrap'); if (!w) return;
-  if (e.key === 'Escape') { e.preventDefault(); r18MsClose(); return; }
+  var w = document.querySelector('.ms-wrap, .apn-wrap'); if (!w) return;
+  if (e.key === 'Escape') { e.preventDefault(); if (w.classList.contains('apn-wrap')) apnClose(); else r18MsClose(); return; }
   if (e.key !== 'Tab') return;
   var f = [].slice.call(w.querySelectorAll('button, a[href]')); if (!f.length) return;
   var i = f.indexOf(document.activeElement);
@@ -983,9 +1025,9 @@ function vMore() {
   return shell('more', 'More', '') + '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain m-main">' + (tools.length ? '<section class="m-grp" aria-labelledby="mToolsH"><h2 class="sec-h" id="mToolsH">Your tools</h2>' + list(tools) + '</section>' : '') +
     '<section class="m-grp" aria-labelledby="mAcctH"><h2 class="sec-h" id="mAcctH">Your account</h2>' + list(rows) + '</section>' +
-    /* r10: the app store buttons (APP_BADGES in portal/index.html, from _tools/app_badges.json; empty while both are off). Not for a
+    /* r10: the app store buttons (APP_BADGES.more in portal/index.html, from _tools/app_badges.json; empty while both are off). Not for a
        visitor already in the app, and not while paused, so nothing competes with picking a plan. */
-    (typeof APP_BADGES === 'string' && APP_BADGES && !S.fromApp && !paused() ? APP_BADGES : '') +
+    (APP_BADGES && typeof APP_BADGES.more === 'string' && !S.fromApp && !paused() ? APP_BADGES.more : '') +
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p></footer>' + legalLinks() + '</main>' + tabbar('more');
 }
 
@@ -1213,7 +1255,8 @@ function vHome() {
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
   return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub), k === 'none' ? 'homeRest' : 'homeHello') + /* r20: Sam rests when nothing needs the client */ '<div class="pband" aria-hidden="true"></div>' +
     '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + (k === 'answers' ? '' : daHomeCard()) + /* C16: answers for documents (r1: the hero asks when they hold anything up) */
-    '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' + r42WeekHtml() +
+    '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' +
+    apnCard() + /* r19: on a computer, a small card with the stores that are on (APP_BADGES.computer), first under the next step */ r42WeekHtml() +
     (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
     (fresh ? r1Welcome(needs) : '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
     stops.map(function (s) { var on = hot === s[0];
