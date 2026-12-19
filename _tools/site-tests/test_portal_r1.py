@@ -533,6 +533,16 @@ def test_from_app_no_link_leaves_the_portal_but_privacy_and_terms(open_page):
     no_post(page)
 
 
+@pytest.mark.parametrize('path', sorted(SAFE_OUT))
+def test_safe_out_pages_show_no_price(open_page, path):
+    """Dec 19, 2026: the Terms now explain payments, renewals and refunds. A visitor from the app may open them (and the privacy
+    policy), so they state no price or founding code: the price is shown only in Plan & billing on the website."""
+    page = open_page(path, wait=600)
+    text = page.evaluate("() => document.body.innerText + ' ' + [...document.querySelectorAll('meta[name=description], meta[property=\"og:description\"]')].map(m => m.content).join(' ')")
+    assert not re.search(r'\$\s?\d', text), '%s shows a price' % path
+    assert 'FOUNDING' not in text and 'with code' not in text, '%s names the founding code' % path
+
+
 def test_from_app_sign_in_screen_has_no_join_or_app_or_home_link(open_page):
     page = open_page('/portal/?from=app', wait=900)
     out = set(page.evaluate(OUT_JS)) - SAFE_OUT

@@ -119,19 +119,29 @@
   "video_caption_trial": "Free for 14 days.",
   "video_no_card": "It takes about fifteen minutes, and there is no card.",
   "portal_cancel_notice": "You may cancel within 3 business days of your first payment and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
-  "terms_trial": "While Steady Path is in its pilot, the service is free for 7 days for anyone who signs up on or after November 10, 2026.",
-  "terms_no_card": "No card is needed.",
-  "terms_price_in_writing": "Before your pilot ends, you'll get the price in writing, and you only pay if you say yes.",
-  "terms_no_renew": "Nothing renews or charges on its own.",
-  "terms_paid_service": "If you choose to keep going after the pilot, the fees, refunds and how to cancel are set out in a written agreement before any charge.",
-  "terms_ok_in_writing": "Nothing is charged without your OK in writing.",
-  "terms_earlier_pilots": "If you signed up earlier, you keep the free pilot you signed up under: 60 days if you signed up before November 1, 2026, or 30 days if you signed up from November 1 to November 9, 2026.",
-  "terms_pilot_counted": "Every free pilot is counted from the day your first job matches arrive, not the day you sign up.",
-  "terms_heading": "The free pilot",
-  "terms_meta": "the free pilot, how AI is used, and your rights.",
-  "privacy_not_all": "Paid plans are not available to every client yet.",
+  "terms_heading": "Payments, renewals, refunds and cancelling",
+  "terms_h_free": "<h3>Your free days</h3>",
+  "terms_h_end": "<h3>When your free days end</h3>",
+  "terms_h_renews": "<h3>How your plan renews</h3>",
+  "terms_h_cancel": "<h3>How to cancel</h3>",
+  "terms_h_refunds": "<h3>Refunds</h3>",
+  "terms_trial": "The service is free for 7 days for anyone who signs up on or after [RELEASE DATE].",
+  "terms_earlier_trials": "If you signed up earlier, you keep the free days you signed up with: 14 days if you signed up from November 10, 2026 to the day before [RELEASE DATE], 30 days if you signed up from November 1 to November 9, 2026, or 60 days if you signed up before November 1, 2026.",
+  "terms_days_counted": "Your free days are counted from the day your first job matches arrive, not the day you sign up. You pay nothing during your free days, and we don't ask for a card.",
+  "terms_days_end": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before October 26, 2026, your access is never paused.",
+  "terms_who_can_buy": "Paid plans are open to clients in New Jersey and New York, and to remote clients: everyone listed under Who can use this.",
+  "terms_starting": "The Steady Path Plan is a monthly plan. Before the payment page opens, you see the price, how often you pay, how to cancel and how refunds work, and you tick a box to agree. Payments are handled by Stripe, a payment company. You can pay by card, or with Apple Pay or Google Pay where your device supports them. Your first payment is on the day you start your plan, and starting a plan during your free days ends them. If you used a code that lowers your price for as long as you keep the plan, your price stays at that lower amount.",
+  "terms_renews": "Your plan renews on its own every month until you cancel. After your first payment, you pay the same amount every month on the same date, charged to the card or wallet you used. We email you these terms after you start your plan.",
+  "terms_cancel": "There is no minimum. You can cancel anytime online in your portal: open More, then Plan &amp; billing, then Manage billing. You can also cancel by emailing <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a>. To stop your next charge, cancel before your next payment date. When you cancel, your plan runs to the end of the month you already paid for and does not renew. Asking us to delete your account does not cancel a paid plan or stop charges.",
+  "terms_hired": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we cancel your plan that day. No charges are made after that day. You can also tell us by email; we then cancel your plan and refund any charge made after the day you told us. Stopping billing does not refund the month you already paid for, unless you are still within the 3 business days below.",
+  "terms_refunds": "You may cancel within 3 business days of your first payment and get a full refund. After those 3 business days, we don't refund the rest of a month you already paid for. Business days are Monday to Friday, not counting New Jersey state holidays.",
+  "terms_addons": "Add-ons are one-time purchases and never renew. You see the price of an add-on before you pay for it. An add-on is refunded in full if we have not started work on it. Once we have started work on an add-on, it is not refunded.",
+  "terms_mistakes": "If we charge you by mistake, email us and we refund the mistaken charge.",
+  "terms_price_changes": "If we change the price of a plan you already pay for, we email you at least 14 days before the new price starts, and say what changes and when. The new price starts only after that email. If you don't want to pay the new price, cancel before it starts. If you are charged the new price and cancel within 14 days of that charge, we refund the unused part of that month.",
+  "terms_meta": "free days and payments, how AI is used, and your rights.",
+  "privacy_who_can_buy": "Paid plans are open to clients in New Jersey and New York, and to remote clients.",
   "privacy_payments_record": "if you buy a paid plan or add-on in your portal: before the payment page opens, we record what you agreed to buy, the time, and the date of the terms you were shown.",
-  "privacy_hired_record": "If you tell us in your portal that you were hired, we record that date and get a note, so your plan can end.",
+  "privacy_hired_record": "If you tell us in your portal that you were hired, we record that date, and we cancel your plan with Stripe that day.",
   "privacy_stripe": "handles payments for paid plans and add-ons.",
   "privacy_manage_cancel": "You manage or cancel a plan on Stripe's billing page.",
   "privacy_kept_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, and Stripe keeps its own payment records."
@@ -546,35 +556,67 @@
   "portal_cancel_notice": {
    "portal/index.html": 1
   },
-  "terms_trial": {},
-  "terms_no_card": {
-   "terms/index.html": 1
-  },
-  "terms_price_in_writing": {
-   "terms/index.html": 1
-  },
-  "terms_no_renew": {
-   "terms/index.html": 1
-  },
-  "terms_paid_service": {
-   "terms/index.html": 1
-  },
-  "terms_ok_in_writing": {
-   "terms/index.html": 1
-  },
-  "terms_earlier_pilots": {
-   "terms/index.html": 1
-  },
-  "terms_pilot_counted": {
-   "terms/index.html": 1
-  },
   "terms_heading": {
+   "terms/index.html": 1
+  },
+  "terms_h_free": {
+   "terms/index.html": 1
+  },
+  "terms_h_end": {
+   "terms/index.html": 1
+  },
+  "terms_h_renews": {
+   "terms/index.html": 1
+  },
+  "terms_h_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_h_refunds": {
+   "terms/index.html": 1
+  },
+  "terms_trial": {
+   "terms/index.html": 1
+  },
+  "terms_earlier_trials": {
+   "terms/index.html": 1
+  },
+  "terms_days_counted": {
+   "terms/index.html": 1
+  },
+  "terms_days_end": {
+   "terms/index.html": 1
+  },
+  "terms_who_can_buy": {
+   "terms/index.html": 1
+  },
+  "terms_starting": {
+   "terms/index.html": 1
+  },
+  "terms_renews": {
+   "terms/index.html": 1
+  },
+  "terms_cancel": {
+   "terms/index.html": 1
+  },
+  "terms_hired": {
+   "terms/index.html": 1
+  },
+  "terms_refunds": {
+   "terms/index.html": 1
+  },
+  "terms_addons": {
+   "terms/index.html": 1
+  },
+  "terms_mistakes": {
+   "terms/index.html": 1
+  },
+  "terms_price_changes": {
    "terms/index.html": 1
   },
   "terms_meta": {
    "terms/index.html": 2
   },
-  "privacy_not_all": {
+  "privacy_who_can_buy": {
    "privacy/index.html": 1
   },
   "privacy_payments_record": {

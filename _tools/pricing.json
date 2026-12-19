@@ -158,48 +158,88 @@
       "text": "You may cancel within 3 business days of your first payment and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
       "why": "NJ cancellation notice (portal/index.html, CANCEL_NOTICE), marked for attorney review in the code: change only with the owner's (and, once consulted, the attorney's) wording. Dec 19, 2026: 'of signing up' became 'of your first payment' (owner decision) to match the Terms."
     },
-    "terms_trial": {
-      "text": "While Steady Path is in its pilot, the service is free for {trial_days} days for anyone who signs up on or after November 10, 2026.",
-      "why": "Legal terms: write the new trial rule and keep the earlier sign-up dates, then change 'Last updated' on the terms page."
-    },
-    "terms_no_card": {
-      "text": "No card is needed.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_price_in_writing": {
-      "text": "Before your pilot ends, you'll get the price in writing, and you only pay if you say yes.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_no_renew": {
-      "text": "Nothing renews or charges on its own.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_paid_service": {
-      "text": "If you choose to keep going after the pilot, the fees, refunds and how to cancel are set out in a written agreement before any charge.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_ok_in_writing": {
-      "text": "Nothing is charged without your OK in writing.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_earlier_pilots": {
-      "text": "If you signed up earlier, you keep the free pilot you signed up under: 60 days if you signed up before November 1, 2026, or 30 days if you signed up from November 1 to November 9, 2026.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_pilot_counted": {
-      "text": "Every free pilot is counted from the day your first job matches arrive, not the day you sign up.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
     "terms_heading": {
-      "text": "The free pilot",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "Payments, renewals, refunds and cancelling",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_h_free": {
+      "text": "<h3>Your free days</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_end": {
+      "text": "<h3>When your free days end</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_renews": {
+      "text": "<h3>How your plan renews</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_cancel": {
+      "text": "<h3>How to cancel</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_refunds": {
+      "text": "<h3>Refunds</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_trial": {
+      "text": "The service is free for {trial_days} days for anyone who signs up on or after [RELEASE DATE].",
+      "why": "Legal terms: the trial length for new sign-ups. When values.trial_days changes, write the new rule and the date it starts, keep the earlier groups (terms_earlier_trials), and change 'Last updated' on the terms page. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
+    },
+    "terms_earlier_trials": {
+      "text": "If you signed up earlier, you keep the free days you signed up with: 14 days if you signed up from November 10, 2026 to the day before [RELEASE DATE], 30 days if you signed up from November 1 to November 9, 2026, or 60 days if you signed up before November 1, 2026.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
+    },
+    "terms_days_counted": {
+      "text": "Your free days are counted from the day your first job matches arrive, not the day you sign up. You pay nothing during your free days, and we don't ask for a card.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_days_end": {
+      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before October 26, 2026, your access is never paused.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_who_can_buy": {
+      "text": "Paid plans are open to clients in New Jersey and New York, and to remote clients: everyone listed under Who can use this.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_starting": {
+      "text": "The Steady Path Plan is a monthly plan. Before the payment page opens, you see the price, how often you pay, how to cancel and how refunds work, and you tick a box to agree. Payments are handled by Stripe, a payment company. You can pay by card, or with Apple Pay or Google Pay where your device supports them. Your first payment is on the day you start your plan, and starting a plan during your free days ends them. If you used a code that lowers your price for as long as you keep the plan, your price stays at that lower amount.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_renews": {
+      "text": "Your plan renews on its own every month until you cancel. After your first payment, you pay the same amount every month on the same date, charged to the card or wallet you used. We email you these terms after you start your plan.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_cancel": {
+      "text": "There is no minimum. You can cancel anytime online in your portal: open More, then Plan &amp; billing, then Manage billing. You can also cancel by emailing <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a>. To stop your next charge, cancel before your next payment date. When you cancel, your plan runs to the end of the month you already paid for and does not renew. Asking us to delete your account does not cancel a paid plan or stop charges.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_hired": {
+      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we cancel your plan that day. No charges are made after that day. You can also tell us by email; we then cancel your plan and refund any charge made after the day you told us. Stopping billing does not refund the month you already paid for, unless you are still within the 3 business days below.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_refunds": {
+      "text": "You may cancel within 3 business days of your first payment and get a full refund. After those 3 business days, we don't refund the rest of a month you already paid for. Business days are Monday to Friday, not counting New Jersey state holidays.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_addons": {
+      "text": "Add-ons are one-time purchases and never renew. You see the price of an add-on before you pay for it. An add-on is refunded in full if we have not started work on it. Once we have started work on an add-on, it is not refunded.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_mistakes": {
+      "text": "If we charge you by mistake, email us and we refund the mistaken charge.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_price_changes": {
+      "text": "If we change the price of a plan you already pay for, we email you at least 14 days before the new price starts, and say what changes and when. The new price starts only after that email. If you don't want to pay the new price, cancel before it starts. If you are charged the new price and cancel within 14 days of that charge, we refund the unused part of that month.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_meta": {
-      "text": "the free pilot, how AI is used, and your rights.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "free days and payments, how AI is used, and your rights.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
-    "privacy_not_all": {
-      "text": "Paid plans are not available to every client yet.",
+    "privacy_who_can_buy": {
+      "text": "Paid plans are open to clients in New Jersey and New York, and to remote clients.",
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_payments_record": {
@@ -207,7 +247,7 @@
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_hired_record": {
-      "text": "If you tell us in your portal that you were hired, we record that date and get a note, so your plan can end.",
+      "text": "If you tell us in your portal that you were hired, we record that date, and we cancel your plan with Stripe that day.",
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_stripe": {
