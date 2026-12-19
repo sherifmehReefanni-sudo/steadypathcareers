@@ -544,10 +544,15 @@ def test_from_app_sign_in_screen_has_no_join_or_app_or_home_link(open_page):
 
 
 def test_from_app_more_hides_get_the_app_only_for_app_visitors(open_page):
+    # the row's title follows _tools/app_badges.json (APP_PWA, r10): "Get the app" while both store flags are off, "Add to home
+    # screen" once a store button shows (Dec 19, 2026: Google Play is on). Either way it is for web visitors only, as are the buttons.
     page = open_page('/portal/?demo=1&v=more', wait=1000)
-    assert 'Get the app' in page.locator('main').inner_text()
+    row = page.evaluate('APP_PWA[0]')
+    assert row in ('Get the app', 'Add to home screen')
+    assert row in page.locator('main').inner_text()
     page = open_page('/portal/?demo=1&v=more&from=app', wait=1000)
-    assert 'Get the app' not in page.locator('main').inner_text()
+    text = page.locator('main').inner_text()
+    assert row not in text and 'Get the app' not in text and 'Get it on' not in text and 'Download on the' not in text
 
 
 def set_flag_and_load(open_page, value_js):
