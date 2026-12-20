@@ -1,7 +1,7 @@
 # Live payments: website release notes (Dec 19, 2026)
 
 Branch `live-pay-site`. The site side of the release that turns on live Stripe payments. The backend release (trial length for
-new sign-ups, pause from TERMS_EFFECTIVE, regions, the hired stop, the renewal-terms email) ships with it.
+new sign-ups, pause for new sign-ups from TRIAL7_FROM (TERMS_EFFECTIVE stays blank, so no earlier sign-up is paused), regions, the hired stop, the renewal-terms email) ships with it.
 
 ## What changes
 
@@ -44,4 +44,4 @@ Steps:
 ## Not in this repo
 
 Stripe live prices, Payment Links and customer portal settings (cancel at period end, no retention step), the FOUNDING coupon and
-its promotion code, the renewal-terms email, the notice email to existing clients, and the store listings.
+its promotion code, the renewal-terms email, and the store listings. No notice email to existing clients (owner decision, Dec 20, 2026).
