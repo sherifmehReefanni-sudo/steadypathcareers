@@ -217,7 +217,7 @@
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_hired": {
-      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we stop your billing that day. No charges are made after that day. You can also tell us by email; we then stop your billing and refund any charge made after the day you told us. You keep your plan to the end of the month you already paid for. That month is not refunded, unless you are still within the 3 business days below.",
+      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we stop your billing that day. No charges are made after that day. You can also tell us by email; we then stop your billing and refund any charge made after the day you told us. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop the day you tell us. That month is not refunded, unless you are still within the 3 business days below.",
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_refunds": {
