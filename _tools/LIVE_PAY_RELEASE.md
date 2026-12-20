@@ -16,24 +16,25 @@ new sign-ups, pause from TERMS_EFFECTIVE, regions, the hired stop, the renewal-t
 
 ## The release step: fill in the dates, swap the Stripe links, then check with SP_RELEASE=1
 
-The Terms and Privacy pages hold two placeholders until the release:
+The Terms and Privacy pages hold one placeholder until the release:
 
 - `[RELEASE DATE]`: the day new sign-ups get the new trial and the new Terms. The backend's TRIAL7_FROM is 00:00 New York time on
   that day.
-- `[EFFECTIVE DATE]`: the day the new Terms take effect for existing clients, at least 14 days after the notice email. It must
-  equal the backend's TERMS_EFFECTIVE.
+- No `[EFFECTIVE DATE]` (owner decision, Dec 20, 2026): no notice email is sent. Clients who signed up before the release
+  are bound by the new Terms only when they start a plan, and are never paused, so the backend's TERMS_EFFECTIVE stays
+  blank. Pausing them later needs a Terms change with 14 days' notice by email first.
 
 Steps:
 
-1. Replace every `[RELEASE DATE]` and `[EFFECTIVE DATE]` in `terms/index.html` and `privacy/index.html` with the real dates
-   (for example December 22, 2026). Write the same dates in the matching `by_hand` phrases in `_tools/pricing.json`
+1. Replace every `[RELEASE DATE]` in `terms/index.html` and `privacy/index.html` with the real date
+   (for example December 22, 2026). Write the same date in the matching `by_hand` phrases in `_tools/pricing.json`
    (terms_trial, terms_earlier_trials, terms_days_end), then run `python3 _tools/pricing.py` and `python3 _tools/pricing.py --check`.
 2. Swap the five Stripe links in `BILLING_LINKS` (portal/index.html) for live ones: `plan`, `linkedin`, `salary` and `call`
    (live Payment Links, buy.stripe.com/...) and `portal` (the live customer portal login link, billing.stripe.com/p/login/...).
    The live `plan` Payment Link must allow promotion codes, so a buyer can enter FOUNDING. Each Payment Link sends the buyer back to
    /portal/?v=billing&paid=plan (or linkedin, salary, call). Then bump `sw.js` V.
-3. Set the backend's TERMS_DATE to the release date, TRIAL7_FROM to that day at 00:00 New York time, and TERMS_EFFECTIVE to the
-   effective date.
+3. Set the backend's TERMS_DATE to the release date and TRIAL7_FROM to that day at 00:00 New York time. Leave TERMS_EFFECTIVE
+   blank and queue no notice email.
 4. Run the site checks with the release flag:  `cd _tools/site-tests && SP_RELEASE=1 python3 -m pytest`
    The check `test_release_has_no_date_placeholders` (test_site_hygiene.py) fails while any served page still holds a date
    placeholder or a Stripe test link (buy.stripe.com/test_ or billing.stripe.com/p/login/test_). Without the flag it is skipped;
