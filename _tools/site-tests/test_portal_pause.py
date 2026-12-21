@@ -33,7 +33,7 @@ PAUSE_JS = """(billing, emailed) => {
     ['fit', 'profile', 'messages', 'week', 'caps', 'ready', 'docAnswers'].forEach(function (k) { delete d[k]; });
     d.milestones = { on: false, reached: [], unseen: [] };
     var c = d.client; c.trialEnds = iso(-3); c.payFloor = ''; c.weeklyNote = %s; c.lastTouch = ''; c.lastFeedback = ''; c.home = ''; c.std = '';
-    if (billing === 'off') delete d.billing; else if (billing === 'nj') d.billing.region = 'NJ';
+    if (billing === 'off') delete d.billing; else if (billing === 'closed') d.billing.open = false; else if (billing === 'nj') d.billing.region = 'NJ';
     d.pause = { reason: 'trial_ended', since: iso(-2), trialEnds: iso(-3) }; if (emailed) d.pause.emailed = true;
     return d;
   }; })(window.SP_DEMO);
@@ -180,7 +180,7 @@ def test_paused_web_visit_keeps_its_copy(open_page):
 
 
 # ---- 6. billing off (production today) or not buyable: no purchase links ----
-@pytest.mark.parametrize('billing', ['off', 'ny'])
+@pytest.mark.parametrize('billing', ['off', 'closed'])
 def test_paused_billing_off_or_closed_shows_no_purchase(open_page, billing):
     page = paused_portal(open_page, 'home', billing=billing)
     t = main_text(page)

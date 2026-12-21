@@ -79,8 +79,8 @@ def phero(cur, kicker, h1, sub, cta, art):
 def finale(h2, p):
     return f'<section class="finale" data-mile style="--a:#0B4A52"><div class="wrap"><h2>{h2}</h2><p>{p}</p><a class="btn gold" href="/start/">Start free</a></div>{FIN_SVG}</section>\n'
 
-OFFER_H = 'Want Steady Path Careers to run your search? Free for 14 days.'
-OFFER_P = 'When you&#x27;re ready, Steady Path Careers finds and checks openings that fit, sends only jobs with pay posted by the employer, and tailors your resume for each job you pick. You send every application. Try it free for 14 days.'
+OFFER_H = 'Want Steady Path Careers to run your search? Free for 7 days.'
+OFFER_P = 'When you&#x27;re ready, Steady Path Careers finds and checks openings that fit, sends only jobs with pay posted by the employer, and tailors your resume for each job you pick. You send every application. Try it free for 7 days.'
 
 # ---------------------------------------------------------------- shared small CSS for /free/ pages
 BASE_CSS = r'''

@@ -285,7 +285,9 @@ def test_app_page_both_off_is_byte_identical_to_c21d003():
         pytest.skip('commit c21d003 is not in this clone')
     # r18 (Dec 16, 2026): the social image changed, so every page's og/twitter image ?v= stamp moved on purpose; the
     # stamp is not part of what the badge switch touches, so it is set aside here and everything else must match
-    stamp = lambda h: re.sub(r'(/img/og[^"?]*\?v=)\d{8}', r'\g<1>STAMP', h)
+    # Dec 19, 2026: the trial length (values.trial_days in _tools/pricing.json, applied by pricing.py) went from 14 to 7 days; it is
+    # not part of what the badge switch touches either, so the day count is set aside the same way
+    stamp = lambda h: re.sub(r'(?i)(free for )\d+( days)', r'\g<1>N\g<2>', re.sub(r'(/img/og[^"?]*\?v=)\d{8}', r'\g<1>STAMP', h))
     assert stamp(pages_for('both off')[APP]) == stamp(old)
 
 

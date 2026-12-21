@@ -1,17 +1,17 @@
 {
   "_read_me": [
-    "The one place for the site's prices, trial length and billing wording: every sentence on the site, in the portal and in the intake form that states a price, the trial length, or how paying, renewing, refunds, cancelling, charges, paid plans, the free pilot, cards or the founding offer work.",
+    "The one place for the site's prices, trial length and billing wording: every sentence on the site, in the portal and in the intake form that states a price, the trial length, or how paying, renewing, refunds, cancelling, charges, paid plans, the free trial, cards or the founding offer work.",
     "To change a price or the trial length: edit 'values', then run  python3 _tools/pricing.py  from the site root. To change billing wording: edit the sentence here and run the same command. It rewrites every page, script and page builder that says it, gives a changed script a new ?v= wherever it is loaded (and sw.js a new V when it lists it), and records where each sentence is in pricing.applied.json.",
     "Write each phrase exactly as it is in the source (HTML entities such as &amp; included), with a plain apostrophe ('). The tool also finds and keeps the forms &#39;, &#x27; and \\'. Portal phrases are the literal pieces of its script strings, so a few are fragments (the date or day count is joined on by the script).",
     "'by_hand' phrases and 'by_hand_files' are never edited by the tool (apart from the ?v= cache stamps in those files): the legal terms and privacy policy, the attorney-reviewed cancellation notice, the recorded welcome video (transcript and captions) and the social images. The site check fails until a person updates them.",
     "The site check (_tools/site-tests/test_pricing.py) fails when: pricing.json was edited and the tool was not run; any file states a trial length or one of our prices ($N a month, $N today, $N with code, the add-on prices) that is not inside a phrase here; any billing wording (refund, renew, charge, cancel anytime or within, billing stops or ends, paid plan, payment page, free pilot or days, no card, founding, subscription, first charge) is not inside a phrase here or in that file's 'not_ours'; a phrase is no longer where it was recorded; a 'not_ours' entry's file is gone or no longer has that text; one of our files is loaded with different ?v= stamps in different places; or a served page (all its text, closed FAQ answers and meta descriptions included) states another number.",
     "Not caught: a reworded billing sentence that uses none of those words and no number, unless it replaced a recorded phrase (then the place check fails); weekly prices outside the phrases here; text inside images or the video's sound.",
     "'not_ours' maps a file to text in it about other people's prices or charges (third-party fees, EEOC charges, job titles) that the check must not read as ours. Each entry counts only in its own file, so the same words on any other page are still checked.",
-    "The founding offer switch: 'founding_open' (true or false) turns the founding offer on or off on every page at once. Flip it, then run  python3 _tools/pricing.py : it rewrites the portal's FOUNDING_OPEN line (phrase portal_founding_switch; the portal shows its founding ribbon, offer line and renewal-terms lines only while it is true), and writes each phrase in 'founding_closed' with its closed text instead (static pages, such as the FAQ after the live release). A phrase that names the founding offer and has no closed text may only be in portal/index.html; the check fails otherwise. When and how to flip it: _tools/FOUNDING_SWITCH.md.",
-    "Not in this repo, so not covered: Stripe prices and the FOUNDING coupon, the renewal-terms email in the Apps Script backend (renewalTermsEmail_), and the store listings. The Steady Path app states no prices or trial length on purpose; its own test keeps it that way."
+    "The founding offer switch: 'founding_open' (true or false) turns the founding offer on or off on every page at once. Flip it, then run  python3 _tools/pricing.py : it rewrites the portal's FOUNDING_OPEN line (phrase portal_founding_switch; the portal shows its founding ribbon, offer line and renewal-terms lines only while it is true), and writes each phrase in 'founding_closed' with its closed text instead (static pages, such as the FAQ cost answer). A phrase that names the founding offer and has no closed text may only be in portal/index.html; the check fails otherwise. When and how to flip it: _tools/FOUNDING_SWITCH.md.",
+    "Not in this repo, so not covered: Stripe prices and the FOUNDING coupon, the backend's trial length for new sign-ups and its renewal-terms email, and the store listings. The Steady Path app states no prices or trial length on purpose; its own test keeps it that way."
   ],
   "values": {
-    "trial_days": "14",
+    "trial_days": "7",
     "plan_monthly": "99",
     "founding_monthly": "79",
     "founding_seats": "10",
@@ -21,11 +21,11 @@
     "addon_call": "59"
   },
   "founding_open": true,
-  "founding_closed": {},
+  "founding_closed": {"faq_not_open": "If you continue, your plan renews every month until you cancel."},
   "phrases": {
     "free_for": "Free for {trial_days} days.",
     "free_for_heading": "Free for {trial_days} days",
-    "free_for_pilot": "Try it free for {trial_days} days.",
+    "free_for_try": "Try it free for {trial_days} days.",
     "no_card_needed": "No card needed.",
     "no_card": "No card.",
     "start_button": "Start my free {trial_days} days",
@@ -37,24 +37,24 @@
     "card_then": "Then <b>${plan_monthly} a month</b> if you continue.",
     "card_no_card": "No card to start",
     "card_no_renew": "Nothing renews or charges during the trial",
-    "hired_stops": "When you're hired, tap I got hired, then confirm the cancel, and billing stops",
-    "card_terms": "You'll always see the final price and terms in writing before any charge.",
+    "hired_stops": "When you're hired, tap I got hired, then Confirm, and billing stops that day",
+    "card_terms": "If you continue, your plan renews every month until you cancel, and you can cancel anytime online.",
     "faq_then": "Then ${plan_monthly} a month if you choose to continue.",
-    "faq_not_open": "Paid plans haven't opened yet, and you'll always see the final price and terms in writing before any charge.",
-    "faq_no_renew": "Nothing renews or charges on its own, and no card is needed to start.",
+    "faq_not_open": "If you continue, your plan renews every month until you cancel. The first {founding_seats} members pay ${founding_monthly} a month with code {founding_code}, for as long as they keep the plan.",
+    "faq_no_renew": "Nothing is charged during your free days, and no card is needed to start.",
     "faq_keep_length": "Already a client? Your free days keep the length you signed up with.",
-    "faq_after_pilot": "You choose: keep going at ${plan_monthly} a month, pause, or stop.",
-    "faq_cancel_pilot": "During your free days there is nothing to cancel.",
-    "faq_cancel_card": "No card is on file, nothing renews or charges on its own, and you only pay if you choose to continue at ${plan_monthly} a month.",
-    "faq_cancel_after": "If you keep going after your free days, refunds and how to cancel are set out in a written agreement before any charge, and nothing is charged without your OK in writing.",
-    "guide_pay_after_pilot": "You pay (after a free trial here).",
+    "faq_after_trial": "You choose: keep going at ${plan_monthly} a month, or stop. If you don't pick a plan, new job matches can pause until you do. The terms say when. Nothing is lost.",
+    "faq_cancel_trial": "During your free days there is nothing to cancel.",
+    "faq_cancel_card": "No card is on file then, and you only pay if you choose to continue at ${plan_monthly} a month.",
+    "faq_cancel_after": "If you keep going after your free days, your plan renews monthly until you cancel. There is no minimum: cancel anytime online from your portal, or by emailing hello@steadypathcareers.com, and cancelling stops all future charges. If you cancel within 3 business days of your first payment, you get a full refund.",
+    "guide_pay_after_trial": "You pay (after a free trial here).",
     "portal_how_free": "Try everything, no card needed.",
     "portal_how_plan": "${plan_monthly} a month while you search.",
-    "portal_hired_step": "Tap I got hired, confirm the cancel, and no more charges.",
+    "portal_hired_step": "Tap I got hired, then Confirm, and billing stops that day.",
     "portal_one_plan": "One simple plan. Cancel anytime, including the day you're hired.",
     "portal_price_digits": "<span class=\"nv\">{plan_monthly}</span><span class=\"nw\">{plan_monthly}</span>",
     "portal_price_sr": "<span class=\"sr\">${plan_monthly} a month</span>",
-    "portal_hired_stops": "When you're hired, billing stops as soon as you confirm the cancel.",
+    "portal_hired_stops": "When you're hired, tap I got hired and confirm. Billing stops that day.",
     "portal_founding_offer": "First {founding_seats} members pay ${founding_monthly} a month with code {founding_code}.",
     "portal_continue": "Continue for ${plan_monthly} a month",
     "portal_renews": "Your plan renews automatically every month until you cancel.",
@@ -62,18 +62,17 @@
     "portal_founding_today": "(${founding_monthly} with code {founding_code})",
     "portal_same_amount": "then the same amount every month on the same date, charged to the card or wallet you use.",
     "portal_founding_stays": "The founding member price stays ${founding_monthly} a month for as long as you keep the plan.",
-    "portal_not_ny": "Paid plans aren't available in New York yet.",
-    "portal_not_area": "Paid plans aren't available in your area yet.",
     "portal_free_continues": "Your free access continues.",
     "portal_addon_linkedin": "['linkedin', 'LinkedIn Profile Makeover', '${addon_linkedin}']",
     "portal_addon_salary": "['salary', 'Salary Negotiation Session', '${addon_salary}']",
     "portal_addon_call": "['call', 'One-on-One Call', '${addon_call}']",
     "faq_q_cost": "What does it cost?",
-    "faq_q_after_pilot": "What happens after your free days?",
+    "faq_q_after_trial": "What happens after your free days?",
     "faq_q_cancel": "Can I cancel anytime?",
     "faq_extra_fee": "It isn't part of the standard service and may carry a separate fee; you'll know the price before any work starts.",
     "services_extra_fee": "It may carry a separate fee, and you'll know the price before any work starts.",
     "transcript_no_card": "It takes about 3 minutes, and there is no card.",
+    "video_note_trial": "New sign-ups get {trial_days} free days.",
     "intake_consent_trial": "I understand it is free for {trial_days} days, that I submit all applications myself, and that no job, interview or pay is promised. I agree to the <a href=\"/terms/\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
     "delete_page_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, when, and which terms you were shown.",
     "delete_page_heading": "If you have a paid plan",
@@ -81,19 +80,21 @@
     "delete_page_cancel_first": "Cancel it first: in your portal, open More, then Plan &amp; billing, then Manage billing.",
     "portal_delete_paid_plan": "You have a paid plan. Sending this request does not cancel your plan or stop charges.",
     "portal_delete_to_cancel": "To cancel, use Plan &amp; billing.",
-    "portal_join_pilot": "Start your free {trial_days} days",
+    "portal_join_trial": "Start your free {trial_days} days",
     "portal_feedback_pay": "Would you pay to keep going after your free trial?",
-    "portal_pilot_ended": "Free trial ended",
-    "portal_pilot_left": "left in your free trial",
-    "portal_on_pilot": "You are on the free trial.",
+    "portal_trial_ended": "Free trial ended",
+    "portal_trial_left": "left in your free trial",
+    "portal_on_trial": "You are on your free trial.",
     "portal_state_billing_ends": "Billing ends on",
     "portal_state_cancel_confirmed": "Your cancel is confirmed.",
     "portal_state_billing_ending": "Billing is ending.",
     "portal_state_billing_stopped": "Billing stopped: you told us you were hired. Congratulations.",
     "portal_state_billing_has_stopped": "Billing has stopped.",
-    "portal_state_hired_pending": "You told us you were hired. Congratulations. Billing stops when you confirm the cancel in Manage billing.",
-    "portal_state_hired_pending_short": "Billing stops when you confirm the cancel in Plan & billing",
-    "portal_state_hired_stopping": "Last step: confirm the cancel in Manage billing so no more charges are made.",
+    "portal_state_hired_pending": "You told us you were hired. Congratulations. We are stopping your billing, and no more charges will be made.",
+    "portal_state_hired_pending_short": "We are stopping your billing",
+    "portal_state_hired_stopping": "We are stopping your billing. No more charges will be made.",
+    "portal_state_hired_manual": "We will stop your billing by hand today. You won't be charged again.",
+    "portal_state_hired_none": "There is no paid plan to stop, so nothing will be charged.",
     "portal_state_plan_ends": "Your plan ends on",
     "portal_state_plan_ending": "Your plan is ending",
     "portal_state_not_charged_again": "You won't be charged again.",
@@ -104,9 +105,9 @@
     "portal_state_past_due_short": "Your last payment did not go through",
     "portal_state_other": "Your plan details are in Manage billing.",
     "portal_state_other_short": "See Plan & billing for your plan details",
-    "portal_pilot_one_day": "You have 1 free day left. Starting your plan now ends it, and your first charge is today.",
-    "portal_pilot_days": "free days left. Starting your plan now ends them, and your first charge is today.",
-    "portal_pilot_no_days": "Starting your plan now ends your free days. Your first charge is today.",
+    "portal_trial_one_day": "You have 1 free day left. Starting your plan now ends it, and your first charge is today.",
+    "portal_trial_days": "free days left. Starting your plan now ends them, and your first charge is today.",
+    "portal_trial_no_days": "Starting your plan now ends your free days. Your first charge is today.",
     "portal_how_free_heading": "Free days",
     "portal_founding_ribbon": "Founding member offer",
     "portal_founding_code_hint": "Have a founding member code? Enter it on the next page.",
@@ -114,10 +115,15 @@
     "portal_renew_heading": "How your plan renews, and how to cancel",
     "portal_no_minimum": "There is no minimum. Cancel anytime online with Manage billing, or by emailing",
     "portal_cancelling_stops": "Cancelling stops all future charges.",
-    "portal_terms_emailed": "We email you these terms after you sign up.",
+    "portal_cancel_deadline": "To stop your next charge, cancel before your next payment date.",
+    "portal_runs_to_end": "When you cancel, your plan runs to the end of the month you already paid for.",
+    "portal_price_change": "If the price changes, we email you at least 14 days before the new price starts.",
+    "portal_pay_ways": "Pay with card, or with Apple Pay or Google Pay where your device supports them.",
+    "portal_addon_refund": "Add-ons are one-time purchases and never renew. An add-on is refunded in full if we have not started work on it.",
+    "portal_terms_emailed": "We email you these terms after you start your plan.",
     "portal_cancel_heading": "Your right to cancel",
     "portal_agree_terms": "renewal and cancellation terms",
-    "portal_hired_confirm": "Next, confirm the cancel to stop billing. Continue?",
+    "portal_hired_confirm": "Confirm, and if you have a plan, billing stops today. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop today.",
     "portal_paid_banner": "Payment received. It can take up to 30 minutes to show here.",
     "portal_consent_failed": "We couldn't record your agreement, so the payment page did not open.",
     "portal_payment_not_opened": "The payment page did not open.",
@@ -136,62 +142,106 @@
   "by_hand": {
     "video_transcript_price": {
       "text": "Free for {trial_days} days. Then ${plan_monthly} a month, only if you choose to continue.",
-      "why": "The welcome video transcript on the home page must match what the video says: re-record the video, then update the transcript and captions."
+      "why": "The welcome video transcript on the home page. The recording says the trial length it was made with (see video_caption_trial); since Dec 19, 2026 the transcript says the current length and a note beside the player (phrase video_note_trial) corrects the recording. When the video is re-recorded, update the transcript and captions and remove that note."
     },
     "video_caption_price": {
       "text": "Then ${plan_monthly} a month, only if you choose to continue.",
       "why": "The welcome video captions (media/*.vtt) must match the recorded voice: re-record the video, then update the captions."
     },
+    "video_caption_trial": {
+      "text": "Free for 14 days.",
+      "why": "Said in the recorded welcome video, so its captions (media/welcome-r55.vtt) keep these words to match the audio, although new sign-ups get the trial length in values (7 days since Dec 19, 2026). The note beside the player (phrase video_note_trial) gives the current length. When the video is re-recorded, update the captions, then delete this item and that note."
+    },
     "video_no_card": {
       "text": "It takes about fifteen minutes, and there is no card.",
       "why": "Said in the recorded welcome video, so its captions (media/welcome-r55.vtt) keep these words to match the audio. Since Dec 15, 2026 the home page transcript says the current form length instead (phrase transcript_no_card), and a note beside the player (The form now takes about 3 minutes.) corrects the recording. When the video is re-recorded, update the captions and remove that note."
     },
-    "terms_trial": {
-      "text": "While Steady Path is in its pilot, the service is free for {trial_days} days for anyone who signs up on or after November 10, 2026.",
-      "why": "Legal terms: write the new trial rule and keep the earlier sign-up dates, then change 'Last updated' on the terms page."
-    },
-    "terms_no_card": {
-      "text": "No card is needed.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_price_in_writing": {
-      "text": "Before your pilot ends, you'll get the price in writing, and you only pay if you say yes.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_no_renew": {
-      "text": "Nothing renews or charges on its own.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_paid_service": {
-      "text": "If you choose to keep going after the pilot, the fees, refunds and how to cancel are set out in a written agreement before any charge.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_ok_in_writing": {
-      "text": "Nothing is charged without your OK in writing.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
     "portal_cancel_notice": {
-      "text": "You may cancel within 3 business days of signing up and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
-      "why": "Attorney-reviewed NJ cancellation notice (portal/index.html, CANCEL_NOTICE): change only with the attorney's wording."
-    },
-    "terms_earlier_pilots": {
-      "text": "If you signed up earlier, you keep the free pilot you signed up under: 60 days if you signed up before November 1, 2026, or 30 days if you signed up from November 1 to November 9, 2026.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
-    },
-    "terms_pilot_counted": {
-      "text": "Every free pilot is counted from the day your first job matches arrive, not the day you sign up.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "You may cancel within 3 business days of your first payment and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.",
+      "why": "NJ cancellation notice (portal/index.html, CANCEL_NOTICE), marked for attorney review in the code: change only with the owner's (and, once consulted, the attorney's) wording. Dec 19, 2026: 'of signing up' became 'of your first payment' (owner decision) to match the Terms."
     },
     "terms_heading": {
-      "text": "The free pilot",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "Payments, renewals, refunds and cancelling",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_h_free": {
+      "text": "<h3>Your free days</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_end": {
+      "text": "<h3>When your free days end</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_renews": {
+      "text": "<h3>How your plan renews</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_cancel": {
+      "text": "<h3>How to cancel</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_h_refunds": {
+      "text": "<h3>Refunds</h3>",
+      "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
+    },
+    "terms_trial": {
+      "text": "The service is free for {trial_days} days for anyone who signs up on or after December 20, 2026.",
+      "why": "Legal terms: the trial length for new sign-ups. When values.trial_days changes, write the new rule and the date it starts, keep the earlier groups (terms_earlier_trials), and change 'Last updated' on the terms page. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
+    },
+    "terms_earlier_trials": {
+      "text": "If you signed up earlier, you keep the free days you signed up with: 14 days if you signed up from November 10, 2026 to the day before December 20, 2026, 30 days if you signed up from November 1 to November 9, 2026, or 60 days if you signed up before November 1, 2026.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
+    },
+    "terms_days_counted": {
+      "text": "Your free days are counted from the day your first job matches arrive, not the day you sign up. You pay nothing during your free days, and we don't ask for a card.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_days_end": {
+      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before December 20, 2026, your access is never paused.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Holds the placeholder [RELEASE DATE] (owner decision Dec 20, 2026: no notice email, so clients who signed up before the release are never paused and the backend's TERMS_EFFECTIVE stays blank)."
+    },
+    "terms_who_can_buy": {
+      "text": "Paid plans are open to clients in New Jersey and New York, and to remote clients: everyone listed under Who can use this.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_starting": {
+      "text": "The Steady Path Plan is a monthly plan. Before the payment page opens, you see the price, how often you pay, how to cancel and how refunds work, and you tick a box to agree. Payments are handled by Stripe, a payment company. You can pay by card, or with Apple Pay or Google Pay where your device supports them. Your first payment is on the day you start your plan, and starting a plan during your free days ends them. If you used a code that lowers your price for as long as you keep the plan, your price stays at that lower amount.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_renews": {
+      "text": "Your plan renews on its own every month until you cancel. After your first payment, you pay the same amount every month on the same date, charged to the card or wallet you used. We email you these terms after you start your plan.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_cancel": {
+      "text": "There is no minimum. You can cancel anytime online in your portal: open More, then Plan &amp; billing, then Manage billing. You can also cancel by emailing <a href=\"mailto:hello@steadypathcareers.com\">hello@steadypathcareers.com</a>. To stop your next charge, cancel before your next payment date. When you cancel, your plan runs to the end of the month you already paid for and does not renew. Asking us to delete your account does not cancel a paid plan or stop charges.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_hired": {
+      "text": "Billing stops the day you tell us you're hired. In your portal, open Plan &amp; billing, tap I got hired, then tap Confirm, and we stop your billing that day. No charges are made after that day. You can also tell us by email; we then stop your billing and refund any charge made after the day you told us. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop the day you tell us. That month is not refunded, unless you are still within the 3 business days below.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_refunds": {
+      "text": "You may cancel within 3 business days of your first payment and get a full refund. After those 3 business days, we don't refund the rest of a month you already paid for. Business days are Monday to Friday, not counting New Jersey state holidays.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_addons": {
+      "text": "Add-ons are one-time purchases and never renew. You see the price of an add-on before you pay for it. An add-on is refunded in full if we have not started work on it. Once we have started work on an add-on, it is not refunded.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_mistakes": {
+      "text": "If we charge you by mistake, email us and we refund the mistaken charge.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
+    },
+    "terms_price_changes": {
+      "text": "If we change the price of a plan you already pay for, we email you at least 14 days before the new price starts, and say what changes and when. The new price starts only after that email. If you don't want to pay the new price, cancel before it starts. If you are charged the new price and cancel within 14 days of that charge, we refund the unused part of that month.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_meta": {
-      "text": "the free pilot, how AI is used, and your rights.",
-      "why": "Legal terms: update by hand and change 'Last updated' on the terms page."
+      "text": "free days and payments, how AI is used, and your rights.",
+      "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
-    "privacy_not_all": {
-      "text": "Paid plans are not available to every client yet.",
+    "privacy_who_can_buy": {
+      "text": "Paid plans are open to clients in New Jersey and New York, and to remote clients.",
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_payments_record": {
@@ -199,7 +249,7 @@
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_hired_record": {
-      "text": "If you tell us in your portal that you were hired, we record that date and get a note, so your plan can end.",
+      "text": "If you tell us in your portal that you were hired, we record that date, and we cancel your plan with Stripe that day.",
       "why": "Privacy policy: update by hand and change its 'Last updated' date."
     },
     "privacy_stripe": {
