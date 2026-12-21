@@ -3771,13 +3771,13 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
    (the backend sends it only when billing is switched on for this client). Only a client billOpen() lets buy gets the consent box, the
    buy buttons and the founding offer; anyone else gets one plain line instead. Every buy first records consent (POST billingConsent); Stripe opens only after that succeeds.
    Demo mode never opens Stripe. ===================== */
-/* Stripe TEST mode links. Switching to live links later is an edit here only. */
+/* Stripe LIVE mode links (live account acct_1UYxO21KwHvNQQnu, Dec 20, 2026). Changing links later is an edit here only. */
 var BILLING_LINKS = {
-  plan: 'https://buy.stripe.com/test_7sYdR26oY5Ce4pla7Y6Vq00',
-  linkedin: 'https://buy.stripe.com/test_28E7sE6oY7Km4pl0xo6Vq01',
-  salary: 'https://buy.stripe.com/test_3cI7sEfZyd4G4pl4NE6Vq02',
-  call: 'https://buy.stripe.com/test_fZu3codRq5Cef3Zfsi6Vq03',
-  portal: 'https://billing.stripe.com/p/login/test_7sYdR26oY5Ce4pla7Y6Vq00',
+  plan: 'https://buy.stripe.com/28E9AL9z1725bGF1J0dQQ03',
+  linkedin: 'https://buy.stripe.com/00w00baD5869cKJgDUdQQ00',
+  salary: 'https://buy.stripe.com/8x2fZ9dPh869eSR1J0dQQ02',
+  call: 'https://buy.stripe.com/7sYaEP8uX3PTbGF73kdQQ01',
+  portal: 'https://billing.stripe.com/p/login/00w00baD5869cKJgDUdQQ00',
   /* The founding offer switch (ribbon, offer line and renewal-terms lines). Never edit it here: it is written by _tools/pricing.py
      from "founding_open" in _tools/pricing.json, which also switches the offer off on every other page (_tools/FOUNDING_SWITCH.md). */
   FOUNDING_OPEN: true

@@ -185,11 +185,11 @@
       "why": "Legal terms: a heading in Payments, renewals, refunds and cancelling. Update by hand and change 'Last updated' on the terms page."
     },
     "terms_trial": {
-      "text": "The service is free for {trial_days} days for anyone who signs up on or after [RELEASE DATE].",
+      "text": "The service is free for {trial_days} days for anyone who signs up on or after December 20, 2026.",
       "why": "Legal terms: the trial length for new sign-ups. When values.trial_days changes, write the new rule and the date it starts, keep the earlier groups (terms_earlier_trials), and change 'Last updated' on the terms page. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
     },
     "terms_earlier_trials": {
-      "text": "If you signed up earlier, you keep the free days you signed up with: 14 days if you signed up from November 10, 2026 to the day before [RELEASE DATE], 30 days if you signed up from November 1 to November 9, 2026, or 60 days if you signed up before November 1, 2026.",
+      "text": "If you signed up earlier, you keep the free days you signed up with: 14 days if you signed up from November 10, 2026 to the day before December 20, 2026, 30 days if you signed up from November 1 to November 9, 2026, or 60 days if you signed up before November 1, 2026.",
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Holds the placeholder [RELEASE DATE]: when the release date is filled in on the page, write the same date here."
     },
     "terms_days_counted": {
@@ -197,7 +197,7 @@
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent."
     },
     "terms_days_end": {
-      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before [RELEASE DATE], your access is never paused.",
+      "text": "Nothing is charged when your free days end, because we don't have a card for you. If you haven't started a plan by then, on the day after your free days end, new job matches and new documents are paused, and your job list is hidden until you start one. You can still sign in, download the documents we already made, and delete your account. Nothing is lost: when your plan starts, your job list, your answers and your applications come back as you left them. If you signed up before December 20, 2026, your access is never paused.",
       "why": "Legal terms (Payments, renewals, refunds and cancelling; owner approval needed): update by hand, change 'Last updated' on the terms page and the Terms date the backend records at consent. Holds the placeholder [RELEASE DATE] (owner decision Dec 20, 2026: no notice email, so clients who signed up before the release are never paused and the backend's TERMS_EFFECTIVE stays blank)."
     },
     "terms_who_can_buy": {
