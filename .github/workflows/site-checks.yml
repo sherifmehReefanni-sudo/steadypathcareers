@@ -70,7 +70,10 @@ jobs:
         run: |
           pip install -r _tools/site-tests/requirements.txt
           python -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter
 
       - name: Run checks, part ${{ matrix.part }} of 4 (${{ env.SP_BASE_URL || 'this commit' }})
         working-directory: _tools/site-tests
+        env:
+          FONTCONFIG_FILE: ${{ github.workspace }}/_tools/site-tests/fonts.conf   # one fixed fallback font (see that file)
         run: python -m pytest
