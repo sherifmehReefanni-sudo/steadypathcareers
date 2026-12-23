@@ -440,23 +440,28 @@ def test_wording_no_em_dash_and_no_banned_words(open_page):
         assert not BANNED.search(t), BANNED.search(t).group(0)
 
 
-def test_at_most_two_sams_welcome_and_done_short_timing(open_page):
+def test_one_sam_on_every_step_each_with_his_own_move_and_short_timing(open_page):
+    """the road look (Dec 23, 2026): one Sam in the scene above the form, on every step: a wave, a tick at each new stop, a cheer at the
+    end (each once per page view: test_sam_placements.py). He is never redrawn while the same stop is on screen."""
     src = open(os.path.join(ROOT, 'assets', 'intake2.js'), encoding='utf-8').read()
-    spans = re.findall(r'<span class="sam-live[^>]*>', src)
-    assert len(spans) == 2, spans
-    assert sorted(re.search(r'data-once="([^"]+)"', s).group(1) for s in spans) == ['intake-done', 'intake-hi']
-    assert not any('data-timing' in s for s in spans), 'an intake Sam uses focus timing'
+    assert len(re.findall(r'<span class="sam-live[^>]*>', src)) == 1 and 'data-timing' not in src
     page = start(open_page, INTAKE_DONE, preview=True)
+    want = {'welcome': ('intake-hi', 'wave'), 'resume': ('intake-stop2', 'tick'), 'titles': ('intake-stop3', 'tick'), 'where': ('intake-stop3', 'tick'),
+            'contact': ('intake-stop4', 'tick'), 'confirmSend': ('intake-stop5', 'tick')}
+    look = "[...document.querySelectorAll('#i2 .sam-live')].map(s => [s.dataset.once, s.dataset.move])"
     for sid in ORDER:
         at(page, sid)
-        want = 1 if sid == 'welcome' else 0
-        assert page.locator('#i2 .sam-live').count() == want, sid
+        assert page.evaluate(look) == [list(want[sid])], sid
+    at(page, 'titles')
+    page.evaluate("document.querySelector('#i2 .sam-live').__same = 1")
+    at(page, 'where')
+    assert page.evaluate("document.querySelector('#i2 .sam-live').__same") == 1, 'Sam was drawn again on the same stop'
     at(page, 'confirmSend')
     sign(page)
     send(page)
-    assert page.locator('#i2 .sam-live[data-once="intake-done"]').count() == 1 and page.locator('#i2 .sam-live').count() == 1
+    assert page.evaluate(look) == [['intake-done', 'cheer']]
     # reduced motion (the checks' default): the still image stays, nothing is fetched for a moving Sam
-    assert page.locator('#i2 .sam-live img[src^="/img/sam/sam-cheer.svg"]').count() == 1
+    assert page.locator('#i2 .sam-live img[src^="/img/sam/3d/sam-cheer.webp"]').count() == 1
 
 
 def test_no_repeating_timers(open_page):

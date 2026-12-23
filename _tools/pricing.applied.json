@@ -193,7 +193,6 @@
  },
  "where": {
   "free_for": {
-   "_tools/build-free.py": 1,
    "_tools/make-og.js": 1,
    "assets/intake2.js": 1,
    "free/follow-up-scripts/index.html": 1,
@@ -207,8 +206,6 @@
    "index.html": 1
   },
   "free_for_try": {
-   "_tools/build-app.py": 1,
-   "_tools/build-free.py": 1,
    "about/index.html": 1,
    "app/index.html": 1,
    "free/follow-up-scripts/index.html": 1,
@@ -230,7 +227,6 @@
    "services/index.html": 1
   },
   "no_card_needed": {
-   "_tools/build-app.py": 1,
    "about/index.html": 1,
    "app/index.html": 1,
    "how-we-check/index.html": 1,
@@ -739,7 +735,7 @@
    "portal/index.html": 1
   },
   "terms_heading": {
-   "terms/index.html": 1
+   "terms/index.html": 2
   },
   "terms_h_free": {
    "terms/index.html": 1

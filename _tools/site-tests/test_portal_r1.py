@@ -216,9 +216,8 @@ def test_expired_session_says_the_answer_was_not_saved(open_page):
     no_post(page)
 
 
-# ---- 9. desktop header clears the illustration (r20, Dec 17, 2026: the header's art is Sam, .sp-head, at the right edge of the
-# header's content in the slot the ::after picture held; no line of the title or subline runs under him, on any view, and he
-# stands in the same place on every view) ----
+# ---- 9. the title clears Sam (the road look, Dec 23, 2026: he stands on the road in the scene, .sp-head; no line of the title or
+# subline runs over him, on any view, and he stands on the same spot on every view) ----
 ART = """(() => { var f = document.querySelector('header.sky .sp-head .sp-fig');
     if (!f) return 'no art';
     var a = f.getBoundingClientRect(), art = { l: a.left, r: a.right, t: a.top, b: a.bottom };
@@ -239,15 +238,17 @@ def test_desktop_jobs_header_clears_the_art(open_page, width):
 def test_desktop_header_sam_stands_in_one_place(open_page):
     page = open_page('/portal/?demo=1&v=home', width=1280, height=800, wait=1000)
     spots = {}
-    for view in ('home', 'jobs', 'docs', 'apps', 'iv', 'more', 'practice', 'offer', 'training', 'feedback', 'prefs', 'fit'):
+    for view in ('home', 'docs', 'apps', 'iv', 'more', 'practice', 'offer', 'training', 'feedback', 'prefs', 'fit'):  # Jobs has a narrower scene, for its list and job side by side
         page.evaluate('v => go(v)', view)
         spots[view] = page.evaluate("(() => { var r = document.querySelector('header.sky .sp-head .sp-fig').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })()")
     assert len(set(map(tuple, spots.values()))) == 1, spots
-    # at the right edge of the header's content, below the nav row
-    edge = page.evaluate("(() => { var w = document.querySelector('header.sky .wrap'), cs = getComputedStyle(w), r = w.getBoundingClientRect(); return Math.round(r.right - parseFloat(cs.paddingRight)); })()")
+    # inside the scene, below the bar, with his feet on the road: the picture stands on the scene's bottom edge, the road 15% up from it
+    sky, pic = page.evaluate("['header.sky', 'header.sky .place'].map(q => { var r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })")
     nav = page.evaluate("Math.round(document.querySelector('.ptop').getBoundingClientRect().bottom)")
+    foot = page.evaluate("document.querySelector('header.sky .sp-head .sp-fig').getBoundingClientRect().bottom")
     l, t, wd = spots['home']
-    assert abs(l + wd - edge) <= 1 and t >= nav, (spots['home'], edge, nav)
+    assert l >= sky[0] and l + wd <= sky[1] and t >= nav, (spots['home'], sky, nav)
+    assert abs((pic[3] - foot) / (pic[3] - pic[2]) - .136) < .01, 'his feet are off the road: %s of %s' % (foot, pic)
 
 
 # ---- 10. first visit ----

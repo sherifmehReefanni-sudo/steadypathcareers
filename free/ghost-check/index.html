@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="light dark">
-<script>try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>document.documentElement.className+=' js';try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ghost Job Checker: Is This Job Posting Still Open?</title>
 <meta name="description" content="Paste a job link and we check the employer's own hiring system to see if the posting is still open and how long it has been up. Free, no sign-up.">
@@ -14,11 +14,11 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=sp-20261110r30">
-<link rel="stylesheet" href="/assets/path.css?v=sp-20261110r30">
-<link rel="stylesheet" href="/assets/r17.css?v=sp-20261209r1s">
+<link rel="preload" href="/assets/fonts/overpass-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/overpass-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/home.css?v=sp-20261223road">
+<link rel="stylesheet" href="/assets/road-pages.css?v=sp-20261223road">
+<link rel="stylesheet" href="/assets/sam-live.css?v=sp-20261223road">
 <meta property="og:title" content="Ghost Job Checker: Is This Job Posting Still Open?">
 <meta property="og:description" content="Paste a job link and we check the employer's own hiring system to see if the posting is still open and how long it has been up. Free, no sign-up.">
 <meta property="og:image" content="https://steadypathcareers.com/img/og/free.png">
@@ -34,129 +34,69 @@
 <meta name="twitter:description" content="Paste a job link and we check the employer's own hiring system to see if the posting is still open and how long it has been up. Free, no sign-up.">
 <meta name="twitter:image" content="https://steadypathcareers.com/img/og/free.png">
 <meta name="twitter:image:alt" content="Free tools from Steady Path Careers">
-<style>
-.gc-tool { max-width: 760px; }
-.gc-tool h2 { margin-bottom: 8px; }
-.gc-lead { margin: 0 0 18px; color: var(--ink2, var(--txx-34425a)); font-size: 17px; }
-.gc-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-.gc-form label { flex-basis: 100%; font-weight: 800; color: var(--ink); font-size: 18px; }
-.gc-form input { flex: 1 1 260px; min-width: 0; min-height: 52px; padding: 12px 16px; font: inherit; font-size: 17px; color: var(--ink); background: var(--surface); border: 2px solid #8794ab; border-radius: 12px; }
-.gc-form input:focus-visible { outline: 3px solid #10213A; outline-offset: 2px; }
-.gc-form .btn { flex: 0 0 auto; min-height: 52px; min-width: 44px; padding: 12px 22px; font-size: 17px; cursor: pointer; }
-.gc-form .btn[aria-disabled="true"] { opacity: .75; cursor: progress; }
-.gc-form .btn:focus-visible { outline: 3px solid #10213A; outline-offset: 3px; }
-.gc-saved { margin: 10px 0 0; font-size: 15px; color: var(--ink2, var(--txx-34425a)); }
-.gc-saved b { color: var(--ink); }
-.gc-say { min-height: 1.5em; margin: 14px 0 0; font-weight: 700; color: var(--ink); font-size: 16px; }
-.gc-out { margin-top: 10px; }
-.gc-out[hidden] { display: none; }
-.gc-card { background: var(--surface); border: 1px solid var(--line); border-left: 8px solid #8794ab; border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 10px 30px -18px rgba(16,33,58,.35); }
-.gc-card[data-state="open"] { border-left-color: #1f7a46; }
-.gc-card[data-state="closed"] { border-left-color: #b23a2f; }
-.gc-card[data-state="unknown"] { border-left-color: #C9A227; }
-.gc-label { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font: 800 22px/1.2 var(--display); color: var(--ink); }
-.gc-dot { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; background: #C9A227; }
-[data-state="open"] .gc-dot { background: #1f7a46; }
-[data-state="closed"] .gc-dot { background: #b23a2f; }
-.gc-title { margin: 6px 0 0; font-weight: 800; font-size: 18px; color: var(--navy); overflow-wrap: anywhere; }
-.gc-who { margin: 2px 0 0; color: var(--ink2, var(--txx-34425a)); font-size: 15px; overflow-wrap: anywhere; }
-.gc-facts { margin: 14px 0 0; display: grid; gap: 10px; }
-.gc-facts div { display: grid; gap: 2px; }
-.gc-facts dt { font-weight: 800; color: var(--ink); font-size: 15px; }
-.gc-facts dd { margin: 0; color: var(--ink); font-size: 16px; }
-.gc-why { margin: 8px 0 0; font-size: 16px; color: var(--ink); }
-.gc-note { margin: 14px 0 0; font-size: 15px; color: var(--ink2, var(--txx-34425a)); overflow-wrap: anywhere; }
-.gc-note a, .gc-more a, .gc-manual a { color: var(--navy); font-weight: 700; }
-.gc-manual { margin-top: 16px; padding: 14px 16px; background: var(--cream-fill); border-radius: 12px; }
-.gc-manual h3 { margin: 0 0 8px; font-size: 17px; color: var(--ink); }
-.gc-manual ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
-.gc-manual li { font-size: 16px; }
-.gc-more { margin: 10px 0 0; font-size: 15px; }
-.gc-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
-.gc-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.gc-list b { color: var(--navy); }
-.gc-list .where { display: block; font-size: 15px; color: var(--ink2, var(--txx-34425a)); overflow-wrap: anywhere; }
-.gc-list.not li { background: rgba(var(--wash-rgb),.6); }
-.gc-two { display: grid; gap: 22px; }
-@media (min-width: 860px) { .gc-two { grid-template-columns: 1fr 1fr; } }
-.gc-two h3 { margin: 0 0 6px; color: var(--ink); }
-.gc-two ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.gc-busy-dot { display: none; }
-.is-busy .gc-busy-dot { display: inline-block; width: 10px; height: 10px; margin-left: 10px; border-radius: 50%; background: var(--bgx-f2d98a); vertical-align: middle; }
-@media (prefers-reduced-motion: no-preference) {
-  .is-busy .gc-busy-dot { animation: gcPulse 1s ease-in-out infinite; }
-  @keyframes gcPulse { 50% { opacity: .25; } }
-  .gc-card { animation: gcIn .35s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes gcIn { from { opacity: 0; transform: translateY(8px); } }
-}
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-</style>
-<link rel="stylesheet" href="/assets/theme.css?v=sp-20261113r47">
 </head>
-<body class="mk">
+<body class="rp" style="--l:url(/img/road/places/ghost.webp?v=sp-20261223road);--d:url(/img/road/places/ghost-dark.webp?v=sp-20261223road);--lt:#2f2c74;--dt:#141640;--lc:#fff;--lb:#f7b84a;--lbc:#17233f">
 <a class="skip" href="#main">Skip to content</a>
-<header class="phero "><div class="wrap"><nav class="topbar" aria-label="Main"><a class="brand" href="/"><span data-logo></span>Steady Path Careers</a><div class="links"><a href="/#how">How it works</a><a href="/services/">What you get</a><a href="/sample/">Sample report</a><a href="/pay/">Pay lookup</a><a href="/guides/">Guides</a><a href="/free/" aria-current="true">Free tools</a><a href="/about/">About</a></div><div class="right"><a href="/portal/">Client sign in</a><a class="btn gold" href="/start/">Start free</a></div></nav></div>
-<div class="wrap phero-in"><div class="phero-copy"><p class="kicker">Free tool: Ghost Job Checker</p><h1>Is this job still open?</h1><p class="sub">Paste a job link. We ask the employer's own hiring system and tell you what it says. No sign-up, and no guessing.</p><div class="cta"><a class="btn gold" data-cta href="#tool">Check a job</a><a class="btn line" href="/guides/fake-job-postings/">Spot a fake posting</a></div></div><div class="phero-art"><svg class="hero-svg" viewBox="0 0 560 380" aria-hidden="true" focusable="false"><defs><radialGradient id="gc-g"><stop offset="0" stop-color="#F2D98A" stop-opacity=".9"/><stop offset="1" stop-color="#FBE3CF" stop-opacity="0"/></radialGradient></defs><circle class="glowc" cx="470" cy="96" r="116" fill="url(#gc-g)"/><g data-par="-0.05"><circle class="sun" cx="470" cy="96" r="38" fill="#C9A227"/></g><path d="M0 300 C 120 270 220 286 320 280 C 420 274 480 266 560 276 L560 380 L0 380Z" fill="#C3CEE5" data-par="0.03"/><g transform="translate(70 96) rotate(-3)"><g class="rise"><rect width="230" height="200" rx="16" fill="#fff" stroke="#1F3A5F" stroke-opacity=".18" stroke-width="2"/><rect x="20" y="22" width="130" height="14" rx="7" fill="#1F3A5F"/><rect x="20" y="46" width="84" height="9" rx="4.5" fill="#9AACCD"/><rect x="20" y="78" width="186" height="8" rx="4" fill="#E3DCCD"/><rect x="20" y="96" width="160" height="8" rx="4" fill="#E3DCCD"/><rect x="20" y="114" width="176" height="8" rx="4" fill="#E3DCCD"/><rect x="20" y="146" width="104" height="30" rx="15" fill="#dff3e6"/><circle cx="38" cy="161" r="7" fill="#1f7a46"/><text x="52" y="166" font-family="Manrope, sans-serif" font-weight="800" font-size="14" fill="#1f7a46">Open</text></g></g><g class="scan"><g transform="translate(330 200)"><circle r="54" fill="#fff" fill-opacity=".3" stroke="#10213A" stroke-width="10"/><path d="M40 40 L84 84" stroke="#10213A" stroke-width="16" stroke-linecap="round"/><path d="M-30 -22 A38 38 0 0 1 -6 -38" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></g></g><g transform="translate(470 250)"><g class="pop d3"><circle r="30" fill="#1F3A5F"/><path d="M-12 0 l8 9 l17 -19" stroke="#F2D98A" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(60 60)"><g class="twinkle"><path d="M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z" fill="#C9A227"/></g></g></svg></div></div><svg class="horizon" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 30 C 240 6 420 20 640 26 C 900 34 1120 4 1440 18 V48 H0Z" fill="#F3D2B6" opacity=".6"/><path d="M0 40 C 260 22 520 38 760 36 C 1000 34 1200 22 1440 32 V48 H0Z" fill="#FBE3CF"/></svg></header>
-<main id="main" class="trail-main" data-trail>
-<section class="sec" id="tool" data-mile style="--a:#FBE3CF;--b:#FAEEE0"><div class="wrap"><div class="gc-tool">
-<h2>Check a job posting</h2>
-<p class="gc-lead">We check the posting on the employer's own hiring system, not on a job board's copy of it.</p>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="38" height="38"><span>Steady Path Careers</span></a>
+  <nav class="main" aria-label="Main"><a href="/#how">How it works</a><a href="/how-we-check/">How we check</a><a href="/#pricing">Price</a><a href="/#find-your-fit">Find Your Fit</a><a href="/free/">Free tools</a><a href="/questions/">Questions</a><a href="/portal/">Client sign in</a></nav>
+  <a class="btn" href="/start/">Start free</a>
+  <button type="button" class="themeb" id="themeb" aria-label="Switch between light and dark" hidden><svg class="i-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="currentColor"/></svg></button>
+  <details class="menu" id="menu"><summary aria-label="Menu"><i></i><i></i><i></i></summary>
+    <nav class="menu-panel" aria-label="Menu"><a href="/#how">How it works</a><a href="/how-we-check/">How we check</a><a href="/#pricing">Price</a><a href="/#fields">Is this for you?</a><a href="/#find-your-fit">Find Your Fit</a><a href="/free/">Free tools</a><a href="/questions/">Questions</a><a href="/portal/">Client sign in</a><a class="go" href="/start/">Start free</a></nav>
+  </details>
+</div></header>
+<main id="main">
+<section class="open by-tool"><div class="open-say">
+  <p class="sign">Free tool: Ghost Job Checker</p>
+  <h1>Is this job still open?</h1>
+  <p class="lede">Paste a job link. We ask the employer's own hiring system and tell you what it says. No sign-up, and no guessing.</p>
+</div><div class="place" aria-hidden="true"><span class="sam-live sam-c" data-pose="check" data-move="scout" data-once="hero" data-idle="on"><img class="hero-sam" src="/img/sam/3d/sam-check.webp?v=sp-20261223road" alt="" width="190" height="279" decoding="async"></span></div></section>
+<section class="bench" id="tool"><div class="wrap">
+<div class="tool"><h2 class="vh">Check a job posting</h2>
 <form class="gc-form" id="gc-form" action="#tool" novalidate>
 <label for="gc-url">Paste a job posting link</label>
 <input id="gc-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://boards.greenhouse.io/company/jobs/123" aria-describedby="gc-saved">
-<button class="btn" id="gc-go" type="submit">Check this job<span class="gc-busy-dot" aria-hidden="true"></span></button>
+<button class="btn big" id="gc-go" type="submit">Check this job<span class="gc-busy-dot" aria-hidden="true"></span></button>
 </form>
 <p class="gc-saved" id="gc-saved"><b>The link is checked and not saved.</b> Greenhouse and Lever links are checked right here in your browser and never reach us. Workable and Ashby links go to our checker, which asks that job system directly and keeps nothing.</p>
 <noscript><p class="gc-why">This checker needs JavaScript. You can still check a job yourself: find it on the company's own careers page, check the posting date, and search the job title plus the company name.</p></noscript>
+</div>
 <p class="gc-say" id="gc-say" role="status" aria-live="polite"></p>
 <div class="gc-out" id="gc-out" hidden></div>
-</div></div></section>
-<section class="sec" data-mile style="--a:#FAEEE0;--b:#F7E2C4"><div class="wrap"><div class="prose" data-reveal>
-<h2>Links we can check</h2>
-<p>These job systems publish their open jobs, so we can ask them directly.</p>
-<ul class="gc-list">
-<li><b>Greenhouse</b><span class="where">boards.greenhouse.io and job-boards.greenhouse.io job links</span></li>
-<li><b>Lever</b><span class="where">jobs.lever.co job links</span></li>
-<li><b>Workable</b><span class="where">jobs.workable.com and apply.workable.com job links</span></li>
-<li><b>Ashby</b><span class="where">jobs.ashbyhq.com job links</span></li>
-</ul>
-<h3>Not yet</h3>
-<p>LinkedIn, Indeed, Workday, ZipRecruiter, Glassdoor and most company career sites. For those links we tell you so, and show you how to check the job yourself in a few minutes.</p>
-</div></div></section>
-<section class="sec" data-mile style="--a:#F7E2C4;--b:#F4D0A2"><div class="wrap"><div class="prose" data-reveal>
+<p class="gc-lead">We check the posting on the employer's own hiring system, not on a job board's copy of it. <a href="/guides/fake-job-postings/">Spot a fake posting</a></p>
+</div></section>
+<section class="sec air"><div class="wrap beside"><div><h2>Links we can check</h2><p class="lede" style="margin-top:12px">These job systems publish their open jobs, so we can ask them directly.</p></div><div><ul class="rows first">
+<li><b>Greenhouse</b><span class="hint">boards.greenhouse.io and job-boards.greenhouse.io job links</span></li>
+<li><b>Lever</b><span class="hint">jobs.lever.co job links</span></li>
+<li><b>Workable</b><span class="hint">jobs.workable.com and apply.workable.com job links</span></li>
+<li><b>Ashby</b><span class="hint">jobs.ashbyhq.com job links</span></li>
+</ul><h3 class="big3" style="margin-top:26px">Not yet</h3><p>LinkedIn, Indeed, Workday, ZipRecruiter, Glassdoor and most company career sites. For those links we tell you so, and show you how to check the job yourself in a few minutes.</p></div></div></section>
+<section class="sec"><div class="wrap">
 <h2>What it does and doesn't do</h2>
-<div class="gc-two">
-<div><h3>It does</h3><ul>
+<div class="cols c2"><div><h3>It does</h3><ul class="kinds">
 <li>Ask the employer's hiring system if the posting is live right now.</li>
 <li>Show the date the job was first posted, when that system shares it.</li>
 <li>For Greenhouse and Lever, look for a second listing with the same title in the same place.</li>
 <li>Answer with one of three plain labels: open on the employer's site, closed or removed, or can't check this link.</li>
-</ul></div>
-<div><h3>It doesn't</h3><ul>
+</ul></div><div><h3>It doesn't</h3><ul class="kinds never">
 <li>Guess. If the system gives no clear answer, it says so.</li>
 <li>Decide if a job is a scam. An open posting can still be one, and a closed one may have been real.</li>
 <li>Read LinkedIn, Indeed or job board copies.</li>
 <li>Keep your link, ask for your email, or need an account.</li>
-</ul></div>
-</div>
-</div></div></section>
-<section class="sec" data-mile style="--a:#F4D0A2;--b:#F0BC7E"><div class="wrap"><div class="prose" data-reveal>
-<h2>How to spot a ghost job yourself</h2>
-<p>A ghost job is a posting for a role nobody is really hiring for right now: an old listing left up, or a job that was already filled. These are the checks we use:</p>
-<ol>
+</ul></div></div>
+</div></section>
+<section class="sec soft"><div class="wrap beside"><div><h2>How to spot a ghost job yourself</h2></div><div><p>A ghost job is a posting for a role nobody is really hiring for right now: an old listing left up, or a job that was already filled. These are the checks we use:</p><ol class="way">
 <li>Find the same job on the company's own careers page. If it's not there, be careful.</li>
 <li>Check the posting date. A job up for months, or reposted again and again, is a warning sign.</li>
 <li>Search the job title plus the company name, and compare the dates you find.</li>
 <li>When in doubt, ask the recruiter if the role is still being filled before you spend an evening on a tailored application.</li>
-</ol>
-<p>For scam warning signs and where to report one, read the guide: <a href="/guides/fake-job-postings/">how to spot a fake job posting</a>.</p>
-</div></div></section>
-<section class="finale" data-mile style="--a:#F0BC7E"><div class="wrap"><h2>Want this done for you?</h2><p>Every match is checked against the employer's posting before it reaches you, and when no full posting can be read, the job is held back. Free for 7 days.</p><a class="btn gold" href="/start/">Start free</a><p class="alt">Want to talk first? <a href="https://calendar.app.google/8wyFoDK5k6k1iamT9" target="_blank" rel="noopener">Book a free 15-minute intro call</a></p></div></section>
+</ol><p>For scam warning signs and where to report one, read the guide: <a href="/guides/fake-job-postings/">how to spot a fake job posting</a>.</p></div></div></section>
+<section class="close"><img class="night" src="/img/road/places/night.webp?v=sp-20261223road" alt="" width="2040" height="600" loading="lazy" decoding="async"><div class="wrap"><div><h2>Want this done for you?</h2><p>Every match is checked against the employer's posting before it reaches you, and when no full posting can be read, the job is held back. Free for 7 days.</p><a class="btn big" href="/start/">Start free</a><p class="small">Want to talk first? <a href="https://calendar.app.google/8wyFoDK5k6k1iamT9" target="_blank" rel="noopener">Book a free 15-minute intro call</a></p></div></div></section>
 </main>
-<footer class="foot"><div class="wrap"><a class="brand" href="/"><span data-logo></span>Steady Path Careers</a><nav aria-label="Footer"><a href="/services/">What you get</a><a href="/sample/">Sample report</a><a href="/pay/">Pay lookup</a><a href="/guides/">Guides</a><a href="/free/">Free tools</a><a href="/about/">About</a><a href="https://calendar.app.google/8wyFoDK5k6k1iamT9" target="_blank" rel="noopener">Book a call</a><a href="/app/">Get the app (add to your phone)</a><a href="/portal/">Client sign in</a><a href="https://www.instagram.com/steadypathcareershq/" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/company/steadypathcareers/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@Steadypathcareershq" target="_blank" rel="noopener">YouTube</a></nav><p class="where"><span class="wg wt">&copy; 2026 Steady Path Careers</span><span class="ws" aria-hidden="true"> &middot; </span><span class="wg wt">Monmouth County, NJ</span><span class="ws" aria-hidden="true"> &middot; </span><span class="wg"><a href="/terms/">Terms</a> &middot; <a href="/privacy/">Privacy</a></span><span class="ws" aria-hidden="true"> &middot; </span><span class="wg"><a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a></span><span class="ws" aria-hidden="true"> &middot; </span><span class="wg"><a href="tel:+17327590008">(732) 759-0008</a></span></p></div></footer>
-<script src="/assets/site.js?v=sp-20261112r43"></script>
-<script src="/assets/path.js?v=20261026a"></script>
-<script defer src="/assets/r17.js?v=sp-20261209r1s"></script>
+<footer><div class="wrap"><a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="30" height="30" loading="lazy">Steady Path Careers</a><nav aria-label="Footer"><a href="/services/">What you get</a><a href="/sample/">Sample report</a><a href="/pay/">Pay lookup</a><a href="/guides/">Guides</a><a href="/free/">Free tools</a><a href="/about/">About</a><a href="https://calendar.app.google/8wyFoDK5k6k1iamT9" target="_blank" rel="noopener">Book a call</a><a href="/app/">Get the app (add to your phone)</a><a href="/portal/">Client sign in</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="https://www.instagram.com/steadypathcareershq/" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/company/steadypathcareers/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@Steadypathcareershq" target="_blank" rel="noopener">YouTube</a></nav><p class="where"><span>&copy; 2026 Steady Path Careers</span><span>Monmouth County, New Jersey</span><a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a><a href="tel:+17327590008">(732) 759-0008</a></p></div></footer>
+<script defer src="/assets/road-pages.js?v=sp-20261223road"></script>
+<script defer src="/assets/sam-live.js?v=sp-20261223road"></script>
 <script defer src="/assets/backend.js"></script>
 <script defer src="/free/ghost-check/ghost-check.js?v=sp-20261124cut"></script>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6f62d1e0e28847dcab6b431376defda9"}'></script><!-- End Cloudflare Web Analytics -->

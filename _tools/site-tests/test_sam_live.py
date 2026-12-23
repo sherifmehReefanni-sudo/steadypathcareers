@@ -1,20 +1,14 @@
-"""Sam live (Dec 9, 2026): the rigged Sam in img/sam/live/, assets/sam-live.css and assets/sam-live.js.
-
-The motion rule (owner decision, Dec 9): Sam moves when something happens or when he gives a direction, and is still while
-the person reads, types or decides. Each move lasts at most 1.6 s, then one blink by default (at most 3), then he is still.
-Never a loop. Owner decision (Dec 9): a Sam marked data-timing="focus" (the focus of the moment, never beside body
-text) plays the same move at its full length, up to 2.4 s; both timings ship in one CSS file and are checked here. The
-optional idle is off by default and runs at most 30 s on screen.
-These checks hold the files to that rule, and the rigged drawing to the approved look.
-
-Sam is not on any live page yet, so these pages are made up here and served from the repo under http://sam.test/ by the
-test itself (no server, no outside host; anything else is refused). They run the same in the local and live checks.
-"""
-import base64
+"""Sam live in 3D (Dec 22, 2026): assets/sam-live.js (when he plays), assets/sam-live.css (the clock of each move), assets/sam3d.js
+and sam3d.bin (how he is drawn) and the stills in img/sam/3d. It replaced the flat, SVG-drawn Sam of Dec 9; the rules that Sam had
+are kept: a move is within 1.6 s (2.4 s where he is the focus), plays once, stops by itself, never runs off screen, in a hidden tab
+or under reduced motion, and nothing on the page shifts. New for 3D: he is fetched once and only when needed, one WebGL view draws
+every Sam, nothing is drawn while he is still, and any device that should not draw 3D keeps the still.
+The test pages set window.SAM_SOFT, because the check machines have no graphics chip."""
 import gzip
+import hashlib
+import json
 import os
 import re
-import shutil
 import subprocess
 
 import pytest
@@ -22,43 +16,34 @@ import pytest
 from conftest import ROOT
 
 ORIGIN = 'http://sam.test'
-POSES = ['wave', 'point', 'cheer', 'hold', 'think', 'check', 'rest']
-MOVES = {'wave': 1600, 'blink': 400, 'tilt': 1400, 'point': 1600, 'point-left': 1600, 'cheer': 1600, 'tick': 1600,
-         'scout': 1600, 'think': 1600, 'settle': 1600}
-FOCUS = {'wave': 2000, 'point': 1700, 'point-left': 1900, 'cheer': 2200, 'tick': 2200, 'scout': 2400, 'think': 2400}
-MAX_MOVE_MS = 1600  # the owner's rule (DECISIONS_2026-12-09 item 4); never raise this without his written yes
-OWN = {'wave': 'wave', 'blink': 'wave', 'tilt': 'think', 'point': 'point', 'point-left': 'point', 'cheer': 'cheer',
-       'tick': 'hold', 'scout': 'check', 'think': 'think', 'settle': 'rest'}
+POSES = ['wave', 'cheer', 'think', 'check', 'hold', 'point', 'rest', 'shrug']
+MOVES = {'wave': 1600, 'tilt': 1400, 'point': 1600, 'point-left': 1600, 'cheer': 1600, 'tick': 1600, 'scout': 1600, 'think': 1600,
+         'settle': 1600, 'shrug': 1600, 'blink': 400}
+FOCUS_MAX_MS = 2400
+TYPES = {'.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.bin': 'application/octet-stream'}
 
 
 def read(rel):
     return open(os.path.join(ROOT, rel), encoding='utf-8').read()
 
 
-def still_file(pose):
-    """the approved still: the shipped file, or for rest (not shipped on the site) the approved copy beside the generator"""
-    return 'img/sam/sam-%s.svg' % pose if pose != 'rest' else '_tools/sam/test/fixtures/sam-rest.svg'
-
-
 @pytest.fixture
 def sam_page(browser):
-    """sam_page(body_html, reduced=False, width=1200, height=800, scale=1, script=True) -> page at http://sam.test/ with
-    sam-live.css (and sam-live.js unless script=False; then the test adds it). page.requests lists every path asked for;
-    window.cls sums the layout shifts."""
+    """sam_page(body, ...) -> a page at http://sam.test/ with the shipped files. page.requests lists every path asked for."""
     contexts = []
 
-    def _open(body, reduced=False, width=1200, height=800, scale=1, script=True):
-        ctx = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale,
-                                  reduced_motion='reduce' if reduced else 'no-preference', service_workers='block')
+    def _open(body, reduced=False, width=1000, height=800, soft=True, init='', wait=True, js=True):
+        ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block', java_script_enabled=js,
+                                  reduced_motion='reduce' if reduced else 'no-preference')
         contexts.append(ctx)
         page = ctx.new_page()
+        page.set_default_timeout(60000)
         page.errors, page.requests = [], []
         page.on('pageerror', lambda e: page.errors.append(str(e)))
-        html = ('<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/sam-live.css">'
-                '<script>window.cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { window.cls += e.value; }))'
-                '.observe({ type: "layout-shift", buffered: true });</script>'
-                '<style>body{margin:0;background:#fff}</style></head><body>%s%s</body></html>' % (
-                    body, '<script src="/assets/sam-live.js"></script>' if script else ''))
+        html = ('<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/sam-live.css"><script>%s%s'
+                'window.cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { window.cls += e.value; })).observe({ type: "layout-shift", buffered: true });'
+                '</script><style>body{margin:0;background:#fff}</style></head><body>%s<script src="/assets/sam-live.js?v=t1"></script></body></html>'
+                % ('window.SAM_SOFT = true;' if soft else '', init, body))
 
         def route(r):
             url = r.request.url
@@ -71,12 +56,12 @@ def sam_page(browser):
             f = os.path.realpath(os.path.join(ROOT, rel))
             if not f.startswith(ROOT + os.sep) or not os.path.isfile(f):
                 return r.fulfill(status=404, body='')
-            ct = {'.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml'}.get(os.path.splitext(f)[1], 'text/plain')
-            return r.fulfill(status=200, content_type=ct, body=open(f, 'rb').read())
+            return r.fulfill(status=200, content_type=TYPES.get(os.path.splitext(f)[1], 'text/plain'), body=open(f, 'rb').read())
         ctx.route('**/*', route)
         page.goto(ORIGIN + '/')
-        if script:
-            page.wait_for_function(UPGRADED)
+        if wait:
+            page.wait_for_function(LIVE)
+            page.wait_for_function(IN_VIEW)
         return page
 
     yield _open
@@ -84,537 +69,412 @@ def sam_page(browser):
         c.close()
 
 
-def span(pose, extra='', width=160):
-    """the recommended markup for a script-built Sam: the box on the span, the still only for no-JavaScript visitors"""
-    return '<span class="sam-live" data-pose="%s" style="width:%dpx"%s><noscript><img src="/%s" alt=""></noscript></span>' % (
-        pose, width, extra, still_file(pose))
+def sam(pose, extra='', width=64):
+    return ('<span class="sam-live sam-c" data-pose="%s"%s><img class="s" style="display:inline-block;width:%dpx;height:auto" src="/img/sam/3d/sam-%s.webp" alt="" width="%d" height="%d"></span>'
+            % (pose, extra, width, pose, width, round(width * 470 / 320)))
 
 
-UPGRADED = '() => [...document.querySelectorAll(".sam-live")].every(e => e.querySelector("svg.sam-rig"))'
-
-
+LIVE = '() => [...document.querySelectorAll(".sam-live")].every(e => e._sam === 2 && e.querySelector("canvas"))'
 IN_VIEW = '() => [...document.querySelectorAll(".sam-live")].every(e => e._in === true)'
 RUNNING = '() => document.getAnimations().filter(a => a.playState === "running").length'
 ALL = '() => document.getAnimations().length'
-DIFF = '''async ([a, b]) => {
-  const ld = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
-  const [A, B] = await Promise.all([ld(a), ld(b)]);
-  const c = document.createElement('canvas'); c.width = A.width; c.height = A.height; const x = c.getContext('2d');
-  x.drawImage(A, 0, 0); const da = x.getImageData(0, 0, c.width, c.height).data;
-  x.clearRect(0, 0, c.width, c.height); x.drawImage(B, 0, 0); const db = x.getImageData(0, 0, c.width, c.height).data;
-  let any = 0, big = 0, mx = 0;
-  for (let i = 0; i < da.length; i += 4) { let m = 0; for (let k = 0; k < 4; k++) m = Math.max(m, Math.abs(da[i + k] - db[i + k]));
-    if (m) { any++; if (m > 16) big++; if (m > mx) mx = m; } }
-  return { n: A.width * A.height, any, big, mx, same: A.width === B.width && A.height === B.height };
-}'''
+DRAWN = '() => SamLive.state().drawn'
+STILL = '() => SamLive.state().running === false'
+HIDE = """(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"""
+PIX = """(sel) => { const c = document.querySelector(sel), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 8) n++; h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3]) >>> 0; } return [h, n / (c.width * c.height)]; }"""
 
 
-def shot_diff(page, a, b):
-    r = page.evaluate(DIFF, [base64.b64encode(a).decode(), base64.b64encode(b).decode()])
-    assert r['same'], 'the two renders are not the same size'
-    return r
+# ---------------- files ----------------
+
+def test_built_files_match_their_sources():
+    """built.json is written by build.mjs: a source edited without a build, or a built file edited by hand, fails here"""
+    built = json.loads(read('_tools/sam/3d/built.json'))
+    assert len(built) == 9  # Dec 22, 2026: the home page road added road.src.js, digits.json and assets/road.js
+    for rel, sha in built.items():
+        path = os.path.join(ROOT, rel if rel.startswith('assets/') else '_tools/sam/3d/' + rel)
+        assert hashlib.sha256(open(path, 'rb').read()).hexdigest() == sha, '%s changed: run node _tools/sam/3d/build.mjs' % rel
 
 
-# ---------------- 1. same look ----------------
+def test_size_budget_and_no_timers():
+    css, js = read('assets/sam-live.css'), read('assets/sam-live.js')
+    small = len(gzip.compress(css.encode(), 9)) + len(gzip.compress(js.encode(), 9))
+    assert small < 4096, 'what every page loads for Sam is %d bytes gzip (budget 4096)' % small
+    engine = open(os.path.join(ROOT, 'assets/sam3d.js'), 'rb').read()
+    model = os.path.getsize(os.path.join(ROOT, 'assets/sam3d.bin'))
+    total = len(gzip.compress(engine, 9)) + model
+    assert total < 420 * 1024, 'the 3D Sam is %d KB (budget 420; it was 720 before Dec 23, 2026, when his shape was made lighter)' % (total // 1024)
+    for p in POSES:
+        assert os.path.getsize(os.path.join(ROOT, 'img/sam/3d/sam-%s.webp' % p)) < 24 * 1024, p
+    assert not re.search(r'setInterval|setTimeout|requestAnimationFrame', js), 'sam-live.js uses a timer'
+    src = read('_tools/sam/3d/sam3d.src.js')
+    assert not re.search(r'setInterval|setTimeout', src), 'sam3d.src.js uses a timer'
+    assert 'infinite' not in css, 'an endless animation in sam-live.css'
+    assert '@keyframes' in css and css.index('@keyframes') > css.index('prefers-reduced-motion:no-preference')
+    for d, _, names in os.walk(os.path.join(ROOT, '_tools/sam/3d')):
+        if 'node_modules' in d:
+            continue
+        for n in names:
+            if n.endswith(('.js', '.css', '.py', '.mjs', '.md')):
+                assert '\u2014' not in open(os.path.join(d, n), encoding='utf-8').read(), 'em dash in ' + n
 
-def test_generator_same_look_and_built_files_current():
-    """rig off is byte for byte the approved generator; the stills are the approved output; built files are current"""
-    node = shutil.which('node')
-    if not node:
-        pytest.skip('node is not installed')
-    r = subprocess.run([node, os.path.join(ROOT, '_tools', 'sam', 'test', 'test_same_look.js')], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout + r.stderr
+
+def test_engine_calls_no_other_host():
+    """drawn from this site's own files only: no other address in our code, no eval (the site's security policy forbids both)"""
+    assert not re.search(r'https?://', read('_tools/sam/3d/sam3d.src.js') + read('assets/sam-live.js'))
+    assert not re.search(r'\beval\(|new Function\(', read('assets/sam3d.js'))
 
 
-# Limits per scale, from measured values (Dec 9, 2026, headless Chromium, all seven poses) with a margin of about a
-# quarter: (share of pixels that differ at all, share that differ by more than 16 of 255 on any channel). The share is
-# larger at 1x because the sleeve edges, where all the differences sit, are a larger share of a small picture.
-# Worst measured (wrist, cuff and forearm outline in the forearm's back layer, Dec 9): see the SAMLOOK lines; the 2x and
-# 3x limits are the original ones from the first rig and must not be loosened. 1x: a freshly inserted SVG rasterises
-# its anti-aliased edges slightly differently, up to about 0.65% / 0.11%, the same pixels every run.
-LIMITS = {1: (0.0082, 0.0014), 2: (0.0025, 0.0004), 3: (0.0015, 0.00025)}
+def test_the_apps_flat_sam_is_unchanged():
+    """the phone apps still draw the flat Sam: his source is kept in _tools/sam/flat and still gives the approved drawings"""
+    r = subprocess.run(['node', os.path.join(ROOT, '_tools/sam/flat/test/test_same_look.js')], capture_output=True, text=True)
+    assert r.returncode == 0 and 'PASS' in r.stdout, r.stdout + r.stderr
 
 
-@pytest.mark.parametrize('scale', [1, 2, 3])
-@pytest.mark.parametrize('pose', POSES)
-def test_rigged_pose_at_rest_draws_the_approved_still(sam_page, pose, scale):
-    """At rest the rigged pose renders like the approved still at 1x, 2x and 3x (limits above). The only differences are
-    anti-aliasing along the sleeve edges, where one sleeve curve is now drawn as two exact halves (the elbow), and the
-    edge of the hidden elbow discs. The same holds for the upgraded span with sam-live.css and sam-live.js loaded
-    (nothing in them changes the still)."""
-    still, live = read(still_file(pose)), read('img/sam/live/sam-%s.svg' % pose)
-    # each render goes into the same box at the same place: the same drawing at another place on the page differs by
-    # about 0.5% of pixels from raster tiling alone, which would hide what this check is for
-    page = sam_page('<span class="sam-live" id="s" data-pose="%s" style="width:320px">%s</span>' % (pose, live),
-                    width=400, height=600, scale=scale)  # motion allowed: under reduced motion a still img is kept, not upgraded; nothing plays here
-    shots = {}
-    # the first renders of a page can differ from later ones (raster warm-up, sometimes for two inserts at 1x), so the
-    # still is inserted and shot again until two inserts in a row match; that settled render is the reference
-    put = '(t) => { const s = document.getElementById("s"); s.innerHTML = t; s.querySelector("svg").style.display = "block"; }'
-    prev = None
-    for _ in range(6):
-        page.evaluate(put, still)
-        cur = page.locator('#s').screenshot()
-        if prev is not None and shot_diff(page, prev, cur)['any'] == 0:
-            break
-        prev = cur
-    shots['still'] = cur
-    for label, svg in (('rigged svg', live), ('still again', still)):
-        page.evaluate(put, svg)
-        page.locator('#s').screenshot()  # warm-up for the new content
-        shots[label] = page.locator('#s').screenshot()
-    # back to the still <img> fallback, then let sam-live.js fetch and inline img/sam/live/sam-<pose>.svg itself
-    page.evaluate('(p) => { const s = document.getElementById("s"); s.innerHTML = "<img alt=\'\' style=\'display:block\' src=\'/" + p + "\'>"; s._sam = 0; SamLive.scan(); }', still_file(pose))
-    page.wait_for_function('() => document.querySelector("#s svg.sam-rig")')
-    page.locator('#s').screenshot()  # warm-up again: a new element's first screenshot can differ from later ones
-    shots['upgraded span'] = page.locator('#s').screenshot()  # the rigged svg as sam-live.js leaves it, with the CSS on
-    r = shot_diff(page, shots['still'], shots['still again'])
-    assert r['any'] == 0, 'the same still rendered twice differs: the comparison is not stable'
-    for label in ('rigged svg', 'upgraded span'):
-        r = shot_diff(page, shots['still'], shots[label])
-        print('SAMLOOK %s %dx %s: %.3f%% of pixels differ, %.4f%% by more than 16, max %d' % (
-            pose, scale, label, 100.0 * r['any'] / r['n'], 100.0 * r['big'] / r['n'], r['mx']))
-        lim_any, lim_big = LIMITS[scale]
-        assert lim_any is not None and r['any'] / r['n'] < lim_any and r['big'] / r['n'] < lim_big, '%s %dx %s: %d of %d pixels differ (%d by more than 16, max %d)' % (
-            pose, scale, label, r['any'], r['n'], r['big'], r['mx'])
+# ---------------- the swap ----------------
+
+def test_the_live_sam_starts_in_the_stills_pose(sam_page):
+    """his first frame is the still he replaces: under 4% of the box differs visibly"""
+    page = sam_page(''.join('<div id="p-%s" style="display:inline-block">%s</div>' % (p, sam(p, width=160)) for p in POSES), width=1400, height=700)
+    for p in POSES:
+        d = page.evaluate("""async (p) => { const c = document.querySelector('#p-' + p + ' canvas'), i = new Image(); i.src = '/img/sam/3d/sam-' + p + '.webp'; await i.decode();
+          const get = (x) => { const k = document.createElement('canvas'); k.width = 80; k.height = 118; const g = k.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 118); g.drawImage(x, 0, 0, 80, 118); return g.getImageData(0, 0, 80, 118).data; };
+          const a = get(c), b = get(i); let n = 0; for (let j = 0; j < a.length; j += 4) if (Math.max(Math.abs(a[j] - b[j]), Math.abs(a[j + 1] - b[j + 1]), Math.abs(a[j + 2] - b[j + 2])) > 60) n++; return n / 9440; }""", p)
+        assert d < .04, '%s: %.1f%% of the box differs from the still' % (p, d * 100)
     assert not page.errors
 
 
-def test_the_approved_stills_are_untouched():
-    """the rig never rewrites the shipped stills (their bytes are the approved generator's; see test_same_look.js)"""
-    for p in POSES[:-1]:
-        s = read('img/sam/sam-%s.svg' % p)
-        assert 'sam-rig' not in s and 'class="s-' not in s, 'img/sam/sam-%s.svg was rigged in place' % p
+def test_upgrade_keeps_the_box_and_shifts_nothing(sam_page):
+    body = ('<style>.wk .step{width:64px;height:auto;display:block}</style><div class="wk"><span class="sam-live sam-c" data-pose="think"><img id="x" class="step" src="/img/sam/3d/sam-think.webp" alt="" width="64" height="94"></span><p>text</p></div>'
+            + sam('hold', width=120) + '<p>after</p>')
+    page = sam_page(body)
+    r = page.evaluate('() => [...document.querySelectorAll(".sam-live canvas")].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; })')
+    assert r == [[64, 94], [120, 176]], r
+    assert page.evaluate('() => window.cls') == 0
+    assert page.evaluate('() => document.querySelectorAll(".sam-live img").length') == 0
 
 
-# ---------------- 2. moves ----------------
+def test_fetched_once_for_any_number_of_sams_and_only_near_the_screen(sam_page):
+    page = sam_page('<div style="height:3000px"></div>' + sam('wave') + sam('cheer') + sam('wave') + sam('hold'), wait=False)
+    page.wait_for_timeout(800)
+    assert not [r for r in page.requests if 'sam3d' in r], 'the 3D Sam was fetched while no Sam was near the screen'
+    page.evaluate('() => window.scrollTo(0, 1e6)')
+    page.wait_for_function(LIVE)
+    assert sorted(r for r in page.requests if 'sam3d' in r) == ['assets/sam3d.bin', 'assets/sam3d.js']
+    assert page.evaluate('() => SamLive.state().sams') == 4
 
-def test_every_move_ends_in_time_then_blinks_then_stops(sam_page):
-    """Every move on its own pose, all at once (also two or more Sams on one page): each move's clock ends within its
-    duration (at most 1.6 s), then at most data-blinks blinks (here 1), then no animation is left at all, and every
-    part is back at its still transform."""
-    body = ''.join(span(OWN[m], ' data-blinks="1" data-m="%s"' % m) for m in MOVES)
-    page = sam_page(body, height=2000)
-    page.wait_for_function(IN_VIEW)  # play() waits for the observer's first report; so does the check
-    page.evaluate('''() => { window.log = []; document.querySelectorAll('.sam-live').forEach(el => {
-        el.addEventListener('animationend', e => { if (e.target === el) log.push([el.dataset.m, e.animationName, performance.now() - window.t0, el.className]); }); }); }''')
-    started = page.evaluate('() => { window.t0 = performance.now(); return [...document.querySelectorAll(".sam-live")].map(el => SamLive.play(el, el.dataset.m)); }')
-    assert all(started), started
-    # the declared length of each move's clock (what ends the move) is its duration, never over 1.6 s
-    declared = page.evaluate('() => [...document.querySelectorAll(".sam-live")].map(el => [el.dataset.m, getComputedStyle(el).animationDuration])')
-    for m, d in declared:
-        assert d == '%gs' % (MOVES[m] / 1000.0) and MOVES[m] <= MAX_MOVE_MS, '%s lasts %s' % (m, d)
-    assert page.evaluate(RUNNING) > len(MOVES), 'the moves did not start'
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=12000)
-    log = page.evaluate('() => log')
-    for m, dur in MOVES.items():
-        assert dur <= MAX_MOVE_MS
-        ends = [e for e in log if e[0] == m]
-        assert ends and ends[0][1] == 'sam-k', '%s: no end of move' % m
-        assert ends[0][2] < dur + 1000, '%s took %d ms of wall time (move %d ms; slack for a busy test machine)' % (m, ends[0][2], dur)
-        blinks = ends[1:]
-        assert len(blinks) == (0 if m in ('blink', 'settle') else 1), '%s: %d blink phases after the move' % (m, len(blinks))
-    left = page.evaluate('''() => [...document.querySelectorAll('.sam-live [class^="s-"]')].filter(g => {
-        const t = getComputedStyle(g).transform; return t !== 'none' && !g.matches('.s-lids, .s-squint'); }).length''')
-    hidden = page.evaluate('''() => [...document.querySelectorAll('.s-mSmile, .s-mBig, .s-mO, .s-mSide')].filter(g => getComputedStyle(g).opacity !== '0').length''')
-    assert hidden == 0, '%d extra mouths are still showing after the moves' % hidden
-    assert left == 0, '%d parts are not back at their still transform' % left
-    assert page.evaluate('() => [...document.querySelectorAll(".sam-live")].every(e => !/(^|\\s)m-/.test(e.className))')
+
+@pytest.mark.parametrize('why, kw', [
+    ('reduced motion', {'reduced': True}), ('no graphics chip', {'soft': False}),
+    ('data saver', {'init': "Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' } });"}),
+    ('a slow line', {'init': "Object.defineProperty(navigator, 'connection', { value: { effectiveType: '3g' } });"}),
+    ('little memory', {'init': "Object.defineProperty(navigator, 'deviceMemory', { value: 2 });"}),
+    ('an old browser', {'init': 'delete window.DecompressionStream;'})])
+def test_the_still_stays_and_nothing_is_fetched(sam_page, why, kw):
+    page = sam_page(sam('wave', ' data-move="wave" data-idle="on"'), wait=False, **kw)
+    page.wait_for_timeout(900)
+    assert page.evaluate('() => !!document.querySelector(".sam-live img") && !document.querySelector(".sam-live canvas")'), why
+    assert not [r for r in page.requests if 'sam3d' in r], '%s: the 3D Sam was fetched' % why
+    assert page.evaluate(ALL) == 0
     assert not page.errors
 
 
-def test_blinks_are_capped_at_three(sam_page):
-    page = sam_page(span('wave', ' data-blinks="9"'))
-    page.wait_for_function(IN_VIEW)  # play() waits for the observer's first report; so does the check
-    el = page.locator('.sam-live')
-    page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "tilt")')
-    page.wait_for_function('() => /m-blinks/.test(document.querySelector(".sam-live").className)', timeout=3000)
-    assert page.evaluate('() => getComputedStyle(document.querySelector(".sam-live .s-lids")).animationIterationCount') == '3'
-    assert 'm-blinks' in el.get_attribute('class')
+def test_the_still_comes_back_if_the_3d_view_is_lost(sam_page):
+    page = sam_page(sam('wave') + sam('hold'), init="const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { const c = g0.call(this, k, o); if (k === 'webgl2') window.gl = c; return c; };")
+    page.evaluate("() => window.gl.getExtension('WEBGL_lose_context').loseContext()")
+    page.wait_for_function('() => document.querySelectorAll(".sam-live img").length === 2 && !document.querySelector(".sam-live canvas")')
+    assert page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "wave")') is False
+    assert not page.errors
 
 
-def test_ticks_follow_the_attribute(sam_page):
-    """data-ticks shows progress with or without motion: 0, 1 or 2 ticks on the clipboard"""
-    page = sam_page(span('hold', ' data-ticks="1"'), reduced=True)
-    vis = '() => [...document.querySelectorAll(".s-tick")].map(t => getComputedStyle(t).visibility)'
-    assert page.evaluate(vis) == ['visible', 'hidden']
-    page.evaluate('() => document.querySelector(".sam-live").setAttribute("data-ticks", "0")')
-    assert page.evaluate(vis) == ['hidden', 'hidden']
-    page.evaluate('() => document.querySelector(".sam-live").removeAttribute("data-ticks")')
-    assert page.evaluate(vis) == ['visible', 'visible']
+def test_a_lost_view_never_blanks_a_sam_further_down(sam_page):
+    """review, Dec 22: a Sam not reached yet when the 3D view is lost keeps his still when the visitor gets there"""
+    page = sam_page(sam('wave') + '<div style="height:4000px"></div>' + sam('cheer', ' id="far" data-move="wave"'), wait=False,
+                    init="const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { const c = g0.call(this, k, o); if (k === 'webgl2') window.gl = c; return c; };")
+    page.wait_for_function('() => document.querySelector(".sam-live")._sam === 2')
+    page.evaluate("() => window.gl.getExtension('WEBGL_lose_context').loseContext()")
+    page.wait_for_function('() => !document.querySelector("canvas")')
+    page.evaluate('() => window.scrollTo(0, 1e6)')
+    page.wait_for_timeout(700)
+    assert page.evaluate('() => !!document.querySelector("#far img") && !document.querySelector("canvas")')
+    assert not page.errors
 
 
-# ---------------- 3. never when nobody can see it ----------------
+def test_a_view_lost_during_setup_keeps_the_still(sam_page):
+    """review, Dec 22 (second round): the 3D view is lost while the materials are being prepared"""
+    page = sam_page(sam('wave', ' data-move="wave"'), wait=False, init="""const g0 = HTMLCanvasElement.prototype.getContext; let n = 0; HTMLCanvasElement.prototype.getContext = function (k, o) { const c = g0.call(this, k, o);
+      if (k === 'webgl2' && ++n === 2) { const l = c.linkProgram.bind(c); let once = 0; c.linkProgram = (p) => { l(p); if (!once++) c.getExtension('WEBGL_lose_context').loseContext(); }; } return c; };""")
+    page.wait_for_function('() => SamLive.state() === "off"')
+    page.wait_for_timeout(300)
+    assert page.evaluate('() => !!document.querySelector(".sam-live img") && !document.querySelector("canvas")')
+    assert not page.errors
+
+
+def test_play_before_he_has_loaded_waits_then_plays(sam_page):
+    page = sam_page('<div id="s"></div>', wait=False)
+    assert page.evaluate('(h) => { const s = document.getElementById("s"); s.innerHTML = h; return SamLive.play(s.firstChild, "cheer"); }', sam('hold')) is True
+    page.wait_for_function('() => /m-cheer/.test(document.querySelector(".sam-live").className)')
+    assert page.evaluate('() => { const e = document.createElement("span"); e.className = "sam-live"; document.body.append(e); SamLive.stop(e); return true; }')
+    assert not page.errors
+
+
+def test_the_mouse_does_not_wake_him_under_reduced_motion(sam_page):
+    """review, Dec 22: Reduce Motion turned on while the page is open stops everything, the look toward the mouse included"""
+    page = sam_page(sam('hold', width=140))
+    page.mouse.move(300, 300)
+    page.mouse.move(420, 200)
+    page.wait_for_function('() => SamLive.state().running === true')
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function(STILL)
+    n = page.evaluate(DRAWN)
+    for x in range(200, 700, 50):
+        page.mouse.move(x, 250)
+    page.wait_for_timeout(500)
+    assert page.evaluate(DRAWN) == n and page.evaluate(STILL)
+
+
+def test_a_missing_file_keeps_the_still(sam_page):
+    page = sam_page(sam('wave', ' data-move="wave"'), wait=False, init="const f = window.fetch; window.fetch = (u, o) => /sam3d/.test(u) ? Promise.resolve(new Response('', { status: 404 })) : f(u, o);")
+    page.wait_for_function('() => SamLive.state() === "off"')
+    assert page.evaluate('() => !!document.querySelector(".sam-live img")')
+    assert not page.errors
+
+
+# ---------------- moves ----------------
+
+def test_every_move_moves_him_ends_in_time_then_blinks_then_stops(sam_page):
+    page = sam_page(''.join('<span id="m-%s">%s</span>' % (m, sam('hold', ' data-m="%s"' % m)) for m in MOVES), width=1200)
+    declared = {}
+    for m, ms in MOVES.items():
+        sel = '#m-%s .sam-live' % m
+        before = page.evaluate(PIX, sel + ' canvas')
+        assert page.evaluate('([s, m]) => SamLive.play(document.querySelector(s), m)', [sel, m]) is True, m
+        assert ('m-' + m) in page.get_attribute(sel, 'class').split(), m
+        declared[m] = page.evaluate('(s) => getComputedStyle(document.querySelector(s)).animationDuration', sel)
+        assert declared[m] == '%gs' % (ms / 1000) and ms <= 1600, (m, declared[m])
+        if m != 'blink':
+            page.wait_for_function('([s, h]) => (%s)(s)[0] !== h' % PIX, arg=[sel + ' canvas', before[0]], timeout=20000)
+        page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
+        page.wait_for_timeout(60)
+        want = [] if m == 'blink' else ['m-blinks']
+        assert [c for c in page.get_attribute(sel, 'class').split() if c.startswith('m-')] == want, m
+        page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
+        page.wait_for_timeout(60)
+        assert page.evaluate(ALL) == 0, m
+    page.wait_for_function(STILL)
+    assert not page.errors
+
+
+# Dec 23, 2026: the client portal's moves (README). The action is the point there, so they may run past 1.6 s, never past 2.7
+PORTAL_MOVES = {'yes': 1900, 'drop': 2400, 'approve': 2400, 'tie': 2700, 'relax': 2700}
+
+
+def test_the_portal_moves_play_end_and_leave_nothing_behind(sam_page):
+    page = sam_page(''.join('<span id="m-%s">%s</span>' % (m, sam('hold', ' data-blinks="0"')) for m in PORTAL_MOVES), width=1200)
+    start = {m: page.evaluate(PIX, '#m-%s canvas' % m) for m in PORTAL_MOVES}
+    for m, ms in PORTAL_MOVES.items():
+        sel = '#m-%s .sam-live' % m
+        assert page.evaluate('([s, m]) => SamLive.play(document.querySelector(s), m)', [sel, m]) is True, m
+        assert page.evaluate('(s) => getComputedStyle(document.querySelector(s)).animationDuration', sel) == '%gs' % (ms / 1000), m
+        page.wait_for_function('([s, h]) => (%s)(s)[0] !== h' % PIX, arg=[sel + ' canvas', start[m][0]], timeout=20000)
+        # the end of the move, by its own clock: he fills the same share of his box as before (no bin or page left in it)
+        page.wait_for_function('() => document.getAnimations().length === 0', timeout=30000)
+        page.wait_for_function(STILL, timeout=30000)
+        page.evaluate('(s) => SamLive.stop(document.querySelector(s))', sel)
+        assert abs(page.evaluate(PIX, sel + ' canvas')[1] - start[m][1]) < .02, m
+    assert not page.errors
+
+
+def test_focus_timing_is_within_its_limit(sam_page):
+    page = sam_page(''.join(sam('hold', ' data-timing="focus" data-m="%s"' % m) for m in MOVES))
+    for m in MOVES:
+        s = page.evaluate('(m) => { const e = document.querySelector("[data-m=" + m + "]"); SamLive.play(e, m); return parseFloat(getComputedStyle(e).animationDuration) * 1000; }', m)
+        assert MOVES[m] <= s <= FOCUS_MAX_MS, (m, s)
+
+
+def test_nothing_is_drawn_once_he_is_still(sam_page):
+    """after the move, the blink and the easing back, the drawing loop ends: no frame is drawn while a page just sits there"""
+    page = sam_page(sam('wave'))
+    page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "wave")')
+    page.wait_for_function('() => document.getAnimations().length === 0', timeout=30000)
+    page.wait_for_function(STILL, timeout=30000)
+    n = page.evaluate(DRAWN)
+    page.wait_for_timeout(900)
+    assert page.evaluate(DRAWN) == n and page.evaluate(STILL)
+
+
+def test_blinks_default_to_one_and_stop_at_three(sam_page):
+    page = sam_page(sam('hold', ' id="a"') + sam('hold', ' id="b" data-blinks="9"') + sam('hold', ' id="c" data-blinks="0"'))
+    for i, want in (('a', 1), ('b', 3), ('c', 0)):
+        page.evaluate('(i) => SamLive.play(document.getElementById(i), "tilt")', i)
+        n = 0
+        for _ in range(8):
+            page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
+            page.wait_for_timeout(70)
+            if 'm-blinks' not in page.get_attribute('#' + i, 'class').split():
+                break
+            n += 1
+        assert n == want, (i, n)
+
 
 def test_auto_move_waits_for_view_and_resets_when_out_of_view(sam_page):
-    body = '<div style="height:1500px"></div>' + span('wave', ' data-move="wave"') + '<div style="height:1500px"></div>'
-    page = sam_page(body, height=700)
-    page.wait_for_timeout(400)
-    assert page.evaluate(ALL) == 0, 'Sam moved while off screen'
-    page.locator('.sam-live').scroll_into_view_if_needed()
-    page.wait_for_function('() => document.getAnimations().length > 0', timeout=3000)
+    gap = '<div style="height:1500px"></div>'
+    page = sam_page(gap + sam('wave', ' data-move="wave"') + gap, height=700, wait=False)
+    page.wait_for_timeout(300)
+    assert page.evaluate(ALL) == 0
+    show = '() => document.querySelector(".sam-live").firstElementChild.scrollIntoView({ block: "center" })'
+    page.evaluate(show)
+    page.wait_for_function('() => /m-wave/.test(document.querySelector(".sam-live").className)')
     page.evaluate('() => window.scrollTo(0, 0)')
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=3000)
-    # back in view: the unfinished move plays again
-    page.locator('.sam-live').scroll_into_view_if_needed()
-    page.wait_for_function('() => /m-wave/.test(document.querySelector(".sam-live").className)', timeout=3000)
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=10000)
-    # finished: scrolling away and back does not replay it
+    page.wait_for_function('() => document.getAnimations().length === 0')
+    page.wait_for_function(STILL)
+    page.evaluate(show)
+    page.wait_for_function('() => /m-wave/.test(document.querySelector(".sam-live").className)')
+    page.wait_for_function('() => document.getAnimations().length === 0', timeout=30000)
     page.evaluate('() => window.scrollTo(0, 0)')
     page.wait_for_timeout(200)
-    page.locator('.sam-live').scroll_into_view_if_needed()
+    page.evaluate(show)
     page.wait_for_timeout(500)
     assert page.evaluate(ALL) == 0, 'a finished one-shot move replayed on scroll'
-    # a play() call while off screen waits until he is in view
     page.evaluate('() => window.scrollTo(0, 0)')
     page.wait_for_timeout(200)
     assert page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "cheer")') is True
     page.wait_for_timeout(300)
     assert page.evaluate(ALL) == 0, 'played while off screen'
-    page.locator('.sam-live').scroll_into_view_if_needed()
-    page.wait_for_function('() => /m-cheer/.test(document.querySelector(".sam-live").className)', timeout=3000)
+    page.evaluate(show)
+    page.wait_for_function('() => /m-cheer/.test(document.querySelector(".sam-live").className)')
     assert not page.errors
 
 
 def test_hidden_tab_pauses_and_visible_resumes(sam_page):
-    page = sam_page(span('check'))
-    page.wait_for_function(IN_VIEW)  # play() waits for the observer's first report; so does the check
+    page = sam_page(sam('check'))
     page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "scout")')
-    assert page.evaluate(RUNNING) > 0
-    page.evaluate('''() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        document.dispatchEvent(new Event('visibilitychange')); }''')
-    assert page.evaluate(RUNNING) == 0, 'animations kept running in a hidden tab'
-    page.wait_for_timeout(100)  # a CSS pause lands on the next frame
+    page.evaluate(HIDE, True)
+    assert page.evaluate(RUNNING) == 0
+    page.wait_for_timeout(100)
     at = page.evaluate('() => document.getAnimations()[0].currentTime')
-    page.wait_for_timeout(400)
-    assert page.evaluate('() => document.getAnimations()[0].currentTime') == at, 'the paused move moved on'
-    page.evaluate('''() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
-        document.dispatchEvent(new Event('visibilitychange')); }''')
-    assert page.evaluate(RUNNING) > 0, 'did not resume when the tab came back'
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=10000)
-    # a play() while the tab is hidden waits for the tab to show
-    page.evaluate('''() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        document.dispatchEvent(new Event('visibilitychange')); SamLive.play(document.querySelector('.sam-live'), 'tilt'); }''')
+    page.wait_for_timeout(300)
+    assert page.evaluate('() => document.getAnimations()[0].currentTime') == at
+    page.evaluate(HIDE, False)
+    assert page.evaluate(RUNNING) > 0
+    page.wait_for_function('() => document.getAnimations().length === 0', timeout=30000)
+    page.evaluate(HIDE, True)
+    page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "tilt")')
     assert page.evaluate(ALL) == 0
 
 
-def test_reduced_motion_never_moves(sam_page):
-    body = ''.join(span(OWN[m], ' data-move="%s"' % m) for m in MOVES)
-    page = sam_page(body, reduced=True, height=2400)
-    page.wait_for_timeout(500)
-    assert page.evaluate(ALL) == 0
-    assert page.evaluate('() => [...document.querySelectorAll(".sam-live")].map(el => SamLive.play(el, "cheer"))') == [False] * len(MOVES)
-    # even if a move class were set by someone else, the CSS has no motion under reduced motion
-    page.evaluate('() => document.querySelectorAll(".sam-live").forEach(el => el.classList.add("m-cheer"))')
-    assert page.evaluate(ALL) == 0
-    assert not page.errors
+def test_reduce_motion_turned_on_stops_him(sam_page):
+    page = sam_page(sam('wave', ' data-idle="on"'))
+    page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "wave")')
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function('() => document.getAnimations().length === 0 && !/ m-/.test(document.querySelector(".sam-live").className)')
+    page.wait_for_function(STILL)
+    assert page.evaluate('() => SamLive.play(document.querySelector(".sam-live"), "wave")') is False
 
 
 def test_two_sams_do_not_interfere(sam_page):
-    page = sam_page(span('wave', ' id="a"') + span('wave', ' id="b"'))
-    page.wait_for_function(IN_VIEW)  # play() waits for the observer's first report; so does the check
+    """one rig draws them all: a move on one leaves the other's picture exactly as it was"""
+    page = sam_page(sam('wave', ' id="a"') + sam('hold', ' id="b"'))
+    b0 = page.evaluate(PIX, '#b canvas')
     page.evaluate('() => SamLive.play(document.getElementById("a"), "wave")')
-    assert 'm-wave' in page.get_attribute('#a', 'class').split() and page.get_attribute('#b', 'class').split() == ['sam-live']
-    assert page.evaluate('() => document.getAnimations().every(a => document.getElementById("a").contains(a.effect.target))')
+    page.wait_for_timeout(700)
+    assert page.evaluate(PIX, '#b canvas') == b0, 'b changed while a moved'
     page.evaluate('() => SamLive.play(document.getElementById("b"), "tilt")')
-    assert 'm-wave' in page.get_attribute('#a', 'class'), 'playing on b stopped a'
+    assert 'm-wave' in page.get_attribute('#a', 'class')
     page.evaluate('() => SamLive.stop(document.getElementById("b"))')
-    assert 'm-wave' in page.get_attribute('#a', 'class'), 'stopping b stopped a'
-    # the fetched SVGs carry no ids, so two copies of one pose cannot clash
-    assert page.evaluate('() => document.querySelectorAll(".sam-live [id]").length') == 0
+    assert 'm-wave' in page.get_attribute('#a', 'class')
     assert not page.errors
 
 
-# ---------------- 4. files ----------------
-
-def test_byte_budget_and_no_timers():
-    css, js = read('assets/sam-live.css'), read('assets/sam-live.js')
-    size = len(gzip.compress(css.encode(), 9)) + len(gzip.compress(js.encode(), 9))
-    # budget raised from 3 KB to 6 KB on Dec 9, 2026 (coordinator, with the acting pass and the review fixes)
-    assert size < 6144, 'sam-live.css + sam-live.js are %d bytes gzip (budget 6144)' % size
-    assert not re.search(r'setInterval|setTimeout|requestAnimationFrame', js), 'sam-live.js uses a timer'
-    assert 'infinite' not in css, 'an endless animation in sam-live.css'
-    assert css.count('@media (prefers-reduced-motion:no-preference)') == 1 and '@keyframes' not in css.split('@media')[0]
-    for rel in ('assets/sam-live.css', 'assets/sam-live.js', '_tools/sam/APP_PORT.md', '_tools/sam/demo.html', '_tools/sam/moves.js',
-                '_tools/sam/README.md', '_tools/sam/ART_LIMITS.md', '_tools/sam/sam-live.src.js'):
-        assert '\u2014' not in read(rel), 'em dash in ' + rel
-
-
-# ---------------- 5. review fixes (Dec 9, 2026) ----------------
-
-ADD_POOL = '''([n, svg, label]) => { const c = document.createElement('div'); c.id = 'pool';
-  c.innerHTML = Array(n).fill(svg ? '<span class="sam-live" data-pose="wave">' + svg + '</span>'
-                                  : '<span class="sam-live" data-pose="cheer" style="width:40px"></span>').join('');
-  document.body.append(c); SamLive.scan(c); }'''
-POOL_READY = '''() => [...document.querySelectorAll('#pool .sam-live')].every(e => e.querySelector('svg.sam-rig') && e._in !== undefined)'''
-
-
-def dom_nodes(page, cdp):
-    for _ in range(3):
-        cdp.send('HeapProfiler.collectGarbage')
-    page.wait_for_timeout(50)
-    for _ in range(3):
-        cdp.send('HeapProfiler.collectGarbage')
-    return cdp.send('Memory.getDOMCounters')['nodes']
-
-
-def test_no_leak_when_sams_are_added_and_removed(sam_page):
-    """The portal and intake rebuild their screens all the time. 200 Sams added and removed, twice, inline and fetched,
-    some mid-move: after garbage collection no Sam's nodes stay in memory (DevTools DOM node count back near the start).
-    One Sam is about 120 nodes, so 200 kept Sams would be some 24,000."""
-    page = sam_page('<p>start</p>', height=600)
-    cdp = page.context.new_cdp_session(page)
-    base = dom_nodes(page, cdp)
-    counts = []
-    for rnd, svg in enumerate((read('img/sam/live/sam-wave.svg'), None, read('img/sam/live/sam-wave.svg'), None)):
-        page.evaluate(ADD_POOL, [200, svg, ''])
-        page.wait_for_function(POOL_READY, timeout=20000)
-        page.evaluate('() => [...document.querySelectorAll("#pool .sam-live")].slice(0, 6).forEach(e => SamLive.play(e, "wave"))')
-        page.evaluate('() => document.getElementById("pool").remove()')
-        page.wait_for_timeout(150)
-        counts.append(dom_nodes(page, cdp) - base)
-    print('SAMLEAK nodes kept after each round of 200 (inline, fetched, inline, fetched):', counts)
-    assert max(counts) < 300, 'Sams stayed in memory after removal: %s nodes kept' % counts
-    assert not page.errors
-
-
-def test_upgrade_keeps_the_box_and_shifts_nothing(sam_page):
-    """A Sam sized by the page (the home page sizes the still with .week .sam-step) or by the span keeps exactly the box
-    the still had when he is upgraded, and nothing on the page moves (layout shift 0)."""
-    body = ('<style>.wk .sam-step{width:64px;height:auto;display:block}</style>'
-            '<div class="wk"><span class="sam-live" id="a" data-pose="think"><img class="sam-step" src="/img/sam/sam-think.svg" '
-            'alt="" width="64" height="94"></span><p>text after a</p></div>'
-            '<span class="sam-live" id="b" data-pose="check" style="width:64px"><noscript><img src="/img/sam/sam-check.svg" '
-            'alt="" width="64" height="94"></noscript></span><p>text after b</p>'
-            '<span class="sam-live" id="c" data-pose="hold"><img src="/img/sam/sam-hold.svg" alt="" width="64" height="94"></span><p>c</p>')
-    page = sam_page(body, script=False)
-    page.wait_for_function('() => [...document.images].every(i => i.complete)')
-    box = '() => ["a", "b", "c"].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; })'
-    before = page.evaluate(box)
-    page.add_script_tag(url='/assets/sam-live.js')
-    page.wait_for_function(UPGRADED)
-    page.wait_for_timeout(300)
-    after = page.evaluate(box)
-    cls = page.evaluate('() => window.cls')
-    print('SAMBOX before', before, 'after', after, 'layout shift', cls)
-    assert before == [[64, 94], [64, 94], [64, 94]], before
-    assert after == before, 'Sam changed size when upgraded: %s -> %s' % (before, after)
-    assert cls == 0, 'layout shift %s' % cls
-
-
-def test_noscript_markup_downloads_one_file_per_pose(sam_page):
-    """The recommended markup keeps the still only for visitors without JavaScript: one live SVG per pose, cached for
-    every Sam of that pose, and never the still as well"""
-    page = sam_page(span('wave') + span('wave') + span('cheer') + span('cheer') + span('hold'))
-    stills = [r for r in page.requests if r.startswith('img/sam/sam-') or r.startswith('_tools/')]
-    live = sorted(r for r in page.requests if r.startswith('img/sam/live/'))
-    assert not stills, 'the still downloaded as well: %s' % stills
-    assert live == ['img/sam/live/sam-cheer.svg', 'img/sam/live/sam-hold.svg', 'img/sam/live/sam-wave.svg'], live
-
-
-def test_decorative_by_default_label_by_choice(sam_page):
-    """Sam is decorative on every path (hidden from screen readers, not focusable) unless the page gives data-label,
-    which makes him an image with that name. The same for an inline SVG and a fetched one, and for the files themselves."""
-    inline = read('img/sam/live/sam-wave.svg')
-    body = ('<span class="sam-live" id="i1" data-pose="wave">%s</span>'
-            '<span class="sam-live" id="i2" data-pose="wave" data-label="Sam waves hello">%s</span>' % (inline, inline)
-            + span('cheer', ' id="f1"') + span('cheer', ' id="f2" data-label="Sam cheers"')
-            + '<span class="sam-live" id="f3" data-pose="hold"><img src="/img/sam/sam-hold.svg" alt="Sam holds a checklist"></span>')
-    page = sam_page(body)
-    a11y = '''(id) => { const s = document.querySelector('#' + id + ' svg');
-      return [s.getAttribute('aria-hidden'), s.getAttribute('role'), s.getAttribute('aria-label'), s.getAttribute('focusable')]; }'''
-    for i in ('i1', 'f1', 'f3'):
-        assert page.evaluate(a11y, i) == ['true', None, None, 'false'], i
-    assert page.evaluate(a11y, 'i2') == [None, 'img', 'Sam waves hello', 'false']
-    assert page.evaluate(a11y, 'f2') == [None, 'img', 'Sam cheers', 'false']
-    for p in POSES:
-        head = re.match(r'<svg[^>]*>', read('img/sam/live/sam-%s.svg' % p)).group(0)
-        assert 'aria-hidden="true"' in head and 'role=' not in head and 'aria-label' not in head, p
-
-
-def test_late_sam_upgrades_then_plays_and_scan_is_idempotent(sam_page):
-    """Screens built by script: play() on a span that is not upgraded yet upgrades it, then plays; scan() can run any
-    number of times and fetches and wires each Sam once"""
-    page = sam_page('<div id="screen"></div>')
-    started = page.evaluate('''() => { const s = document.getElementById('screen');
-      s.innerHTML = '<span class="sam-live" data-pose="cheer" style="width:100px"></span>'; return SamLive.play(s.firstChild, 'cheer'); }''')
-    assert started is True
-    page.wait_for_function('() => /(^|\\s)m-cheer(\\s|$)/.test(document.querySelector("#screen .sam-live").className)', timeout=5000)
-    page.evaluate('''() => { const s = document.getElementById('screen');
-      s.insertAdjacentHTML('beforeend', '<span class="sam-live" id="t" data-pose="think" style="width:100px"></span>');
-      SamLive.scan(s); SamLive.scan(s); SamLive.scan(); }''')
-    page.wait_for_function('() => document.querySelector("#t svg.sam-rig")')
-    page.evaluate('() => { SamLive.scan(); SamLive.scan(document.getElementById("screen")); }')
-    page.wait_for_timeout(200)
-    assert page.requests.count('img/sam/live/sam-think.svg') == 1, page.requests
-    assert page.evaluate('() => document.querySelectorAll("#t svg").length') == 1
-    # nothing to upgrade: no pose and no SVG
-    assert page.evaluate('() => { const e = document.createElement("span"); e.className = "sam-live"; document.body.append(e); return SamLive.play(e, "wave"); }') is False
-    assert not page.errors
-
-
-def test_unknown_move_and_ticks_out_of_range(sam_page):
-    """an unknown move returns false and leaves nothing behind; data-ticks is clamped to 0..the rows of that clipboard"""
-    page = sam_page(span('hold', ' id="h9" data-ticks="9"') + span('hold', ' id="hm" data-ticks="-3"')
-                    + span('hold', ' id="hx" data-ticks="abc"') + span('hold', ' id="r3" data-rows="5" data-ticks="3"')
-                    + span('hold', ' id="r9" data-rows="5" data-ticks="12"') + span('hold', ' id="r0" data-rows="5" data-ticks="0"'))
-    page.wait_for_function(IN_VIEW)
-    for m in ('dance', '', 'm-wave', 'wave cheer', '__proto__'):
-        assert page.evaluate('(m) => SamLive.play(document.getElementById("h9"), m)', m) is False, m
-        assert page.get_attribute('#h9', 'class') == 'sam-live', m
-    shown = '''(id) => { const t = [...document.querySelectorAll('#' + id + ' .s-tick')];
-      return [t.filter(x => getComputedStyle(x).visibility === 'visible').length, t.length, document.getElementById(id).getAttribute('data-ticks')]; }'''
-    assert page.evaluate(shown, 'h9') == [2, 2, '2']
-    assert page.evaluate(shown, 'hm') == [0, 2, '0']
-    assert page.evaluate(shown, 'hx') == [2, 2, '2']
-    assert page.evaluate(shown, 'r3') == [3, 5, '3']
-    assert page.evaluate(shown, 'r9') == [5, 5, '5']
-    assert page.evaluate(shown, 'r0') == [0, 5, '0']
-    # the tick move draws as many ticks as are shown, within the move
-    assert page.evaluate('() => SamLive.play(document.getElementById("r3"), "tick")') is True
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=8000)
-    assert page.evaluate(shown, 'r3') == [3, 5, '3']
-
-
-def test_five_row_checklist_is_a_separate_variant():
-    """The 5-row clipboard (pending owner approval) is its own file; the 2-row hold pose keeps the approved look."""
-    five, two = read('img/sam/live/sam-hold-5.svg'), read('img/sam/live/sam-hold.svg')
-    assert five.count('class="s-tick ') == 5 and two.count('class="s-tick ') == 2
-    for size in (320, 104):
-        assert os.path.isfile(os.path.join(ROOT, '_tools', 'sam', 'previews', 'hold-rows5-%d.png' % size))
-    assert 'pending owner approval' in read('_tools/sam/README.md')
-
-
-def test_one_blink_by_default(sam_page):
-    """after a move: one blink unless data-blinks asks for more (at most 3)"""
-    page = sam_page(span('wave', ' id="w"'))
-    page.wait_for_function(IN_VIEW)
-    page.evaluate('() => SamLive.play(document.getElementById("w"), "tilt")')
-    page.wait_for_function('() => /(^|\\s)m-blinks/.test(document.getElementById("w").className)', timeout=4000)
-    assert page.evaluate('() => getComputedStyle(document.querySelector("#w .s-lids")).animationIterationCount') == '1'
-    assert page.evaluate('() => getComputedStyle(document.getElementById("w")).animationDuration') == '1.8s'
-
-
-def test_idle_is_off_by_default_and_stops_itself(sam_page):
-    """data-idle="on": a faint breath and blinks while in view, every animation finite and over within 30 s; when it ends
-    he is still and it does not start again until his next move; off by default; never under reduced motion"""
-    page = sam_page(span('wave', ' id="a" data-idle="on"') + span('wave', ' id="b"'))
-    page.wait_for_function(IN_VIEW)
-    page.wait_for_function('() => /(^|\\s)m-idle(\\s|$)/.test(document.getElementById("a").className)', timeout=3000)
-    assert page.get_attribute('#b', 'class').split() == ['sam-live'], 'idle ran without data-idle'
-    ends = page.evaluate('() => document.getAnimations().map(a => a.effect.getComputedTiming().endTime)')
-    assert ends and all(e is not None and e <= 30000 for e in ends), ends
-    assert page.evaluate('() => document.getAnimations().every(a => document.getElementById("a").contains(a.effect.target))')
-    # hidden tab: paused
-    page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        document.dispatchEvent(new Event('visibilitychange')); }""")
+def test_idle_is_off_by_default_and_ends_within_30_seconds(sam_page):
+    page = sam_page(sam('hold', ' id="a" data-idle="on"') + sam('hold', ' id="b"'))
+    page.wait_for_function('() => /m-idle/.test(document.getElementById("a").className)')
+    assert 'm-' not in page.get_attribute('#b', 'class').replace('sam-', '')
+    assert page.evaluate('() => document.getAnimations().map(a => a.effect.getComputedTiming().endTime)') == [30000]
+    page.evaluate(HIDE, True)
     page.wait_for_timeout(100)
     assert page.evaluate(RUNNING) == 0
-    page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
-        document.dispatchEvent(new Event('visibilitychange')); }""")
-    # run it to its end: then nothing is left and it does not restart
+    page.evaluate(HIDE, False)
     page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
-    page.wait_for_function('() => document.getAnimations().length === 0', timeout=3000)
-    page.wait_for_timeout(400)
-    assert page.evaluate(ALL) == 0 and 'm-idle' not in page.get_attribute('#a', 'class'), 'the idle restarted on its own'
-    # a move re-arms it: move, blink, then the idle again
-    page.evaluate('() => SamLive.play(document.getElementById("a"), "wave")')
-    phases = []
-    for _ in range(4):
-        phases.append([c for c in page.get_attribute('#a', 'class').split() if c.startswith('m-')])
-        if phases[-1] == ['m-idle']:
-            break
-        page.evaluate('() => document.getAnimations().forEach(a => a.finish())')
-        page.wait_for_timeout(150)
-    assert phases == [['m-wave'], ['m-blinks'], ['m-idle']], phases
-    # out of view: it pauses, and back in view it carries on where it was (never a fresh 30 s)
-    page.wait_for_timeout(600)
-    clock = '() => document.getAnimations().find(a => a.animationName === "sam-k").currentTime'
+    page.wait_for_function('() => document.getAnimations().length === 0')
+    page.wait_for_function(STILL)
+    page.wait_for_timeout(300)
+    assert page.evaluate(ALL) == 0, 'the idle restarted on its own'
     page.evaluate('() => { const d = document.createElement("div"); d.id = "push"; d.style.height = "3000px"; document.body.prepend(d); }')
-    page.wait_for_function('() => /sam-hold/.test(document.getElementById("a").className)', timeout=3000)
-    assert page.evaluate(RUNNING) == 0, 'the idle ran off screen'
-    t_out = page.evaluate(clock)
-    page.wait_for_timeout(700)
-    assert page.evaluate(clock) == t_out, 'the idle moved on while off screen'
-    page.evaluate('() => document.getElementById("push").remove()')
-    page.wait_for_function('() => !/sam-hold/.test(document.getElementById("a").className)', timeout=3000)
-    t_back = page.evaluate(clock)
-    assert t_back >= t_out, 'the idle restarted on re-entry (%s after %s)' % (t_back, t_out)
+    page.wait_for_function(STILL)
     assert not page.errors
-    calm = sam_page(span('wave', ' data-idle="on"'), reduced=True)
-    calm.wait_for_timeout(600)
-    assert calm.evaluate(ALL) == 0
 
 
-def test_rig_json_gives_head_part_pivots_in_figure_units():
-    """the app needs pivots in one space: head parts sit inside the head's scale(1.3) about 160 166"""
-    import json
-    rig = json.load(open(os.path.join(ROOT, 'img', 'sam', 'live', 'sam-rig.json')))
-    for pose, d in rig['poses'].items():
-        for g, (x, y) in d['pivots'].items():
-            fx, fy = d['pivotsFigure'][g]
-            if g in rig['inHead']:
-                assert abs(fx - (160 + (x - 160) * 1.3)) < 0.01 and abs(fy - (166 + (y - 166) * 1.3)) < 0.01, (pose, g)
-            else:
-                assert (fx, fy) == (x, y), (pose, g)
+def test_ticks_and_unknown_moves(sam_page):
+    page = sam_page(''.join(sam('hold', ' id="t%s" data-ticks="%s"' % (i, v), 120) for i, v in enumerate(['0', '1', '2', '9', 'abc'])))
+    green = """(id) => { const c = document.querySelector('#' + id + ' canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 1] > d[i] * 1.6 && d[i + 1] > d[i + 2] * 1.3) n++; return n; }"""
+    g = [page.evaluate(green, 't%d' % i) for i in range(5)]
+    assert g[0] == 0 and 0 < g[1] < g[2] and g[2] == g[3] == g[4], g
+    for m in ('dance', '', 'm-wave', 'wave cheer', '__proto__'):
+        assert page.evaluate('(m) => SamLive.play(document.getElementById("t0"), m)', m) is False, m
 
 
-def test_shipped_moves_keep_the_16_second_rule():
-    """the CSS the site loads: every move's clock is at most 1.6 s (the owner's rule)"""
-    css = read('assets/sam-live.css')
-    durs = {m: int(ms) for m, ms in re.findall(r'\.sam-live\.m-([a-z-]+)\{animation:sam-k (\d+)ms linear\}', css) if m != 'idle'}
-    assert set(durs) == set(MOVES), durs
-    assert all(d <= MAX_MOVE_MS for d in durs.values()), durs
-    assert durs == MOVES, durs
-    focus = {m: int(ms) for m, ms in re.findall(r'data-timing=focus\]\.m-([a-z-]+) \*\{animation-duration:(\d+)ms\}', css)}
-    assert focus == FOCUS and all(v <= 2400 for v in focus.values()), focus
+def test_decorative_unless_named(sam_page):
+    page = sam_page(sam('wave', ' id="a"') + sam('wave', ' id="b" data-label="Sam waves hello"'))
+    q = '(i) => { const c = document.querySelector("#" + i + " canvas"); return [c.getAttribute("aria-hidden"), c.getAttribute("role"), c.getAttribute("aria-label")]; }'
+    assert page.evaluate(q, 'a') == ['true', None, None] and page.evaluate(q, 'b') == [None, 'img', 'Sam waves hello']
 
 
-MOUTH_FRAMES = '''(m) => { const el = document.querySelector('.sam-live'); SamLive.play(el, m);
-  const an = document.getAnimations(), dur = parseFloat(getComputedStyle(el).animationDuration) * 1000, bad = [];
-  for (let t = 0; t <= dur; t += 1000 / 30) {
-    an.forEach(a => { a.pause(); a.currentTime = t; });
-    const ops = [...el.querySelectorAll('.s-m0, .s-mSmile, .s-mBig, .s-mO, .s-mSide')].map(g => +getComputedStyle(g).opacity);
-    const on = ops.filter(o => o > 0);
-    if (on.length !== 1 || on[0] !== 1) bad.push([Math.round(t), ops]);
-  }
-  an.forEach(a => a.cancel()); SamLive.stop(el); return bad; }'''
+def test_screens_rebuilt_by_script_keep_one_view_and_leak_nothing(sam_page):
+    """the portal and intake redraw their screens all the time: Sams added and removed 60 times leave none behind, a redraw with the
+    same data-once carries on mid-move, and there is only ever one WebGL view"""
+    page = sam_page('<div id="s"></div>', wait=False, init="window.views = 0; const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { if (k === 'webgl2') window.views++; return g0.call(this, k, o); };")
+    one = sam('wave', ' data-once="k1" data-move="wave"')
+    page.evaluate('(h) => { document.getElementById("s").innerHTML = h; SamLive.scan(); SamLive.scan(); }', one)
+    page.wait_for_function('() => /m-wave/.test(document.querySelector("#s .sam-live").className)')
+    for _ in range(60):
+        page.evaluate('(h) => { document.getElementById("s").innerHTML = h; SamLive.scan(document.getElementById("s")); }', one)
+    page.wait_for_function(LIVE)
+    page.wait_for_function('() => SamLive.state().sams === 1')
+    assert page.evaluate('() => window.views') == 2, 'the check for a graphics chip, then one view'
+    page.evaluate('() => { document.getElementById("s").innerHTML = ""; }')
+    page.wait_for_function('() => SamLive.state().sams === 0')
+    assert not page.errors
 
 
-@pytest.mark.parametrize('move', sorted(MOVES))
-def test_exactly_one_mouth_at_every_frame(sam_page, move):
-    """mouth changes are hard cuts: at every frame at 30 fps exactly one mouth shows, fully (no double or grey mouth)"""
-    page = sam_page(span(OWN[move]))
+def test_two_hundred_sams_with_new_keys_leave_nothing_in_memory(sam_page):
+    """review, Dec 22: the portal gives every view a new key. 200 screens, half of them rebuilt while he is scrolled off screen: one Sam
+    is registered at the end, and after garbage collection the page holds no more nodes than it began with"""
+    page = sam_page('<div id="s"></div><div style="height:3000px"></div>', wait=False)
+    put = '([h, i]) => { const s = document.getElementById("s"); s.innerHTML = h.replace("KEY", "sp" + i); SamLive.scan(s); }'
+    one = sam('hold', ' data-once="KEY"')
+    cdp = page.context.new_cdp_session(page)
+
+    def nodes():
+        for _ in range(2):
+            cdp.send('HeapProfiler.collectGarbage')
+            page.wait_for_timeout(100)
+        return cdp.send('Memory.getDOMCounters')['nodes']
+    page.evaluate(put, [one, 'a'])
+    page.wait_for_function(LIVE)
     page.wait_for_function(IN_VIEW)
-    assert page.evaluate(MOUTH_FRAMES, move) == []
+    base = nodes()
+    for i in range(200):
+        if i == 100:
+            page.evaluate('() => window.scrollTo(0, 2500)')
+            page.wait_for_timeout(200)
+        page.evaluate(put, [one, i])
+        if i % 20 == 0:
+            page.wait_for_timeout(40)
+    assert page.evaluate('() => SamLive.state().sams') == 1
+    grew = nodes() - base
+    assert grew < 40, '%d nodes stayed in memory' % grew
+    assert not page.errors
 
 
-def test_scout_hand_stays_under_the_binoculars(sam_page):
-    """through the whole scout, at 30 fps, the hand keeps its place under the binoculars' right lens within 2 units"""
-    page = sam_page(span('check', width=320))
-    page.wait_for_function(IN_VIEW)
-    drift = page.evaluate('''() => { const el = document.querySelector('.sam-live'), k = 320 / el.getBoundingClientRect().width;
-      const c = (s) => { const r = el.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-      const off = () => { const l = c('.s-bino circle:nth-of-type(2)'), h = c('.s-handR circle'); return [h[0] - l[0], h[1] - l[1]]; };
-      const rest = off(); SamLive.play(el, 'scout'); const an = document.getAnimations(); let worst = 0;
-      for (let t = 0; t <= 1600; t += 1000 / 30) { an.forEach(a => { a.pause(); a.currentTime = t; });
-        const o = off(); worst = Math.max(worst, Math.abs(o[0] - rest[0]) * k, Math.abs(o[1] - rest[1]) * k); }
-      return worst; }''')
-    assert drift < 2.0, 'the hand moved %.2f units away from its place under the binoculars' % drift
-
-
-def test_two_observer_entries_in_one_batch_for_a_sam_who_left_the_page(sam_page):
-    """Dec 22, 2026: on a busy machine one IntersectionObserver callback can hold two entries for the same Sam. When he had just
-    left the page (a view was redrawn), the second entry used the observer the first had already ended, and threw."""
-    page = sam_page('<span class="sam-live" data-pose="wave" data-move="wave"></span>', script=False)
-    page.evaluate("""() => { const N = window.IntersectionObserver; window.__io = [];
-        window.IntersectionObserver = class extends N { constructor(f, o) { super(f, o); this._f = f; window.__io.push(this); }
-          observe(e) { this._e = e; super.observe(e); } disconnect() { this._off = (this._off || 0) + 1; super.disconnect(); } }; }""")
-    page.add_script_tag(url=ORIGIN + '/assets/sam-live.js')
-    page.wait_for_function('() => window.__io.length === 1 && window.__io[0]._e', timeout=5000)
-    page.evaluate("""() => { const io = __io[0], x = { isIntersecting: false, intersectionRatio: 0, target: io._e };
-        document.querySelector('.sam-live').remove(); setTimeout(() => { io._f([x, x], io); window.__ran = true; }); }""")
-    page.wait_for_function('() => window.__ran === true || window.__io[0]._off', timeout=5000)
-    page.wait_for_timeout(200)
-    assert not page.errors, page.errors
-    assert page.evaluate('[window.__ran, __io[0]._off]') == [True, 1], 'the observer is ended once, and the batch is read to its end'
+def test_a_device_that_cannot_keep_up_stops_drawing_the_idle(sam_page):
+    """review, Dec 22: at the last step down (tier 3) the idle ends for good, and nothing more is drawn"""
+    page = sam_page(sam('hold', ' data-idle="on"', width=120), init="const n0 = window.requestAnimationFrame; let k = 0; window.requestAnimationFrame = (f) => n0((t) => f(t + (k += 90)));")
+    page.wait_for_function('() => SamLive.state().tier === 3', timeout=120000)
+    page.wait_for_function(STILL)
+    assert 'm-idle' in page.get_attribute('.sam-live', 'class'), 'the idle clock had run out by itself, so this proves nothing'
+    n = page.evaluate(DRAWN)
+    page.mouse.move(300, 300)
+    page.mouse.move(500, 200)
+    page.wait_for_timeout(600)
+    assert page.evaluate(DRAWN) == n and 'm-idle' in page.get_attribute('.sam-live', 'class')

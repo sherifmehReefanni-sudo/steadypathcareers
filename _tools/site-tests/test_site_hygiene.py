@@ -57,12 +57,10 @@ def test_field_rule_catches_personal_fields():
     assert PERSONAL.search('placeholder="salary"')
 
 
-def test_free_page_builder_keeps_clarity_off_tools():
-    """_tools/build-free.py writes /free/ pages; any page it writes with a field must not get Clarity either"""
-    src = read('_tools/build-free.py')
-    if 'clarity.ms' in src:
-        for out in ['free/index.html', 'free/laid-off-72-hours/index.html', 'free/follow-up-scripts/index.html']:
-            assert not FIELD.search(read(out)), out
+def test_no_field_page_gets_session_replay_from_the_shared_parts():
+    """_tools/road_pages.py writes the shared parts of every public page; nothing it writes may bring Clarity in (each page keeps its own
+    tag, and the rule above looks at every page with a field)"""
+    assert 'clarity' not in read('_tools/road_pages.py').lower() and 'clarity' not in read('assets/road-pages.js').lower()
 
 
 # ---------- 3. Security headers (Cloudflare Pages _headers file) ----------
@@ -192,46 +190,23 @@ def test_precache_stamps_match_pages():
 
 
 # ---------- 5. Dead weight ----------
-def test_services_loads_illustration_library_only_when_near():
-    html = read('services/index.html')
-    assert not re.search(r'^\s*import\s[^;]*hairline\.js', html, re.M), '/services/ imports hairline.js on load'
+def test_pages_carry_little_code(open_page):
+    """the speed budget of the pages in the road look: under 60 KB of their own CSS and JS, packed, before anything else can run, and none of
+    Sam's 3D files (about 660 KB) before the page has loaded"""
+    import gzip
+    for path in ['/services/', '/pay/', '/free/tracker/', '/free/ghost-check/', '/guides/laid-off/']:
+        html = read(path.strip('/') + '/index.html')
+        own = [m for m in re.findall(r'(?:src|href)="(/[\w./-]+\.(?:css|js))(?:\?[^"]*)?"', html)]
+        size = sum(len(gzip.compress(read(f.lstrip('/')).encode())) for f in own) + sum(len(gzip.compress(x.encode())) for x in re.findall(r'<script>(.*?)</script>', html, re.S))
+        assert own and size < 60000, '%s: %d bytes of packed CSS and JS in %s' % (path, size, own)
+        assert 'sam3d.' not in html, path
 
 
-def test_services_illustration_library_waits(open_page):
-    page = open_page(None, width=390, height=844)
-    got = []
-    page.on('request', lambda r: got.append(r.url) if 'hairline.js' in r.url else None)
-    page.goto(page.base + '/services/', wait_until='load')
-    page.wait_for_timeout(400)
-    assert not got, 'hairline.js (214 KB) loaded before its illustration came near the screen'
-    page.locator('#hl-drawer').scroll_into_view_if_needed()
-    page.wait_for_timeout(1200)
-    assert got, 'hairline.js never loaded when its illustration was on screen'
-    assert page.locator('#hl-drawer svg').count(), 'the drawer illustration did not draw'
-
-
-# ---------- 2. Timers stop when the tab is hidden or the hero is off screen ----------
+# ---------- 2. Motion stops when the tab is hidden or off screen (the home page's road: test_road.py) ----------
 def _hide(page, hidden):
     page.evaluate("""h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
                            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' });
                            document.dispatchEvent(new Event('visibilitychange')); }""", hidden)
-
-
-def test_home_shooting_star_timer_stops_when_hidden(open_page):
-    page = open_page(None)
-    page.emulate_media(reduced_motion='no-preference', color_scheme='dark')
-    page.goto(page.base + '/', wait_until='load')
-    page.wait_for_timeout(600)
-    st = lambda: page.evaluate('window.__spSky && window.__spSky.state()')
-    assert st()['shootTimer'], 'shooting-star timer did not start with the hero on screen'
-    _hide(page, True)
-    assert not st()['shootTimer'], 'shooting-star timer keeps running in a hidden tab'
-    _hide(page, False)
-    page.wait_for_timeout(100)
-    assert st()['shootTimer'], 'shooting-star timer did not start again when the tab came back'
-    page.evaluate("document.querySelector('#fields, footer').scrollIntoView()")
-    page.wait_for_timeout(500)
-    assert not st()['shootTimer'], 'shooting-star timer keeps running with the hero off screen'
 
 
 def test_home_tickers_pause_when_hidden(open_page):
@@ -292,17 +267,17 @@ def test_support_links_are_easy_to_tap(open_page):
     assert hs and min(hs) >= 44, 'support links have tap areas of %s px (need 44)' % hs
 
 
-def test_trail_circles_not_clipped_on_phone(open_page):
-    """the dotted left rail: its circles (drawn 25% bigger, with a 3px ring, once reached) must sit fully inside the screen and
-    clear of the section headings, or the rail is not shown at phone width"""
-    page = open_page('/about/', width=390, height=844)
-    marks = page.evaluate("""[...document.querySelectorAll('.trail .mark')].filter(c => c.ownerSVGElement.getClientRects().length
-        && getComputedStyle(c.ownerSVGElement).visibility !== 'hidden' && getComputedStyle(c.ownerSVGElement).display !== 'none').map(c => {
-        const r = c.getBoundingClientRect(), cx = (r.left + r.right) / 2, rad = (+c.getAttribute('r') * 1.25) + 1.5 * 1.25;
-        return [cx - rad, cx + rad]; })""")
-    h2 = page.evaluate("Math.min(...[...document.querySelectorAll('main h2')].map(h => h.getBoundingClientRect().left))")
-    for lo, hi in marks:
-        assert lo >= 1 and hi <= h2 - 2, 'trail circle spans %.1f to %.1f px; screen starts at 0, headings at %.1f' % (lo, hi, h2)
+def test_road_line_numbers_not_clipped_on_phone(open_page):
+    """the numbered circles on the dashed road line, and the stops beside an article: fully on the screen, and clear of the words beside
+    them"""
+    for path, sel, edge in (('/how-we-check/', '.way > li', 'b'), ('/guides/laid-off/', '.stops li > a', None)):
+        page = open_page(path, width=390, height=844)
+        marks = page.evaluate("""([sel, edge]) => [...document.querySelectorAll(sel)].map(li => { const m = getComputedStyle(li, '::before'),
+            left = li.getBoundingClientRect().left + parseFloat(m.left), t = document.createRange(); t.selectNodeContents(edge ? li.querySelector(edge) : li);
+            return [left, left + parseFloat(m.width), Math.min(...[...t.getClientRects()].map(r => r.left))]; })""", [sel, edge])
+        assert len(marks) >= 4, path
+        for lo, hi, text in marks:
+            assert lo >= 1 and hi <= text - 2, '%s: a circle spans %.1f to %.1f px; the words start at %.1f' % (path, lo, hi, text)
 
 
 def test_video_caption_readable(open_page):
@@ -323,22 +298,22 @@ def test_video_caption_readable(open_page):
     assert ratio >= 4.5, 'video caption contrast %.2f' % ratio
 
 
-@pytest.mark.parametrize('path', ['/about/', '/sample/', '/how-we-check/'])
-def test_dark_mode_illustrations_not_bright(open_page, path):
+@pytest.mark.parametrize('path', ['/about/', '/sample/', '/how-we-check/', '/free/follow-up-scripts/', '/pay/'])
+def test_dark_mode_has_no_bright_areas(open_page, path):
+    """in the evening the place at the top is its evening picture, and no large area behind words is cream or white"""
     page = open_page(None, width=390, height=844)
     page.emulate_media(color_scheme='dark')
     page.goto(page.base + path, wait_until='load')
     page.wait_for_timeout(300)
-    bright = page.evaluate("""[...document.querySelectorAll('svg.ill [fill]')].filter(e => {
-        const f = getComputedStyle(e).fill.match(/\\d+/g); if (!f) return false; const r = e.getBBox ? e.getBBox() : {width: 0, height: 0};
-        return r.width * r.height > 2500 && (+f[0] + +f[1] + +f[2]) / 3 > 225; }).length""")
-    assert bright == 0, '%s: %d large cream or white shapes in dark mode' % (path, bright)
+    assert '-dark.webp' in page.evaluate("getComputedStyle(document.querySelector('.place')).backgroundImage")
+    bright = page.evaluate("""[...document.querySelectorAll('main *, body, footer')].filter(e => { const c = getComputedStyle(e).backgroundColor.match(/[\\d.]+/g).map(Number), r = e.getBoundingClientRect();
+        return (c.length < 4 || c[3] > .5) && r.width * r.height > 2500 && (c[0] + c[1] + c[2]) / 3 > 225; }).map(e => e.className || e.tagName)""")
+    assert not bright, '%s: large cream or white areas in dark mode: %s' % (path, bright)
 
 
 # ---------- 8. Level up never points at one client ----------
 def test_level_up_does_not_name_a_client_search():
-    for rel in ['level-up/index.html', '_tools/build-levelup.py']:
-        assert "client's search" not in read(rel), rel
+    assert "client's search" not in read('level-up/index.html')
     assert 'example' in read('level-up/index.html').split('Postings that mention it')[0][-900:], 'the counts are not labeled as an example'
 
 
@@ -355,7 +330,7 @@ def test_the_parts_cover_every_check_once():
 
 # ---------- 10. This repo is public: plans for a release that is not out yet are not kept in it ----------
 NOTES = {'AGENTS.md', '_tools/CSP_PLAN.md', '_tools/FOUNDING_SWITCH.md', '_tools/LIVE_PAY_RELEASE.md', '_tools/PAUSED_PORTAL_RELEASE.md', '_tools/PROMISES_2026-12-09.md',
-         '_tools/SHORT_INTAKE_RELEASE.md', '_tools/sam/APP_PORT.md', '_tools/sam/ART_LIMITS.md', '_tools/sam/README.md', 'assets/vendor/README.md'}
+         '_tools/SHORT_INTAKE_RELEASE.md', '_tools/sam/flat/APP_PORT.md', '_tools/sam/flat/ART_LIMITS.md', '_tools/sam/README.md', 'assets/vendor/README.md'}
 
 
 def test_no_new_note_lands_in_the_public_repo():

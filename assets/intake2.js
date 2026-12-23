@@ -528,13 +528,16 @@
   /* A screen: id, stop (0-4), html(), need (the required answers: a list, or a function returning one), next or nextLabel (the button). */
   var S = [];
   function add(s) { S.push(s); }
-  /* Sam (assets/sam-live.js): decorative, short timing, once per page view; the still image without the script or under reduced motion */
-  var SAM_HI = '<span class="sam-live sam-c" data-pose="wave" data-move="wave" data-once="intake-hi"><img class="i2-sam" src="/img/sam/sam-wave.svg?v=sp-20261115sam" alt="" width="60" height="88" decoding="async"></span>';
-  var SAM_DONE = '<span class="sam-live sam-c" data-pose="cheer" data-move="cheer" data-once="intake-done"><img class="i2-sam" src="/img/sam/sam-cheer.svg?v=sp-20261115sam" alt="" width="60" height="88" decoding="async"></span>';
+  /* Sam (assets/sam-live.js) stands in the scene above the form: a wave at the welcome, a tick on his clipboard at each new stop, a
+     cheer at the end. Decorative, each once per page view; the still image without the script or under reduced motion. */
+  function samAt(st, done) {
+    var a = done ? ['cheer', 'cheer', 'done'] : st ? ['hold', 'tick', 'stop' + (st + 1)] : ['wave', 'wave', 'hi'];
+    return '<span class="sam-live sam-c" data-pose="' + a[0] + '" data-move="' + a[1] + '" data-once="intake-' + a[2] + '"><img class="i2-sam" src="/img/sam/3d/sam-' + a[0] + '.webp?v=sp-20261223road" alt="" width="60" height="88" decoding="async"></span>';
+  }
 
   add({ id: 'welcome', stop: 0, bare: 1, html: function () {
     var resume = D._saved && D.name ? '<p class="i2-note">Welcome back, ' + esc(String(D.name).split(' ')[0]) + '. Your answers are saved on this device, so you can pick up where you left off.</p>' : '';
-    return '<div class="i2-hi">' + SAM_HI + '<div><p class="i2-k">Steady Path Careers</p><h2 class="i2-h">Hi, welcome.</h2><p class="i2-p">About 3 minutes. Have your resume handy if you can.</p></div></div>' +
+    return '<div class="i2-hi"><p class="i2-k">Steady Path Careers</p><h2 class="i2-h">Hi, welcome.</h2><p class="i2-p">About 3 minutes. Have your resume handy if you can.</p></div>' +
       '<ul class="i2-facts"><li>' + icon('spark', 'ic sm') + '<span>Free for 7 days. No card. Then $99 a month only if you choose to continue.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never apply for you, log in as you, or contact employers.</span></li><li>' + icon('shield', 'ic sm') + '<span>We never sell your answers. Nothing goes to an employer unless you send it yourself.</span></li><li>' + icon('clip', 'ic sm') + '<span>What happens next: we go through your answers within 2 business days and email you. Matches show up in your portal.</span></li><li>' + icon('pin', 'ic sm') + '<span>We search on-site and hybrid jobs in New Jersey, New York City and nearby counties (Nassau, Suffolk, Westchester, Rockland), and remote jobs open to people in your state.</span></li></ul>' +
       '<p class="i2-note i2-saves">Your answers save on this device as you go. Until you tap Send or ask for a finish-later link, we only see which step you are on. No name, no answers.</p>' + resume +
       (PREVIEW ? '<p class="i2-warn"><b>Preview.</b> This version sends nothing. At the end you will see exactly what it would send.</p>' : '');
@@ -793,6 +796,7 @@
   function hasAnswers() { return !!(String(D.name || '').trim() || String(D.email || '').trim() || String(D.phone || '').trim() || String(D.city || '').trim() || String(D.referred || '').trim() || V.field || titleList().length || file || D.resumeName); }
   window.addEventListener('beforeunload', function (e) { if (sent || leaving || !hasAnswers()) return; e.preventDefault(); e.returnValue = ''; });
   function samScan() { try { if (window.SamLive && typeof window.SamLive.scan === 'function') window.SamLive.scan(ROOT); } catch (e) {} }
+  var drawn = ''; /* the screen on show: the slide-in is for a new one, not for a tap on the same one */
   function render(focus) {
     histSync();
     var s = S[cur], st = s.stop, ae = document.activeElement, keep = focus === false ? focusSel(ae) : null, had = focus === false && ae && ROOT.contains(ae) && ae !== ROOT;
@@ -800,12 +804,12 @@
     var cls = msgKind === 'err' ? 'i2-err' : 'i2-info', role = msgKind === 'err' ? 'alert' : 'status';
     if (addedAt !== cur) addedAt = -1; /* the line shows only on the screen the draft opened at, until the person moves on */
     /* r1: no "Question N of M"; the five named stops never change */
-    var html = pathbar(st) + '<div class="i2-card-wrap"><section class="i2-sheet' + (s.bare ? ' bare' : '') + '" data-screen="' + s.id + '" aria-labelledby="i2title i2q">' +
+    paint(st, '<section class="i2-sheet' + (s.bare ? ' bare' : '') + (drawn === s.id ? '' : ' in') + '" data-screen="' + s.id + '" aria-labelledby="i2title i2q">' +
       '<p class="i2-step" id="i2title">' + (s.bare ? 'Welcome' : 'Stop ' + (st + 1) + ' of 5: ' + esc(STOPS[st])) + '</p>' +
       (msg ? '<div class="' + cls + '" id="i2msg" role="' + role + '" tabindex="-1">' + msg + '</div>' : '') +
       (addedAt === cur ? '<p class="i2-note i2-added">' + esc(addedText) + '</p>' : '') +
-      s.html() + nav(s) + (s.after || '') + '</section></div>';
-    ROOT.innerHTML = html;
+      s.html() + nav(s) + (s.after || '') + '</section>');
+    drawn = s.id;
     var q = ROOT.querySelector('.i2-sheet .i2-h'); if (q) { q.id = 'i2q'; q.setAttribute('tabindex', '-1'); }
     markBad(); keyHints();
     if (focus !== false) focusFirst();
@@ -836,13 +840,19 @@
     return '<div class="i2-laterbox" id="i2laterbox"><p class="i2-note">We will email you a private link that opens this form where you left off. This link works for 30 days. Once you open it and pick up where you left off, it stops working. Your agreement boxes, signature and resume file are not saved in it.</p>' +
       '<div class="i2-own"><label class="vh" for="i2lateremail">Email for the link</label><input id="i2lateremail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(laterEmail != null ? laterEmail : D.email || '') + '"><button type="button" class="btn ghost" data-act="latersend"' + (laterBusy ? ' disabled' : '') + '>' + (laterBusy ? 'Sending…' : 'Send me the link') + '</button></div>' + lm + '</div>';
   }
-  function pathbar(st) {
-    var pts = [[20, 34], [110, 18], [200, 30], [290, 14], [380, 26]];
-    var d = 'M20 34 C 60 34 70 18 110 18 S 170 30 200 30 S 250 14 290 14 S 350 26 380 26';
-    var prog = S.length > 1 ? cur / (S.length - 1) : 0;
-    return '<div class="i2-path" role="img" aria-label="Stop ' + (st + 1) + ' of 5, ' + esc(STOPS[st]) + '"><svg viewBox="0 0 400 52" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><path class="i2-track" d="' + d + '"/><path class="i2-fill" pathLength="1" d="' + d + '" style="stroke-dashoffset:' + (1 - prog).toFixed(3) + '"/>' +
-      pts.map(function (p, i) { return '<circle class="i2-dot' + (i < st ? ' on' : i === st ? ' now' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === st ? 8 : 6) + '"/>'; }).join('') + '</svg>' +
-      '<ol class="i2-stops" aria-hidden="true">' + SHORT.map(function (n, i) { return '<li class="' + (i < st ? 'on' : i === st ? 'now' : '') + '">' + esc(n) + '</li>'; }).join('') + '</ol></div>';
+  /* The scene (each stop is a place on the road), the five stops with what is done ticked off, and the dashed line between them.
+     It stays on the page while the screens under it change, so Sam and the line carry on instead of starting over. */
+  var PLACE = ['home', 'docs', 'jobs', 'road', 'road'];
+  function paint(st, card, done) {
+    var p = ROOT.querySelector('.i2-path'), at = done ? 'done' : String(st);
+    if (!p) { ROOT.innerHTML = '<div class="i2-path" role="img"><span class="place"></span><span class="i2-who"></span><ol class="i2-stops" aria-hidden="true">' + SHORT.map(function (n) { return '<li><i></i>' + esc(n) + '</li>'; }).join('') + '</ol></div><div class="i2-card-wrap"></div>'; p = ROOT.firstChild; }
+    if (p.getAttribute('data-at') !== at) {
+      p.setAttribute('data-at', at); p.className = 'i2-path pl-' + (done ? 'iv' : PLACE[st]); p.setAttribute('aria-label', 'Stop ' + (st + 1) + ' of 5, ' + STOPS[st]);
+      p.querySelector('.i2-who').innerHTML = samAt(st, done);
+      [].forEach.call(p.querySelectorAll('.i2-stops li'), function (li, i) { li.className = done || i < st ? 'on' : i === st ? 'now' : ''; });
+    }
+    p.querySelector('.i2-stops').style.setProperty('--p', String(st / (STOPS.length - 1)));
+    ROOT.querySelector('.i2-card-wrap').innerHTML = card;
   }
   /* finding 11: an error or a question about the answer takes focus, so it is read out first */
   function focusFirst() {
@@ -1007,14 +1017,14 @@
     var portal = '<a class="btn gold" href="/portal/">Open my portal</a>';
     /* app mode: the same portal link, smaller, so the portal steps on this screen (resume upload, Find Your Fit) still have a target */
     var alt = app ? '<p class="i2-note" id="i2alt">' + portal.replace('class="btn gold"', 'class="i2-link"').replace('>Open my portal<', '>Open my portal in the browser<') + '</p>' : '';
-    ROOT.innerHTML = pathbar(4).replace('class="i2-path"', 'class="i2-path done"') + '<div class="i2-card-wrap"><section class="i2-sheet i2-done" aria-labelledby="i2title"><div class="i2-hi">' + SAM_DONE + '<h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2></div>' +
+    paint(4, '<section class="i2-sheet in i2-done" aria-labelledby="i2title"><h2 class="i2-h" id="i2title" tabindex="-1">You are in.</h2>' +
       '<p class="i2-p"' + (app ? ' id="i2app"' : '') + '>' + lead + ' We set up your search within 2 business days and email you the job titles we suggest. We aim for 5 to 10 matches a week. When you say Yes to a job, we ask a few quick questions for your documents. Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes.</p>' +
       (noRes ? '<div class="i2-info" id="i2upl"><b>Your search starts once you upload your resume.</b> Open your portal and tap Upload my resume on the Home screen. You can also find it in Your search settings, under Your resume. If the portal asks you to sign in, use the email you gave on this form.</div>' : '') +
       /* r46: true while the backend property FIT is on (the portal shows Find Your Fit to every client then). It was on when this shipped. */
       '<p class="i2-note i2-wait" id="i2wait">While you wait: take Find Your Fit in your portal.</p>' +
       '<div class="i2-ctas">' + (preview ? '' : app ? '<a class="btn gold" href="' + esc(appUrl) + '">Open the app</a>' : portal) + '<a class="btn ghost" href="' + BOOK + '" target="_blank" rel="noopener">Book an optional intro call</a></div>' + alt +
       (preview ? '<details class="i2-sent" open><summary>Preview: what this would send</summary><p class="i2-note">Every field the current form sends is here with the same name. The new answers are under "v2". The resume file itself is attached only when it is really sent.</p><pre>' + esc(JSON.stringify(sent, null, 2)) + '</pre><button type="button" class="btn ghost" data-act="restart">Start the preview over</button></details>' : '') +
-      '</section></div>';
+      '</section>', true);
     samScan();
     try { document.getElementById('i2title').focus({ preventScroll: true }); } catch (e) {}
     try { if (window.SPFX && window.SPFX.burst && !RM()) { var r = ROOT.getBoundingClientRect(); window.SPFX.burst(r.left + r.width / 2, Math.max(60, r.top + 60), { n: 22 }); } } catch (e) {}
@@ -1192,7 +1202,7 @@
   var dkey = null; try { dkey = new URLSearchParams(location.search).get('d'); } catch (e) {}
   function dropKey() { try { var u = new URL(location.href); u.searchParams.delete('d'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {} }
   var pendingDraft = null;
-  function shell(inner) { ROOT.innerHTML = pathbar(0) + '<div class="i2-card-wrap"><section class="i2-sheet" data-screen="draft" aria-labelledby="i2title i2q"><p class="i2-step" id="i2title">Welcome back</p>' + inner + '</section></div>'; var q = document.getElementById('i2q'); if (q) try { q.focus({ preventScroll: true }); } catch (e) {} }
+  function shell(inner) { drawn = ''; paint(0, '<section class="i2-sheet in" data-screen="draft" aria-labelledby="i2title i2q"><p class="i2-step" id="i2title">Welcome back</p>' + inner + '</section>'); samScan(); var q = document.getElementById('i2q'); if (q) try { q.focus({ preventScroll: true }); } catch (e) {} }
   /* round 3: the backend hands a draft out without using it up; this tells it the answers were applied or set aside */
   function draftDone() { if (PREVIEW || !/^[a-z0-9]{40}$/.test(String(dkey || ''))) return; try { post({ action: 'intakeDraftDone', key: dkey }).catch(function () {}); } catch (e) {} }
   /* round 4: applied only after a tap (a link scanner opening the page never uses the link up), and done is sent only when the

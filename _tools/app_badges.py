@@ -10,7 +10,7 @@ Run  python3 _tools/app_badges.py  from the site root after changing a flag. It 
       computer  the small card on Home on a computer (every store button that is on);
     and the APP_PWA line: the words of the portal's two add-to-home-screen links (More row and sign-in screen), which change
     only once a store button shows;
-  - app/index.html (the add-to-home-screen page): with both flags off it is exactly as _tools/build-app.py wrote it, saying
+  - app/index.html (the add-to-home-screen page): with both flags off it is the page's own words, saying
     "No app store needed". Once a store button shows, the lines in APP_SWAPS below say what the page really is (the website on
     your home screen, no download) and the hero gets one short line with the same store buttons.
 python3 _tools/app_badges.py --check  lists what does not match the switch file and changes nothing (the site check does the same).
@@ -37,8 +37,8 @@ PWA_RX = re.compile(r'^var APP_PWA = .*;$', re.M)
 PWA_OFF = ['Get the app', 'For your phone. No app store needed.', '<a href="/app/">Get the app</a> for your phone. No app store needed.']
 PWA_ON = ['Add to home screen', 'Use the website like an app, no download.',
           '<a href="/app/">Add Steady Path to your home screen</a> to use the website like an app, no download.']
-# /app/: each pair is [words while both flags are off (as build-app.py writes them), words once a store button shows]. The off
-# words are the page's own, so with both flags off the page is byte for byte what build-app.py made. The last pair's on side
+# /app/: each pair is [words while both flags are off (the page's own), words once a store button shows]. The off
+# words come back byte for byte when both flags go off again. The last pair's on side
 # also carries the store buttons ({badges}), so it differs per flag state. app_off_line / app_on_line give each side.
 APP_TITLE = ['Steady Path Careers App for iPhone and Android', 'Add Steady Path Careers to Your Phone Home Screen']
 APP_DESC = ['Add Steady Path Careers to your phone home screen: job matches, documents, questions and your application tracker. No app store needed.',
@@ -48,16 +48,16 @@ APP_SWAPS = [
     ['<meta name="description" content="%s">' % APP_DESC[0], '<meta name="description" content="%s">' % APP_DESC[1]],
     ['<meta property="og:title" content="%s">' % APP_TITLE[0], '<meta property="og:title" content="%s">' % APP_TITLE[1]],
     ['<meta property="og:description" content="%s">' % APP_DESC[0], '<meta property="og:description" content="%s">' % APP_DESC[1]],
-    ['<p class="lead" data-reveal>It takes about a minute. No app store and no download to search for.</p>',
-     '<p class="lead" data-reveal>It takes about a minute, straight from your phone&#39;s browser, with no download.</p>'],
-    ['<p class="sub">Your portal, one tap from your home screen. It is free with the service, and there is no app store to visit: '
+    ['<p class="lede">It takes about a minute. No app store and no download to search for.</p>',
+     '<p class="lede">It takes about a minute, straight from your phone&#39;s browser, with no download.</p>'],
+    ['<p class="lede">Your portal, one tap from your home screen. It is free with the service, and there is no app store to visit: '
      'you add it straight from your phone&#39;s browser.</p>',
-     '<p class="sub">Your portal, one tap from your home screen. It is free with the service and works without a download: '
+     '<p class="lede">Your portal, one tap from your home screen. It is free with the service and works without a download: '
      'you add the website straight from your phone&#39;s browser.</p>'],
-    ['<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p></div><div class="phero-art">',
+    ['<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p></div><div class="place"',
      '<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p>'
-     '<div class="ap-store" style="margin-top:18px">{style}<p class="fine" style="margin:0 0 10px">Prefer an app from the store? '
-     'You can get that instead.</p>{badges}</div></div><div class="phero-art">'],
+     '<div class="ap-store">{style}<p class="fine">Prefer an app from the store? '
+     'You can get that instead.</p>{badges}</div></div><div class="place"'],
 ]
 ORDER = [('play', 'Get it on', 'Google Play'), ('appstore', 'Download on the', 'App Store')]
 # r19 (Dec 19, 2026): the portal's "get the app" prompts, one per device, each with only the stores that device can use.
@@ -186,7 +186,7 @@ def app_problems(cfg, text):
         found = [c for c in app_candidates(cfg, i) if c in text]
         if text.count(line) != 1 or found != [line]:
             if not found:
-                out.append('%s: line %d of APP_SWAPS is missing (rebuilt by hand or by build-app.py?)' % (APP, i + 1))
+                out.append('%s: line %d of APP_SWAPS is missing (changed by hand?)' % (APP, i + 1))
             else:
                 out.append('%s: line %d of APP_SWAPS does not match %s; run python3 _tools/app_badges.py' % (APP, i + 1, CONFIG))
     return out

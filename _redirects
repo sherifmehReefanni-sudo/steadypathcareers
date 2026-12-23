@@ -6,3 +6,5 @@
 /.gitignore /404.html 302
 /.github /404.html 302
 /.github/* /404.html 302
+# Dec 22, 2026: a portal tab left open across the 3D Sam release still asks for the old resting Sam. Remove after Jan 31, 2027.
+/img/sam/live/sam-rest.svg /img/sam/3d/sam-rest.webp 302

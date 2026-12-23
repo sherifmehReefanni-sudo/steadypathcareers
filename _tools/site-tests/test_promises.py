@@ -47,8 +47,6 @@ ALLOWED = [
     # follow-up advice (free tool, its builder, the portal copy): when the client should send a thank-you note
     ('free/follow-up-scripts/index.html', 'same day', 'Same-day thank-you after an interview'),
     ('free/follow-up-scripts/index.html', 'same day', 'The same day, within a few hours.'),
-    ('_tools/build-free.py', 'same day', 'Same-day thank-you after an interview'),
-    ('_tools/build-free.py', 'same day', 'The same day, within a few hours.'),
     ('assets/data/followup-scripts.json', 'same day', 'Same-day thank-you after an interview'),
     ('assets/data/followup-scripts.json', 'same day', 'The same day, within a few hours.'),
     ('assets/portal-app.js', 'same day', 'Send it the same day.'),
@@ -60,7 +58,6 @@ ALLOWED = [
     ('assets/portal-app.js', 'guarantee', 'Guaranteed base pay (not commission or production only)'),
     # sentences that say nothing is guaranteed
     ('level-up/index.html', 'guarantee', 'No credential guarantees a job.'),
-    ('_tools/build-levelup.py', 'guarantee', 'No credential guarantees a job.'),
     ('assets/data/training-finder.json', 'guarantee', 'Eligibility does not guarantee acceptance...\\'),
     ('guides/reverse-recruiter/index.html', 'guarantee', 'And one rule from the FTC that applies to every kind of job help: be wary of '
                                                          'anyone who promises you a job or guarantees results.'),

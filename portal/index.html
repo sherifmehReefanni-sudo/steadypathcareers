@@ -11,7 +11,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#10213A">
+<meta name="theme-color" content="#17233f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Steady Path">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- r43: a solid black status bar with white text. Readable in light and dark, on every screen and at any scroll position; black-translucent would put white clock text over the light page once the navy header scrolls away. -->
@@ -27,795 +27,10 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/img/splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/img/splash/launch-1206x2622.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/img/splash/launch-1320x2868.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=sp-20261110r30">
-<style>
-/* ---- portal tokens ---- */
-:root { --yes: #1f7a46; --yes-bg: #edf8f1; --yes-line: #9fd3b2; --q: #8a6400; --q-bg: #fff6df; --q-line: #e6c66d; --no-bg: #f2f2ef; --no-line: #d6d6d0; --no-ink: #5f6470; --tabh: 64px; }
-body { overflow-x: hidden; }
-.pmain { max-width: 760px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left, 0px)) 40px max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
-.pmain.wide { max-width: 1100px; }
-.pmain, .jc, .dc, .app, .wnote, .kit, .deck { overflow-wrap: anywhere; }
-#app button, #app .btn, #app .kbtn { overflow-wrap: normal; word-break: normal; } /* r48: a button never breaks inside a word ("Applicatio / ns"); its words wrap whole */
-.btn.sm { padding: 6px 12px; font-size: 14px; margin-left: 6px; }
-.help { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 8px; display: grid; gap: 4px; color: var(--muted); font-size: 15px; }
-.help p { margin: 0; }
-.help b { color: var(--ink); }
-.help .linkbtn { justify-self: start; text-align: left; } /* r48: the sign-out link starts at the left edge like the line above it (it sat centred in the full-width row) */
-.acct .menu .mhelp { margin: 4px 0 0; padding: 10px 14px 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); overflow-wrap: break-word; word-break: normal; max-width: 260px; }
-.acct .menu .mhelp b { color: var(--ink); display: block; }
-/* round 12: help links; an email address never breaks mid-word */
-.hnw { white-space: nowrap; }
-.hlink { color: var(--navy); font-weight: 800; white-space: nowrap; display: inline-block; min-height: 24px; }
-.help .hnw, .help .hlink { white-space: normal; overflow-wrap: anywhere; } /* it breaks only where large text leaves no other way to fit it */
-/* r6: the paused screen (free days ended, no plan yet) */
-.pz .pz-card { display: grid; gap: 12px; }
-.pz .pz-card p { margin: 0; }
-.pz .pz-card .btn { justify-self: start; }
-.pz.bl .bl-gate { grid-template-columns: minmax(0, 1fr); } .pz.bl .bl-gate svg { display: none; } /* two classes: wins over .bl .bl-gate further down */
-.pz .pz-price { font: 800 22px/1.25 var(--display); }
-.pz .pz-facts { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
-.pz .hlink { display: inline-flex; align-items: center; min-height: 44px; }
-.pz .pz-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.acct .menu a[role="menuitem"] { display: flex; align-items: center; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--navy); text-decoration: none; box-sizing: border-box; }
-.acct .menu a[role="menuitem"]:hover { background: var(--sunk); }
-.acct .menu .mlegal { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
-.acct .menu .mlegal a[role="menuitem"] { font-size: 14px; padding: 10px 14px; }
-.legal { margin: 0; font-size: 13px; color: var(--muted); }
-.legal a { color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
-.login .fine a { color: var(--navy); font-weight: 700; }
-.errscr .box h2:focus { outline: none; }
-.errscr .box h2:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.errscr .row { display: flex; flex-wrap: wrap; gap: 8px; }
-.errscr .row .btn { flex: 1 1 140px; min-height: 48px; }
-.errscr .ehelp { margin: 0; font-size: 15px; color: var(--muted); }
-.errscr .ehelp b { color: var(--ink); }
-/* round 12: Steady Path's reply to a question */
-.jc .qreply { margin: 0; background: var(--surface); border: 1px solid var(--q-line); border-left: 5px solid var(--q); border-radius: 12px; padding: 10px 12px; font-size: 15.5px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; }
-.jc .qreply b { color: var(--q); }
-.jc .qreply:focus { outline: none; }
-.jc .qreply:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.jc .note2 .btn[aria-disabled="true"], .dk-q .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
-.qhint { font-size: 14px; font-weight: 700; color: var(--muted); }
-.qhint[hidden] { display: none; }
-.jc .det .qlast { background: var(--surface); border-left: 4px solid var(--q); border-radius: 10px; padding: 8px 10px; white-space: pre-wrap; }
-.jc .det .qlast b { color: var(--q); }
-.jc .det .qlast ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
-.errscr .lmsg { margin: 0; }
-.jc .live { margin: 8px 0 0; }
-.jc .live .pill { white-space: normal; text-align: left; }
-.ptitle h1:focus { outline: none; }
-.ptitle h1:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* ---- header ---- */
-.sky { overflow: visible; background-color: var(--navy-fill); }
-.ptop { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 0 12px; min-height: 60px; }
-.ptop .brand { min-height: 44px; }
-.ptop .brand { font-size: 16px; min-width: 0; }
-.ptop .brand svg { width: 32px; height: 32px; flex: none; }
-.ptop .brand .bname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.demo-badge { background: var(--dawn); color: #10213A; font-weight: 800; font-size: 12px; border-radius: 99px; padding: 3px 10px; letter-spacing: .03em; flex: none; }
-.ptabs { display: flex; gap: 2px; margin-left: 10px; }
-.ptabs button { border: 0; background: transparent; color: #d7e0ee; padding: 9px 14px; border-radius: 9px; font-weight: 800; font-size: 15px; display: inline-flex; gap: 7px; align-items: center; min-height: 44px; }
-.ptabs button svg { width: 18px; height: 18px; }
-.ptabs button[aria-current="true"] { background: rgba(251,246,238,.14); color: #fff; }
-.ptabs .cnt, .tabbar .cnt { background: var(--gold); color: #10213A; border-radius: 99px; font-size: 11.5px; font-weight: 800; padding: 1px 7px; line-height: 1.5; }
-.acct { margin-left: auto; position: relative; flex: none; }
-.acct > button { border: 0; background: rgba(251,246,238,.12); color: var(--cream); border-radius: 99px; min-height: 44px; padding: 6px 12px 6px 6px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
-.acct .av { width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #10213A; display: grid; place-items: center; font-weight: 800; }
-.acct .menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 16px 40px rgba(16,33,58,.25); padding: 6px; min-width: 200px; z-index: 30; display: grid; }
-.acct .menu button { border: 0; background: transparent; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--navy); }
-.acct .menu button:hover { background: var(--sunk); }
-.ptitle { padding: 2px 0 18px; }
-.ptitle h1 { font: 800 clamp(24px, 3.6vw, 34px)/1.1 var(--display); letter-spacing: -0.02em; margin: 0; color: var(--cream); }
-.ptitle p { margin: 4px 0 0; color: #d7e0ee; font-size: 15px; }
-.sky svg.scene { margin-top: -6px; }
-
-/* ---- bottom tab bar (phones) ---- */
-.tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(16,33,58,.08); padding: 4px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
-.tabbar nav { display: grid; grid-template-columns: repeat(3, 1fr); }
-.tabbar button { border: 0; background: transparent; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-weight: 800; font-size: 13px; position: relative; border-radius: 12px; }
-.tabbar button svg { width: 26px; height: 26px; }
-.tabbar button[aria-current="true"] { color: var(--navy); }
-.tabbar button[aria-current="true"]::before { content: ""; position: absolute; top: 0; width: 36px; height: 3px; border-radius: 3px; background: var(--gold); }
-.tabbar .cnt { position: absolute; top: 4px; left: calc(50% + 8px); }
-
-/* ---- top of Jobs ---- */
-.hello { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.hello b { font-size: 20px; color: var(--navy); }
-.hello span { color: var(--muted); font-size: 14px; font-weight: 700; }
-.prog { display: grid; gap: 6px; }
-.prog .lbl { font-weight: 800; font-size: 16px; color: var(--ink); }
-.prog .bar { height: 8px; border-radius: 99px; background: var(--bgx-e7e1d3); overflow: hidden; }
-.prog .bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
-.nextc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--navy-fill); color: var(--cream); border-radius: 16px; padding: 14px 16px; }
-.nextc small { display: block; color: var(--dawn); font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
-.nextc b { display: block; font-size: 17px; line-height: 1.25; }
-.nextc span { display: block; color: #d7e0ee; font-size: 14px; margin-top: 2px; }
-.nextc .btn { min-height: 44px; }
-.wnote { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--gold); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
-.wnote .av { width: 36px; height: 36px; border-radius: 50%; background: var(--navy-fill); color: var(--dawn); display: grid; place-items: center; font-weight: 800; }
-.wnote .from { font-size: 13px; color: var(--muted); font-weight: 700; }
-.wnote p { margin: 2px 0 0; font: italic 500 17px/1.4 var(--serif); color: var(--ink); }
-.wnote.clamp p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.wnote .more { border: 0; background: none; padding: 6px 0 0; min-height: 44px; min-width: 44px; color: var(--navy); font-weight: 800; font-size: 14px; text-decoration: underline; }
-.fbask { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.fbask p { margin: 0; font-weight: 700; }
-.a2hs { background: linear-gradient(135deg, var(--midnight-fill), var(--navy-fill)); color: var(--cream); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; }
-.a2hs .ic svg { width: 30px; height: 30px; }
-.a2hs b { color: var(--dawn); }
-.a2hs p { margin: 2px 0 0; font-size: 14px; color: #d7e0ee; }
-.a2hs .row { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
-.a2hs .row .btn.ghost { background: transparent; color: var(--cream); border-color: rgba(251,246,238,.45); }
-.sec-h { font: 800 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 -4px; }
-
-/* ---- job cards ---- */
-.jlist { display: flex; flex-direction: column; gap: 14px; }
-.jc { position: relative; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; touch-action: pan-y; box-shadow: 0 2px 10px rgba(16,33,58,.05); }
-.jc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--navy-fill); }
-.jc .in { padding: 16px 16px 14px 22px; display: flex; flex-direction: column; gap: 10px; }
-.jc .jst { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
-.jc .jst svg { width: 22px; height: 22px; flex: none; }
-.jc .ttl { font: 800 21px/1.2 var(--display); letter-spacing: -0.015em; color: var(--navy); margin: 0; }
-.jc .pay { font: 800 22px/1.15 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.jc .pay small { display: inline-block; font: 700 13px var(--display); color: var(--muted); margin-left: 6px; letter-spacing: 0; }
-.jc .pay.est { font-size: 18px; color: var(--txx-6f5300); }
-.jc .where { color: var(--muted); font-size: 15.5px; font-weight: 600; }
-.jc .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.jc .ans3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 16px 14px 22px; border-top: 1px solid rgba(0,0,0,.06); background: rgba(var(--wash-rgb),.6); }
-.jc .ans3 button { min-height: 48px; border-radius: 12px; border: 2px solid #7b869a; background: var(--surface); font-weight: 800; font-size: 16px; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
-.jc .ans3 button svg { width: 18px; height: 18px; flex: none; }
-.jc .ans3 button.yes[aria-pressed="true"] { background: var(--yes); border-color: var(--yes); color: #fff; }
-.jc .ans3 button.q[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #10213A; }
-.jc .ans3 button.no[aria-pressed="true"] { background: var(--no-ink); border-color: var(--no-ink); color: #fff; }
-.jc .ans3 button[aria-disabled="true"] { cursor: wait; border-style: dashed; }
-.jc .dtog { align-self: flex-start; border: 0; background: none; padding: 6px 0; min-height: 44px; min-width: 44px; font-weight: 800; font-size: 15px; color: var(--navy); display: inline-flex; gap: 6px; align-items: center; }
-.jc .dtog svg { width: 16px; height: 16px; transition: transform .15s; }
-.jc .dtog[aria-expanded="true"] svg { transform: rotate(180deg); }
-.jc .det { display: grid; gap: 10px; padding: 12px 14px; background: rgba(246,237,217,.55); border-radius: 12px; font-size: 15.5px; line-height: 1.5; }
-.jc .det p { margin: 0; }
-.jc .det .lab { font-weight: 800; color: var(--navy); display: block; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
-.jc .det .heads { background: var(--gold-soft); border-radius: 10px; padding: 8px 10px; }
-.jc .det .dlinks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; }
-.jc .det .dlinks a, .jc .det .dlinks button { font-weight: 800; color: var(--navy); font-size: 15px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
-.jc .det .dlinks button { border: 0; background: none; padding: 0; text-decoration: underline; color: var(--muted); }
-.jc .note2 { display: grid; gap: 8px; }
-.jc .note2 textarea { width: 100%; border: 1.5px solid var(--bdx-d3dae6); border-radius: 12px; padding: 10px 12px; font: 16px var(--display); min-height: 70px; resize: vertical; color: var(--ink); background: var(--surface); }
-.jc .note2 .row { display: flex; gap: 8px; align-items: center; }
-.jc .note2 .btn { min-height: 44px; }
-.jc .err { color: var(--bad); font-weight: 700; font-size: 14px; margin: 0; }
-.jc .saving { color: var(--muted); font-weight: 700; font-size: 14px; }
-.jc .nstep { margin: 0; font-weight: 700; font-size: 15px; }
-.hint { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--info-soft); color: var(--info); border-radius: 10px; padding: 6px 6px 6px 12px; font-weight: 800; font-size: 14px; }
-.hint button { border: 0; background: none; color: var(--info); min-width: 44px; min-height: 44px; font-size: 20px; line-height: 1; }
-/* round 3: fit, watch-out, next action on the card face, collapsed answer for a Yes job */
-.jc .jfit { margin: 0; font-size: 15.5px; line-height: 1.4; color: var(--ink); }
-.jc .jwatch { margin: 0; font-size: 15px; line-height: 1.4; color: var(--txx-6b4e00); background: var(--bgx-fff6df); border-radius: 10px; padding: 6px 10px; }
-.jc .jwatch b { font-weight: 800; }
-.jc .jnext { display: grid; gap: 6px; }
-.jc .jnext .kbtn { width: 100%; }
-.jc .jnext p { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); }
-.jc .jnext p.trknow { color: var(--yes-ink); }
-.jc .jchg { padding: 2px 16px 8px 22px; border-top: 1px solid rgba(0,0,0,.06); }
-.jc .jchg .linkbtn { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--navy); }
-.jc .jchg .linkbtn svg { width: 16px; height: 16px; transition: transform .15s; }
-.jc .jchg .linkbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
-.jc .jchg .ans3 { padding: 4px 0 6px; border-top: 0; background: none; }
-.jc .jchg .ans3 button { min-height: 44px; font-size: 15px; }
-.jc .det .trk { margin-top: 6px; }
-.jc .det .kit { font-size: 15.5px; }
-.jc.s-q .jwatch { background: var(--surface); }
-.jm-n { display: none; }
-@media (max-width: 760px) { .jm .jm-m { -webkit-line-clamp: 3; font-size: 11px; padding: 3px 1px; letter-spacing: -0.01em; } .jm-m .jm-w { display: none; } .jm-m .jm-n { display: inline; } }
-/* round 3: search, sort and filter chips (Jobs and Applied) */
-.jfind { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
-.jf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.jf-row.one { grid-template-columns: minmax(0, 1fr); }
-.jf-row label { display: block; font-weight: 800; font-size: 13px; color: var(--muted); margin: 0 0 4px; }
-.jf-row input, .jf-row select { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--bdx-cfd6e3); border-radius: 10px; font: 16px var(--display); background: var(--surface); color: var(--ink); }
-.jf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.jf-chips button { min-height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--bdx-cfd6e3); background: var(--surface); color: var(--navy); font-weight: 800; font-size: 14.5px; }
-.jf-chips button[aria-pressed="true"] { background: var(--navy-fill); border-color: var(--navy); color: #fff; }
-.jf-st { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; font-weight: 700; color: var(--muted); }
-.jf-st:empty { display: none; }
-.jf-none { display: grid; gap: 10px; justify-items: start; }
-.jf-none p { margin: 0; font-weight: 700; }
-@media (max-width: 520px) { .jf-row { grid-template-columns: minmax(0, 1fr); } }
-
-/* status colors */
-.jc.s-yes { background: var(--yes-bg); border-color: var(--yes-line); }
-.jc.s-yes::before { background: var(--yes); }
-.jc.s-yes .jst { color: var(--yes-ink); }
-.jc.s-q { background: var(--q-bg); border-color: var(--q-line); }
-.jc.s-q::before { background: var(--gold); }
-.jc.s-q .jst { color: var(--q); }
-.jc.s-no { background: var(--no-bg); border-color: var(--no-line); box-shadow: none; }
-.jc.s-no::before { background: var(--bgx-c4c4bd); }
-.jc.s-no .jst, .jc.s-no .ttl, .jc.s-no .pay, .jc.s-no .where { color: var(--no-ink); }
-.jc.s-no .ttl { font-size: 18px; }
-.jc.s-no .pay { font-size: 17px; }
-
-/* tracker */
-.trk { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: relative; }
-.trk::before { content: ""; position: absolute; top: 9px; left: 10%; right: 10%; height: 3px; background: var(--bgx-cfe5d7); }
-.trk::after { content: ""; position: absolute; top: 9px; left: 10%; width: var(--p, 0%); height: 3px; background: var(--yes); }
-.trk li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.2; }
-.trk .d { width: 21px; height: 21px; border-radius: 50%; background: var(--surface); border: 3px solid var(--bdx-b9d9c4); display: grid; place-items: center; z-index: 1; }
-.trk .d svg { width: 12px; height: 12px; }
-.trk li.done .d { background: var(--yes); border-color: var(--yes); }
-.trk li.now .d { background: var(--surface); border-color: var(--yes); box-shadow: 0 0 0 4px rgba(31,122,70,.2); }
-.trk li.now, .trk li.done { color: var(--ink); }
-.trk .full { display: inline; }
-.trk .short { display: none; }
-.trknow { margin: 0; font-size: 15px; font-weight: 800; color: var(--yes-ink); }
-
-/* apply kit */
-.kit { background: var(--surface); border: 1.5px solid var(--yes-line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
-.kit h3 { margin: 0; font: 800 18px var(--display); color: var(--navy); display: flex; gap: 8px; align-items: center; }
-.kit h3 svg { width: 22px; height: 22px; }
-.kit .wait { margin: 0; color: var(--muted); font-weight: 700; }
-.kit .pdfs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-.kbtn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 2px solid var(--navy); background: var(--surface); color: var(--navy); font-weight: 800; font-size: 15.5px; text-decoration: none; padding: 6px 12px; text-align: center; }
-.kbtn svg { width: 20px; height: 20px; flex: none; }
-.kbtn.solid { background: var(--navy-fill); color: #fff; }
-.kans { display: grid; gap: 8px; }
-.kans .knote { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-.kans .a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; background: var(--sunk); border-radius: 12px; padding: 10px 10px 10px 12px; }
-.kans .a b { display: block; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.kans .a p { margin: 2px 0 0; font-size: 15.5px; }
-.kans .a button { border: 2px solid var(--navy); background: var(--surface); color: var(--navy); border-radius: 10px; min-height: 44px; min-width: 64px; font-weight: 800; font-size: 14px; }
-.kcheck { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: k; }
-.kcheck label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 700; font-size: 15.5px; cursor: pointer; }
-.kcheck input { width: 24px; height: 24px; accent-color: var(--yes); }
-.kcheck input:checked + span { color: var(--muted); text-decoration: line-through; }
-.kdone { min-height: 52px; width: 100%; border: 0; border-radius: 14px; background: var(--yes); color: #fff; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.kdone svg { width: 22px; height: 22px; }
-.kdone[disabled] { opacity: .6; cursor: wait; }
-.kapplied { margin: 0; font-weight: 800; color: var(--yes-ink); }
-
-/* passed section */
-.passed { border-top: 1px dashed var(--bdx-d0cbbd); padding-top: 6px; }
-.passed > button { width: 100%; border: 0; background: transparent; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 4px; font-weight: 800; font-size: 16px; color: var(--no-ink); }
-.passed > button svg { width: 20px; height: 20px; transition: transform .15s; }
-.passed > button[aria-expanded="true"] svg { transform: rotate(180deg); }
-.passed .jlist { margin-top: 6px; }
-.closedp .cintro { margin: 0 4px 8px; font-size: 15px; color: var(--no-ink); }
-.jc.s-closed { background-color: var(--bgx-f6f4ef); border-style: dashed; box-shadow: none; }
-.jc.s-closed::before { background: var(--bgx-c4c4bd); }
-.jc.s-closed .jst, .jc.s-closed .ttl, .jc.s-closed .where { color: var(--no-ink); }
-.jc .cnote, .dgrp.closed .cnote { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--no-ink); }
-.dgrp.closed .cnote { margin: 0 0 10px; }
-
-/* swipe */
-.jc .sl { position: absolute; top: 18px; z-index: 3; font: 800 26px var(--display); letter-spacing: .06em; padding: 4px 14px; border-radius: 10px; border: 3px solid; opacity: 0; pointer-events: none; }
-.jc .sl.y { left: 22px; color: var(--yes-ink); border-color: var(--yes); background: rgba(237,248,241,.92); transform: rotate(-8deg); }
-.jc .sl.p { right: 16px; color: var(--no-ink); border-color: var(--no-ink); background: rgba(242,242,239,.92); transform: rotate(8deg); }
-.jc.dragging { box-shadow: 0 16px 40px rgba(16,33,58,.2); z-index: 4; }
-.jc.spring { transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
-.jc.fly { transition: transform .2s ease-in, opacity .2s ease-in; }
-@media (prefers-reduced-motion: reduce) { .jc.spring, .jc.fly { transition: none; } .jc .dtog svg, .passed > button svg { transition: none; } }
-
-/* undo toast */
-.toast { bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 84px)); font-size: 15px; padding: 12px 20px; max-width: calc(100vw - 32px); }
-.toast.undo { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; width: max-content; }
-.toast.undo span { min-width: 0; }
-.toast.undo button { flex: none; border: 0; background: var(--gold); color: #10213A; border-radius: 99px; min-height: 44px; padding: 0 16px; font-weight: 800; font-size: 15px; }
-
-/* documents */
-.dgrp { display: grid; gap: 10px; }
-.dgrp h2 { margin: 6px 0 0; font: 800 17px var(--display); color: var(--navy); }
-.dgrp h2 span { display: block; font-weight: 600; font-size: 14px; color: var(--muted); }
-.dc { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
-.dc.ok { border-color: var(--yes-line); }
-.dc.ready { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,162,39,.15); }
-.dc .top { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.dc .nm { font-weight: 800; font-size: 17px; color: var(--ink); display: flex; gap: 10px; align-items: center; min-width: 0; }
-.dc .nm svg { width: 26px; height: 26px; flex: none; }
-.dc .meta { color: var(--muted); font-size: 14px; margin: 0; }
-.dc .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-.dc .acts .kbtn.ok { background: var(--yes); border-color: var(--yes); color: #fff; }
-.dc .notebox { display: grid; gap: 8px; }
-.dc .notebox textarea { width: 100%; border: 1.5px solid var(--bdx-d3dae6); border-radius: 12px; padding: 10px 12px; font: 16px var(--display); min-height: 80px; }
-.dc .notebox button { justify-self: start; min-height: 44px; }
-
-/* applied tab (kept from the old page, tightened) */
-.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 761px) and (max-width: 1023px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } } /* r47: two columns here (three squeezed cards until pills and buttons wrapped) */
-/* r47: the desktop board. Columns share the width but a card is never under 220px wide; if they do not all fit, the
-   board scrolls sideways inside its own box instead of squeezing the cards. Empty columns stay slim. */
-@media (min-width: 1024px) {
-  .board { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-  .board > .col { flex: 1 1 228px; min-width: 228px; padding-left: 8px; padding-right: 8px; } /* r48 review: 228 (was 244) so five columns fit a 1280 screen without sideways scroll; with 8px column padding the card inside is 212 or more */
-  .board > .col.none { flex: 0 0 140px; min-width: 140px; }
-  .board > .col h3 > span:last-child { margin-left: 8px; }
-  .board > .col.none h3 { margin-bottom: 0; }
-  .board { scroll-snap-type: x proximity; scroll-padding-left: 0; }
-  .board > .col { scroll-snap-align: start; }
-  /* review round: in the 244px columns the pay pill ("$200,000 - $250,000 a year") stays on one line. The applied date and
-     status line always shows on every card, folded or not: only contact, notes and helper text fold. */
-  .board .app .apills .pill { font-size: 12px; padding-left: 8px; padding-right: 8px; }
-  /* r48: shorter cards on the desktop board, with every control kept (same buttons, same handlers, same attributes).
-     - Update sits at the right of the Move to buttons when there is room, and drops to its own line when there is not.
-     - In a wide column "Move to" is a label at the start of that row; in a narrow one it stays above the buttons.
-     - The two Add to your calendar buttons stay in view, side by side on one row as compact 44px buttons.
-     - An empty column shows a quiet dashed slot. */
-  .board > .col { container-type: inline-size; }
-  @media (min-width: 1250px) and (max-width: 1259px) { .board > .col { flex-basis: 226px; min-width: 226px; } } /* at 1259 five 228px columns were 1px too wide: a 1px scroll with no fade. From 1250 they fit; below it the board scrolls properly with its faded edge */
-  #app .pmain:has(.board) > * { max-width: none; } /* the Due panel and the Search card end where the board ends */
-  .board .app { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
-  .board .app > * { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-  .board .app > .bd-more { flex: 0 0 auto; margin-right: calc(100% - 64px); }
-  .board .app > .bd-moves { display: contents; }
-  .board .app > .bd-moves > .bd-lab { flex: 0 0 100%; margin-top: 10px; }
-  .board .col .app > .bd-moves > .kbtn { flex: 0 0 auto; margin-top: 6px; padding-left: 8px; padding-right: 8px; }
-  @container (min-width: 300px) { .board .app > .bd-moves > .bd-lab { flex: 0 0 auto; margin-right: 2px; margin-top: 6px; font-size: 12px; } }
-  .board .app > .bd-moves + p:last-child { flex: 0 0 auto; margin: 6px 0 0 auto !important; }
-  .board .app > .ics-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; margin-top: 6px; }
-  .board .app > .ics-row .ics-lab { grid-column: 1 / -1; font-size: 12.5px; } /* the visible "Add to your calendar" line stays above the pair, so a sighted client knows what both buttons do */
-  .board .app > .ics-row > a, .board .app > .ics-row > button { display: flex; align-items: center; min-height: 44px; min-width: 0; padding: 2px 6px; font-size: 12.5px; line-height: 1.2; text-align: center; white-space: normal; justify-content: center; border-radius: 12px; }
-  /* r48 review: the two follow-up buttons share a row (their words wrap inside a 44px button), so a card with a follow-up due is short */
-  .board .col .app .p44-fuline p[data-fustate] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: center; margin: 6px 0 0; }
-  .board .col .app .p44-fuline p[data-fustate] > .pill { grid-column: 1 / -1; justify-self: start; }
-  .board .col .app .p44-fuline p[data-fustate] > .kbtn { min-width: 0; min-height: 44px; margin: 0; padding: 2px 6px; font-size: 13px; line-height: 1.15; white-space: normal; }
-  /* a tighter rhythm inside desktop board cards: slightly smaller body lines and smaller gaps between rows */
-  .board .col .app { padding: 8px 10px 10px; }
-  .board .col .app > .psub, .board .col .app > .nact, .board .col .app > p:not([class]) { font-size: 15px; line-height: 1.4; }
-  .board .col .app > .nact { margin: 4px 0 0; }
-  .board .col .app > .apills { margin-top: 4px; }
-  .board .col .app > .p44-fuline { margin-top: 6px; }
-  .board .col .app > .bd-moves > .bd-lab { margin-top: 6px; }
-  /* More and the interview button share a row; an open fold drops between them at full width */
-  .board .app > .bd-more:has(+ .bd-fold + .pv-cta) { margin-right: 0; }
-  .board .app > .bd-fold + .pv-cta { flex: 0 1 auto; max-width: calc(100% - 52px); margin: 4px 0 0 auto; } /* always beside More, at every board width: if the words do not fit one line they wrap inside the button */
-  .board .app > .bd-fold.open + .pv-cta { margin-left: 0; max-width: 100%; }
-  .board .app > .pv-cta .btn { padding: 4px 10px; font-size: 14px; line-height: 1.15; white-space: normal; }
-  .board > .col.none::after { content: ""; display: block; height: 44px; margin-top: 4px; border: 1.5px dashed var(--line); border-radius: 10px; opacity: .8; }
-  /* when columns continue past the right edge the edge fades instead of cutting a column with a hard line (class set in assets/portal-app.js) */
-  .board.cut-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
-  .board.cut-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent); }
-  .board.cut-l.cut-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
-}
-/* r47: on wide screens the board's page grows so five full columns fit without sideways scroll (from about 1340 wide) */
-/* r48: the wide frame for the board now belongs to every view: see "one frame" in the r45 part of assets/portal-app.css */
-.col { background: var(--sunk); border-radius: 14px; padding: 12px; min-width: 0; }
-.col h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; cursor: pointer; user-select: none; min-height: 44px; align-items: center; } /* r47: the column toggle is a 44px target (was 32) */
-.col h3 .tw { transition: transform .15s; display: inline-block; margin-right: 6px; color: var(--gold); }
-.col.closed h3 .tw { transform: rotate(-90deg); }
-.col.closed .app, .col.closed > p { display: none; }
-.app { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 10px; }
-.app b { color: var(--navy); font-size: 16px; }
-.app .apills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.app .apills .pill { white-space: normal; }
-.app .nact { margin: 8px 0 0; font-size: 15px; }
-.app .nact .nl { font-weight: 800; color: var(--navy); }
-.app .notes { white-space: pre-wrap; }
-.app .amore { margin: 6px 0 0; font-size: 14px; }
-.upbox textarea { min-height: 70px; }
-.alist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; }
-.alist .app { margin: 0; }
-.jf-hint { margin: 0; font-size: 13px; color: var(--muted); }
-.due { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.due .sec-h { margin: 0 0 8px; }
-.due ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.due li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-.due li:first-child { border-top: 0; }
-.due .dw { font-size: 13px; font-weight: 800; color: var(--muted); }
-.due li.late .dw { color: var(--txx-9a3412); }
-.due .dt { overflow-wrap: anywhere; color: var(--ink); }
-.due .who { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 2px 9px; background: var(--sunk); color: var(--navy); white-space: nowrap; }
-.due .who.w-you { background: var(--bgx-fdf3d8); color: var(--txx-6b4e00); }
-.due .who.w-employer { background: var(--bgx-e8eef7); color: var(--txx-23406b); }
-@media (max-width: 760px) {
-  .due li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-  .due .dw { flex: 0 0 100%; }
-  .due li.nodate .dw { display: none; }
-  .due .dt { flex: 1 1 60%; min-width: 0; }
-}
-.logbox { display: grid; gap: 6px; margin-bottom: 4px; }
-.logbox label { font-weight: 700; font-size: 14px; color: var(--ink); margin-top: 6px; }
-.logbox input, .logbox select, .logbox textarea { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--bdx-cfd6e3); border-radius: 10px; font: inherit; background: var(--surface); min-height: 44px; }
-.logbox .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-.linkbtn { border: 0; background: transparent; padding: 0; color: var(--navy); font-weight: 700; text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; min-height: 44px; min-width: 44px; }
-
-/* feedback + sign in bits (kept) */
-.fbq { display: grid; gap: 10px; }
-.fbq + .fbq { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.fbq label, .fbq .lab { font-weight: 800; color: var(--navy); }
-.scale { display: flex; flex-wrap: wrap; gap: 6px; }
-.scale button { min-width: 44px; min-height: 44px; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--bdx-cfd6e3); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-.scale button[aria-pressed="true"] { background: var(--navy-fill); border-color: var(--navy); color: var(--cream); }
-.scale-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); max-width: 520px; }
-.fbq textarea { width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid var(--bdx-cfd6e3); border-radius: 10px; font: inherit; resize: vertical; box-sizing: border-box; }
-.codebox { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
-.codebox label { font-weight: 700; font-size: 14px; }
-.codebox input { border: 1.5px solid var(--bdx-d3dae6); border-radius: 10px; padding: 12px 13px; font: 800 22px/1 Consolas, Menlo, monospace; letter-spacing: 8px; text-align: center; color: var(--ink); background: var(--surface); width: 100%; box-sizing: border-box; }
-.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; overflow: hidden; }
-.confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: cfall var(--d) ease-in forwards; }
-@keyframes cfall { to { transform: translateY(105vh) rotate(var(--r)); opacity: .9; } }
-@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
-.btn { min-height: 44px; }
-.btn.ghost { min-height: 44px; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-
-
-/* ===================== SWIPE DECK (trial feature; remove this block and DECK_ENABLED code to drop it) ===================== */
-.deckbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: var(--gold); color: #10213A; font-weight: 800; font-size: 17px; box-shadow: 0 6px 18px rgba(201,162,39,.35); }
-.deckbtn svg { width: 24px; height: 24px; }
-body.deck-lock { overflow: hidden; }
-.deck { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); z-index: 40; background: linear-gradient(180deg, var(--midnight-fill), var(--navy-fill)); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); overscroll-behavior: contain; }
-.dk-top { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; color: var(--cream); }
-.dk-close { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(251,246,238,.14); color: var(--cream); display: grid; place-items: center; }
-.dk-close svg { width: 22px; height: 22px; }
-.dk-prog { font-weight: 800; font-size: 17px; text-align: right; padding-right: 4px; }
-.dk-bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: rgba(251,246,238,.18); overflow: hidden; }
-.dk-bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
-.dk-stack { position: relative; flex: 1; min-height: 0; margin: 14px 0 12px; }
-.dk-card { position: absolute; inset: 0; background: var(--surface); border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 10px; overflow: auto; touch-action: none; overscroll-behavior: contain; box-shadow: 0 20px 50px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; }
-.dk-card.peek { transform: translateY(14px) scale(.95); opacity: .7; overflow: hidden; pointer-events: none; }
-.dk-card.dragging { transition: none; }
-.dk-card.spring { transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
-.dk-card.fly { transition: transform .2s ease-in, opacity .2s ease-in; }
-.dk-ttl { margin: 0; font: 800 27px/1.15 var(--display); letter-spacing: -0.02em; color: var(--navy); }
-.dk-pay { font: 800 26px/1.15 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
-.dk-pay.est { color: var(--txx-6f5300); font-size: 22px; }
-.dk-pay small { display: inline-block; margin-left: 8px; font: 700 14px var(--display); color: var(--muted); }
-.dk-where { font-size: 17px; font-weight: 600; color: var(--muted); }
-.dk-card .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.dk-why { margin: 4px 0 0; font-size: 17px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.dk-more { align-self: flex-start; border: 0; background: none; padding: 0; min-height: 44px; min-width: 44px; font-weight: 800; font-size: 16px; color: var(--navy); display: inline-flex; align-items: center; gap: 6px; }
-.dk-more svg { width: 16px; height: 16px; }
-.dk-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-.dk-moretext { background: var(--sunk); border-radius: 12px; padding: 10px 12px; font-size: 15.5px; }
-.dk-moretext p { margin: 0 0 6px; }
-.dk-moretext a { font-weight: 800; display: inline-flex; min-height: 44px; align-items: center; }
-.dk-body { display: flex; flex-direction: column; gap: 10px; flex: none; }
-.dk-card.expanded { touch-action: pan-y; }
-.dk-card.asking { overflow: hidden; touch-action: auto; padding: 16px 16px 14px; gap: 10px; }
-.dk-card.asking .dk-body { flex: 1 1 auto; min-height: 0; overflow: auto; touch-action: pan-y; overscroll-behavior: contain; }
-.dk-card.asking .dk-why { -webkit-line-clamp: unset; display: block; }
-.deck.asking .dk-stack { margin-bottom: 0; }
-.dk-card.asking .dk-q { flex: none; }
-.dk-q textarea { resize: none; }
-@media (max-height: 600px) { .dk-card.asking .dk-q textarea { min-height: 56px; } .dk-card.asking .dk-ttl { font-size: 21px; } .dk-card.asking .dk-pay { font-size: 19px; } }
-.dk-alert { margin-top: 10px; background: var(--gold-soft); color: var(--txx-4a3800); border-radius: 12px; padding: 8px 10px 8px 14px; font-weight: 800; font-size: 14.5px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.dk-alert .btn.sm { margin-left: 0; }
-.dk-fail { background: var(--surface); color: var(--ink); border-radius: 20px; padding: 20px; max-width: 340px; display: grid; gap: 8px; border-left: 6px solid var(--gold); text-align: left; }
-.dk-fail h2 { margin: 0; font: 800 22px var(--display); color: var(--navy); }
-.dk-fail p { margin: 0; color: var(--ink); }
-.dk-fail .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.dk-spin { width: 64px; height: 64px; border-radius: 50%; border: 6px solid rgba(251,246,238,.25); border-top-color: var(--gold); animation: dkspin 1s linear infinite; }
-@keyframes dkspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .dk-spin { animation: none; border-color: var(--gold); } }
-.dk-q { display: grid; gap: 8px; background: var(--q-bg); border: 1.5px solid var(--q-line); border-radius: 14px; padding: 12px; }
-.dk-q label { font-weight: 800; color: var(--navy); }
-.dk-q textarea { width: 100%; min-height: 80px; border: 1.5px solid var(--bdx-d3dae6); border-radius: 12px; padding: 10px 12px; font: 16px var(--display); }
-.dk-q .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.dk-stamp { position: absolute; top: 22px; z-index: 2; font: 800 30px var(--display); letter-spacing: .06em; padding: 4px 14px; border-radius: 12px; border: 4px solid; opacity: 0; pointer-events: none; background: rgba(var(--wash-rgb),.9); }
-.dk-stamp.y { left: 18px; color: var(--yes-ink); border-color: var(--yes); transform: rotate(-10deg); }
-.dk-stamp.p { right: 18px; color: var(--no-ink); border-color: var(--no-ink); transform: rotate(10deg); }
-.dk-stamp.q { left: 50%; top: auto; bottom: 22px; transform: translateX(-50%); color: var(--q); border-color: var(--gold); }
-.dk-acts { display: flex; justify-content: center; align-items: center; gap: 22px; }
-.dk-btn { border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: 0 8px 20px rgba(0,0,0,.3); position: relative; }
-.dk-btn svg { width: 30px; height: 30px; }
-.dk-btn span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); color: var(--cream); font-weight: 800; font-size: 13px; white-space: nowrap; }
-.dk-no, .dk-yes { width: 72px; height: 72px; }
-.dk-qb { width: 58px; height: 58px; }
-.dk-no { color: var(--no-ink); }
-.dk-qb { color: var(--q); }
-.dk-yes { color: #fff; background: var(--yes); }
-.dk-tip { margin: 28px 0 0; text-align: center; color: #d7e0ee; font-size: 13.5px; }
-.dk-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--cream); }
-.dk-done h2 { margin: 6px 0 0; font: 800 28px var(--display); }
-.dk-done p { margin: 0 0 10px; color: #d7e0ee; }
-@media (prefers-reduced-motion: reduce) { .dk-card.spring, .dk-card.fly { transition: none; } }
-@media (max-height: 640px) { .dk-ttl { font-size: 23px; } .dk-pay { font-size: 21px; } .dk-why { -webkit-line-clamp: 2; } .dk-tip { display: none; } .dk-acts { margin-bottom: 18px; } }
-/* =================== END SWIPE DECK =================== */
-
-/* ---- guided flow: next step, journey map, stage chips, review and apply screens ---- */
-.nx { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; background: var(--navy-fill); color: var(--cream); border-radius: 18px; padding: 16px 16px 18px; }
-.nx-art { display: none; }
-.nx-k { margin: 0; color: var(--dawn); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-.nx h2 { margin: 2px 0 0; font: 800 21px/1.2 var(--display); letter-spacing: -0.01em; color: #fff; }
-.nx-s { margin: 4px 0 0; color: #E3EAF4; font-size: 16px; line-height: 1.4; }
-.nx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.nx-acts .btn { min-height: 48px; }
-.nx-acts .btn.ghost { background: transparent; color: var(--cream); border-color: rgba(251,246,238,.55); }
-.nx-acts .deckbtn { width: 100%; }
-@media (max-width: 360px) { .nx-acts .deckbtn { font-size: 15.5px; gap: 8px; padding: 0 12px; } .nx-acts .deckbtn svg { width: 20px; height: 20px; flex: none; } }
-.jmap { display: grid; gap: 10px; }
-.jm { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: relative; }
-.jm::before { content: ""; position: absolute; top: 10px; left: 10%; right: 10%; height: 4px; background: var(--gold); border-radius: 4px; }
-.jm-st { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
-.jm-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--surface); border: 4px solid var(--gold); position: relative; z-index: 1; }
-.jm-l { font-weight: 800; font-size: 13px; color: var(--ink); }
-.jm-ms { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0 2px; }
-.jm-m { min-height: 44px; width: 100%; border-radius: 12px; border: 2px solid currentColor; background: var(--surface); font-weight: 800; font-size: 12.5px; line-height: 1.15; padding: 3px 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.stg { margin-left: auto; display: inline-block; border-radius: 99px; padding: 2px 10px; font-size: 13px; font-weight: 800; border: 1.5px solid currentColor; white-space: nowrap; }
-.st-0 { color: var(--txx-1f7a46); background-color: var(--bgx-edf8f1); } .st-1 { color: var(--txx-1e4a8f); background-color: var(--bgx-e8effb); } .st-2 { color: var(--txx-6b4f00); background-color: var(--bgx-fff3cf); }
-.st-3 { color: var(--txx-0f5f66); background-color: var(--bgx-e2f3f2); } .st-4 { color: var(--txx-7a2e5c); background-color: var(--bgx-f9e9f2); }
-.jm-st.st-0, .jm-st.st-1, .jm-st.st-2, .jm-st.st-3, .jm-st.st-4 { color: inherit; background-color: transparent; }
-.flow .fl-top { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.fl-back { border: 0; background: none; color: var(--navy); font-weight: 800; font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; }
-.fl-back svg { width: 18px; height: 18px; transform: rotate(90deg); }
-.rv-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.rv-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 2px 4px; }
-.rv-intro { margin: 0; font-size: 17px; }
-.rv-tab { flex: 1 1 auto; min-width: 0; min-height: 56px; border: 2px solid var(--line); background: var(--surface); border-radius: 14px; padding: 6px 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; font-weight: 800; font-size: 16px; color: var(--navy); text-align: left; }
-.rv-tab small { font-size: 13px; font-weight: 700; color: var(--muted); }
-.rv-tab[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 -4px 0 var(--gold); }
-.rv-panel { display: grid; gap: 10px; margin-top: 10px; }
-.rv-panel[hidden] { display: none; }
-.rv-frame { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; height: min(68vh, 860px); }
-/* phones: a shorter preview, so the page (not the document) scrolls under your thumb and the approve button is close */
-@media (max-width: 760px) { .rv-frame { height: min(45vh, 380px); } }
-.rv-frame iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--surface); }
-.rv-frame.open { height: auto; }
-/* r36: Open in Google Docs and the loading message sit above the preview */
-.rv-pre { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-.rv-pre .kbtn { padding: 0 16px; }
-.rv-load { margin: 0; color: var(--muted); font-weight: 700; font-size: 15px; flex: 1 1 200px; min-width: 0; }
-.rv-load[hidden] { display: none; }
-.rv-open { padding: 18px; display: grid; gap: 12px; }
-.rv-open p { margin: 0; }
-.rv-open .kbtn { width: 100%; }
-/* long company names, titles and unbroken words wrap instead of pushing the page sideways */
-.ptitle h1, .ptitle p, .nx h2, .nx-s, .rv-intro, .rv-card, .rv-open, .ap-intro, .ap-b, .ap-ask, .ap-done, .jc .ttl, .jc .where, .dgrp h2, .dc .nm, .kans p, .app b, .app .psub, .sent { overflow-wrap: anywhere; }
-.rv-tab span, .rv-tab small { overflow-wrap: normal; word-break: normal; }
-.rv-pacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.rv-pacts .meta { margin: 0; color: var(--muted); }
-.rv-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
-.rv-card h2 { margin: 0; font: 800 20px var(--display); color: var(--navy); }
-.rv-card p { margin: 0; }
-.rv-card .kdone, .rv-card .kbtn { width: 100%; }
-.rv-card .kbtn.rv-one { border-color: var(--yes); color: var(--yes-ink); }
-.rv-note { display: grid; gap: 8px; }
-.rv-note textarea { width: 100%; min-height: 90px; border: 1.5px solid var(--bdx-d3dae6); border-radius: 12px; padding: 10px 12px; font: 16px var(--display); box-sizing: border-box; }
-.rv-note label, .rv-which { font-weight: 800; color: var(--navy); margin: 0; }
-.rv-picks, .rv-note .row, .ap-ask .row, .ap-done .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.rv-picks .btn.sm { margin-left: 0; }
-.rv-picks [aria-pressed="true"] { background: var(--navy-fill); color: #fff; border-color: var(--navy); }
-.rv-sample { padding: 28px 30px; display: grid; gap: 10px; align-content: start; height: 100%; box-sizing: border-box; overflow: auto; background: var(--surface); }
-.rv-sample i { display: block; height: 9px; border-radius: 5px; background: var(--bgx-e4e8ef); }
-.rv-sample b { font: 800 18px var(--display); color: var(--navy); margin-top: 6px; }
-.rv-sample p { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
-.rv-nopv { padding: 20px; margin: 0; }
-.ap-intro { margin: 0; font-size: 17px; }
-.ap-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ap-st { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px; }
-.ap-n { width: 44px; height: 44px; border-radius: 50%; background: var(--navy-fill); color: #fff; display: grid; place-items: center; font: 800 20px var(--display); }
-.ap-n svg { width: 22px; height: 22px; }
-.ap-st.done { border-color: var(--yes-line); background: var(--yes-bg); }
-.ap-st.done .ap-n { background: var(--yes); }
-.ap-b { display: grid; gap: 8px; min-width: 0; }
-.ap-b h2 { margin: 0; font: 800 19px var(--display); color: var(--navy); }
-.ap-b p { margin: 0; }
-.ap-ok { color: var(--yes-ink); font-size: 15px; }
-.ap-ah { margin: 6px 0 0; font: 800 15px var(--display); color: var(--navy); }
-.ap-ask { background: var(--surface); border: 2px solid var(--gold); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
-.ap-ask h2 { margin: 0; font: 800 21px var(--display); color: var(--navy); }
-.ap-ask p { margin: 0; }
-.ap-ask .kdone { width: auto; flex: 1 1 220px; padding: 0 16px; }
-.ap-done { background: var(--surface); border: 1.5px solid var(--yes-line); border-radius: 18px; padding: 22px 18px; display: grid; gap: 10px; justify-items: center; text-align: center; }
-.ap-doneic { color: var(--yes-ink); width: 72px; height: 72px; }
-.ap-doneic svg { width: 72px; height: 72px; }
-.ap-done h2 { margin: 0; font: 800 22px var(--display); color: var(--navy); }
-.ap-done p { margin: 0; max-width: 46ch; }
-.ap-done .row { justify-content: center; }
-.kbtn.guide { width: 100%; }
-.dgrp .kbtn.guide { margin-top: 2px; }
-@media (min-width: 900px) { .rv-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .rv-side { position: sticky; top: 16px; } }
-@media (max-width: 600px) {
-  .rv-tab { padding: 6px 10px; font-size: 15px; }
-  .ap-st { display: block; position: relative; padding: 12px; }
-  .ap-n { position: absolute; top: 12px; left: 12px; width: 40px; height: 40px; }
-  .ap-b > h2, .ap-b > p { padding-left: 52px; min-height: 20px; }
-  .ap-b > h2 { padding-top: 8px; }
-}
-@media print {
-  .rv-frame { height: auto; } .fl-back { display: none; }
-  /* printers drop backgrounds: dark cards and solid buttons print as dark text on white */
-  .nx { display: block !important; background: none !important; box-shadow: none !important; border: 1.5px solid #10213A !important; color: var(--txx-10213a) !important; }
-  .nx h2, .nx-s, .nx-k, .nx-acts .btn { color: var(--txx-10213a) !important; }
-  .nx-tx { padding-right: 0 !important; }
-  .ap-n, .kbtn.solid, .kdone { color: var(--txx-10213a) !important; background: none !important; border: 1.5px solid #10213A !important; box-shadow: none !important; }
-}
-
-@media (max-width: 760px) {
-  .ptabs { display: none; }
-  .tabbar { display: block; }
-  .pmain { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-  .sky svg.scene { display: none; }
-  .ptitle { padding: 0 0 14px; }
-  .ptitle h1 { font-size: 23px; }
-  .ptitle p { font-size: 14px; }
-  .acct .nm { display: none; }
-  .acct > button { padding: 6px; }
-  .board { grid-template-columns: minmax(0, 1fr); }
-  .nextc { grid-template-columns: minmax(0, 1fr); }
-  .nextc .btn { width: 100%; text-align: center; }
-  .trk .full { display: none; }
-  .trk .short { display: inline; }
-}
-@media (max-width: 380px) {
-  .jc .ans3 { gap: 6px; padding-left: 18px; padding-right: 12px; }
-  .jc .ans3 button { font-size: 15px; }
-  .jc .ans3 button svg { display: none; }
-}
-</style>
-<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261217r20c">
-<link rel="stylesheet" href="../assets/sam-live.css?v=sp-20261209r2x">
-<style>
-/* ---- round 4: search settings, data, calendar, versions, urgent help ---- */
-/* the account menu can hang below a short header; keep the header content (and its menu) above main, which is z-index 1 */
-.sky .wrap { z-index: 2; }
-/* round 8: the header lines up with the content under it (narrow screens, wide boards, the desktop Jobs list) */
-.sky > .wrap { width: 100%; max-width: 768px; }
-#app:has(.pmain.wide) .sky > .wrap { max-width: 1108px; }
-@media (min-width: 1100px) { #app:has(.pmain.xl) .sky > .wrap { max-width: 1108px; } }
-.pf .card { display: grid; gap: 10px; }
-.pf-h { font: 800 18px var(--display); color: var(--navy); margin: 0; }
-.pf-note { background: var(--q-bg); border: 1px solid var(--q-line); border-radius: 14px; padding: 12px 14px; font-size: 15px; color: var(--ink); }
-.pf-note b { color: var(--navy); }
-.pf-msg { display: flex; gap: 10px; align-items: flex-start; background: var(--yes-bg); border: 1px solid var(--yes-line); border-radius: 14px; padding: 12px 14px; font-weight: 700; color: var(--ink); }
-.pf-msg svg { width: 22px; height: 22px; flex: none; color: var(--yes-ink); }
-.pf-msg:focus { outline: none; } .pf-msg:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.pf-dl { margin: 0; display: grid; gap: 0; }
-.pf-r { display: grid; grid-template-columns: minmax(130px, 34%) 1fr; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
-.pf-r:first-child { border-top: 0; }
-.pf-r dt { font-weight: 800; color: var(--muted); font-size: 14px; }
-.pf-r dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
-.pf-none { color: var(--muted); font-weight: 600; font-style: italic; }
-.pf-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.pf-row .btn { min-height: 44px; }
-.pf-form, .pf-panel { border-top: 1px solid var(--line); padding-top: 12px; }
-.pf-form h3 { margin: 0; font-size: 17px; color: var(--navy); }
-.pf-form textarea, .pf-panel textarea, .urg textarea, .urg select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--bdx-cfd6e3); border-radius: 10px; font: inherit; background: var(--surface); box-sizing: border-box; resize: vertical; }
-.urg select { min-height: 44px; }
-.pf .err, .urg .err { color: var(--bad); font-weight: 700; font-size: 14px; margin: 4px 0 0; }
-/* C16: the answers sheet uses the portal dialog (.fx-dlg) with the settings form fields (.logbox); the Home card is a plain card */
-.da-dlg p { margin: 0; }
-.da-dlg .err { color: var(--bad); font-weight: 700; font-size: 14px; margin: 4px 0 0; }
-.da-dlg .fp-hint, .da .fp-hint { margin: 0; }
-.da-res { display: grid; gap: 8px; justify-items: start; }
-.da-home { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
-.da-home p { margin: 6px 0 0; }
-.da-home .btn { min-height: 44px; }
-.da .fp-count.over, .da-dlg .fp-count.over { color: var(--bad); }
-.da [aria-invalid="true"], .da-dlg [aria-invalid="true"] { border-color: var(--bad); }
-/* a card opened by a link scrolls in with a little room above it, not flush with the screen edge (the page is longer with the answers card) */
-#ruH, #daSH { scroll-margin-top: 16px; }
-.pf-req ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pf-req li { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
-.pf-req li:first-child { border-top: 0; }
-.pf-req li span { color: var(--muted); font-size: 14px; font-weight: 700; }
-.pf-req .psub { margin: 0; }
-.btn.danger { background: var(--bad-fill); border-color: var(--bad); color: #fff; }
-.pf-delbtn { color: var(--bad); }
-.pf-del { margin: 14px 0 0; font-size: 15px; } .pf-del .linkbtn, .pf-del a { font-size: inherit; font-weight: 700; } /* r1 round 2: both links one size */
-.ics-row { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ics-lab { flex: 1 0 100%; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--muted); font-size: 14px; }
-.ics-lab svg { width: 18px; height: 18px; flex: none; }
-.linkbtn.ics { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border: 1.5px solid var(--navy); border-radius: 999px; background: var(--surface); text-decoration: none; white-space: nowrap; }
-.linkbtn.ics:hover { background: var(--navy-fill); color: #fff; }
-.dc .meta.dchg, .rv-pacts .meta.dchg { color: var(--ink); }
-.scale button.unused { min-width: 0; font-weight: 600; font-size: 14px; }
-/* r36: feedback "Add more detail" disclosure, the Help button in the top bar, the help card */
-.fbmore { margin-top: 22px; border-top: 1px solid var(--line); }
-.fbmore summary { padding: 12px 0; min-height: 44px; box-sizing: border-box; font-weight: 800; color: var(--navy); cursor: pointer; }
-.fbmore[open] summary { margin-bottom: 8px; }
-.ptop .phelp { margin-left: auto; flex: none; min-height: 44px; padding: 6px 12px; border: 1.5px solid rgba(251,246,238,.35); border-radius: 99px; background: transparent; color: var(--cream); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
-.ptop .phelp:hover, .ptop .phelp[aria-current="page"] { background: rgba(251,246,238,.14); }
-.ptop .phelp + .theme-btn, .ptop .phelp + .acct { margin-left: 8px; }
-/* r47: the header on phones. The full name "Steady Path" always shows (never an ellipsis); Help is a round 44px "?" button so it
-   stays one tap away on every view; the Demo badge sits under the name instead of taking width from it. */
-.ptop .phelp .ph-i { display: none; }
-@media (max-width: 767px) {
-  .ptop { gap: 8px; position: relative; }
-  .ptop .brand { flex: none; gap: 8px; }
-  .ptop .brand .bname { overflow: visible; text-overflow: clip; font-size: 16px; }
-  #app .ptop .theme-btn { width: 44px; height: 44px; flex: none; margin-left: 0; }
-  #app .ptop .acct { margin-left: 0; }
-  .ptop .phelp { width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
-  .ptop .phelp .ph-t { display: none; } .ptop .phelp .ph-i { display: inline; }
-  .ptop .phelp + .theme-btn, .ptop .phelp + .acct { margin-left: 0; }
-  .ptop.isdemo .brand .bname { transform: translateY(-8px); }
-  .ptop .demo-badge { position: absolute; left: 40px; top: calc(50% + 4px); font-size: 10px; line-height: 1.5; padding: 0 7px; pointer-events: none; }
-}
-@media (max-width: 339px) { .ptop { gap: 6px; } .ptop .brand .bname { font-size: 15px; } }
-.hcard { display: grid; gap: 10px; } .hcard p { margin: 0; overflow-wrap: anywhere; }
-.fbft { display: grid; gap: 6px; margin-top: 8px; }
-.fbft-n { font-weight: 700; color: var(--ink); }
-.urg-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; color: var(--muted); font-size: 14px; }
-.urg-link .linkbtn { color: var(--bad); }
-.urg.ok { background: var(--yes-bg); border: 1px solid var(--yes-line); }
-.urg.ok:focus { outline: none; }
-@media (max-width: 520px) { .pf-r { grid-template-columns: 1fr; } }
-</style>
-<style>
-/* ---- round 6b: color roles, lighter chrome, desktop list + detail ----
-   Roles: --struct (navy) for structure; --act (gold) only for the primary action and the selected state; --ok (green) for done or
-   approved; --attn (amber) for "needs you"; questions waiting on Steady Path use the info blue (--q). Contrast checked with
-   /home/claude/spc/r6b-test/contrast.js (WCAG AA, light mode). */
-:root { --struct: var(--navy); --act: var(--gold); --act-ink: var(--midnight); --act-soft: #FBF3DA; --act-edge: #9C7A10;
-  --attn: #8A4300; --attn-soft: #FDEBD5; --attn-line: #EDB77A; --attn-badge: #F0A04B;
-  --q: #2b5aa8; --q-bg: #F1F5FC; --q-line: #B9CCEE;
-  --card-line: #EAE3D5; --card-shadow: 0 1px 2px rgba(16,33,58,.05), 0 2px 8px rgba(16,33,58,.03); }
-/* pills and chips: amber asks for attention, green is done, gold is never a status. ".gold" pills (older markup) read as attention. */
-.pill.attn, .pill.gold { background: var(--attn-soft); color: var(--attn); }
-.pill.check { background: var(--ok-soft); color: var(--ok); }
-.warn { background: var(--attn-soft); color: var(--attn); }
-.dk-alert { background: var(--attn-soft); color: var(--attn); }
-.due .who.w-you { background: var(--attn-soft); color: var(--attn); }
-.ptabs .cnt, .tabbar .cnt { background: var(--attn-badge); color: #10213A; }
-.jc .jwatch { background: var(--attn-soft); color: var(--ink); }
-.jc .jwatch b { color: var(--attn); }
-.jc.s-q .jwatch { background: var(--surface); }
-.jc .det .heads { background: var(--attn-soft); }
-.dc.ready { border-color: var(--attn-line); box-shadow: none; background-image: none; }
-/* states on the job card: navy until answered, green for Yes, blue while Steady Path finds out */
-.jc::before, .jc.s-q::before, .jc.s-yes::before { width: 5px; }
-.jc::before { background: var(--struct-fill); }
-.jc.s-yes::before { background: var(--ok-fill); }
-.jc.s-q::before { background: var(--q-fill); }
-.jc .ans3 button.q[aria-pressed="true"] { background: var(--q-fill); border-color: var(--q-fill); color: #fff; }
-.dk-stamp.q { border-color: var(--q); }
-.prog .bar i { background: var(--ok-fill); }
-/* stage 2, "Ready for you", is the client's turn: amber. The journey map's gold road is kept as an illustration, but quieter. */
-.st-2 { color: var(--attn); background-color: var(--attn-soft); }
-.jm::before { opacity: .45; }
-.jm-dot { border-color: var(--bdx-dccda6); }
-.jm-st.has .jm-dot { box-shadow: 0 0 0 4px rgba(16,33,58,.08); }
-.jm-st.has.st-2 .jm-dot { border-color: var(--attn); }
-.prog .bar i::after { box-shadow: 0 0 0 4px var(--ok); }
-.col h3 .tw { color: var(--struct); }
-.wnote { border-left-color: var(--struct); }
-.fbask { background: var(--surface); border-color: var(--card-line); }
-/* lighter chrome: hairline borders, soft shadows, flat quiet panels */
-.jc { border: 1px solid var(--card-line); box-shadow: var(--card-shadow); }
-.jc.s-no, .jc.s-closed { box-shadow: none; }
-.dc, .app, .wnote, .kit, .due, .jfind, .rv-card, .ap-st, .rv-tab, .card { box-shadow: var(--card-shadow); }
-.dc, .app, .due, .jfind, .rv-card, .ap-st { border-width: 1px; }
-.dc:not(.ok):not(.ready), .app, .due, .jfind, .rv-card:not(.ok), .ap-st:not(.done) { border-color: var(--card-line); }
-.jmap { background: var(--surface); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); }
-.sec-h::after { height: 1px; background: var(--card-line); opacity: 1; }
-.col { background-image: none; background-color: var(--bgx-f5efe3); }
-.nx { box-shadow: 0 6px 18px rgba(16,33,58,.16); }
-
-/* desktop list + detail (Jobs, 1100px and wider; the markup only exists there) */
-.jl { display: grid; gap: 12px; }
-.jl-panes { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.jl-side { display: grid; gap: 10px; min-width: 0; }
-.jl-side > .sec-h { margin: 0; }
-.jl-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--card-line); border-radius: 14px; overflow: hidden; box-shadow: var(--card-shadow); }
-.jl-list li + li { border-top: 1px solid var(--card-line); }
-.passed .jl-list { margin-top: 6px; }
-.jl-i { position: relative; display: grid; gap: 2px; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 12px 14px 12px 18px; border: 0; background: transparent; text-align: left; font: inherit; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
-.jl-i:hover { background: var(--bgx-fcfaf5); }
-.jl-i[aria-current="true"] { background: var(--act-soft); }
-.jl-i[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--act-edge); }
-#app .jl-i:focus-visible { outline: 3px solid var(--midnight); outline-offset: -3px; }
-.jl-t { font: 800 16px/1.25 var(--display); color: var(--struct); }
-.jl-c { font-size: 14px; font-weight: 600; color: var(--muted); }
-.jl-p { font-weight: 800; font-size: 14.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.jl-p small { font-weight: 700; color: var(--muted); }
-.jl-m { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
-.jl-m .pill { font-size: 12.5px; padding: 2px 9px; white-space: normal; }
-.jl-i.s-no .jl-t, .jl-i.s-no .jl-p, .jl-i.is-closed .jl-t { color: var(--no-ink); }
-.jl-none, .jl-empty { margin: 0; padding: 18px; background: var(--surface); border: 1px dashed var(--card-line); border-radius: 14px; color: var(--muted); font-weight: 700; }
-.jl-detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: 18px; min-width: 0; }
-#app .jl-detail:focus-visible { outline: 3px solid var(--midnight); outline-offset: 2px; }
-@media (min-width: 1100px) {
-  .pmain.xl { max-width: 1100px; } /* lines up with the header and the Applied board */
-  /* the search bar sits above both panes as one toolbar */
-  .jl .jfind { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 16px; }
-  .jl .jfind .jf-row { grid-column: 1; }
-  .jl .jfind .jf-chips { grid-column: 2; }
-  .jl .jfind .jf-st { grid-column: 1 / -1; }
-}
-@media print { .jl-panes { display: block; } .jl-detail { position: static; max-height: none; overflow: visible; } }
-</style>
+<link rel="preload" href="/assets/fonts/overpass-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/overpass-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/sam-live.css?v=sp-20261223road">
+<link rel="stylesheet" href="../assets/portal-app.css?v=sp-20261223road">
 <script>
 /* Sample data for the portal preview (?demo=1). It ships inside this page but is only read in demo mode; real clients never see it. */
 window.SP_DEMO = function () {
@@ -869,63 +84,12 @@ window.SP_DEMO = function () {
   return d;
 };
 </script>
-<style>
-/* ===================== Round 6a: interview prep screen, document change history ===================== */
-.pv .pv-sec { display: grid; gap: 10px; }
-.pv .pv-h { margin: 0; font: 800 19px var(--display); color: var(--navy); }
-.pv .pv-sec p { margin: 0; }
-.pv-dl { margin: 0; display: grid; gap: 8px; }
-.pv-dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; }
-.pv-dl dt { color: var(--muted); font-weight: 700; font-size: 14px; }
-.pv-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pv-dl a { color: var(--navy); font-weight: 700; }
-.pv-dl .pv-map { display: inline-flex; align-items: center; min-height: 44px; }
-.pv .pv-brief p + p { margin-top: 8px; }
-.pv-prog { color: var(--muted); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
-.pv-q { border: 2px solid var(--navy); border-radius: 14px; padding: 16px; display: grid; gap: 10px; background: var(--surface); }
-.pv-qt { font: 800 19px/1.35 var(--display); color: var(--ink); }
-.pv-qt:focus { outline: none; }
-.pv-qt:focus-visible { outline: 3px solid var(--midnight, #10213A); outline-offset: 3px; }
-.pv-q .kbtn { justify-self: start; }
-.pv-guide { background: var(--sunk); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
-.pv-guide[hidden] { display: none; }
-.pv-guide b { color: var(--navy); font-size: 14px; }
-.pv-notes { display: grid; gap: 6px; }
-.pv-notes label, .pv-after label { font-weight: 800; color: var(--navy); }
-.pv textarea { width: 100%; min-width: 0; min-height: 84px; padding: 10px 12px; border: 1px solid var(--bdx-cfd6e3); border-radius: 10px; font: 16px var(--display); background: var(--surface); color: var(--ink); resize: vertical; box-sizing: border-box; }
-.pv .meta { color: var(--muted); font-size: 14px; }
-.pv-nav { display: flex; justify-content: space-between; gap: 8px; }
-.pv-nav .btn { min-width: 110px; }
-.pv-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.pv-after { border: 1px solid var(--line, var(--bdx-eae3d5)); }
-.pv-st { display: flex; flex-wrap: wrap; gap: 8px; }
-.pv-st button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--navy); background: var(--surface); color: var(--navy); font: 800 15px var(--display); cursor: pointer; }
-.pv-st button[aria-pressed="true"] { background: var(--navy-fill); color: #fff; }
-.pv-msg:empty { display: none; }
-.pv-msg { font-weight: 700; color: var(--navy); }
-.pv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pv-cta { margin: 10px 0 0; }
-.pv-cta .btn { min-height: 48px; }
-.dhist { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
-.dhist summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; color: var(--navy); font-weight: 800; list-style: none; }
-.dhist summary::-webkit-details-marker { display: none; }
-.dhist summary::before { content: ""; width: 0; height: 0; border-left: 6px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
-.dhist[open] summary::before { transform: rotate(90deg); }
-.dhist summary:focus-visible { outline: 3px solid var(--midnight, #10213A); outline-offset: 2px; border-radius: 6px; }
-.dhist .dh-n { font-weight: 600; color: var(--muted); }
-.dhist ul { margin: 0 0 4px; padding-left: 20px; display: grid; gap: 4px; color: var(--ink); overflow-wrap: anywhere; }
-.dhist .dh-d { color: var(--muted); font-weight: 700; }
-@media (max-width: 520px) { .pv-dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } .pv-nav .btn { flex: 1 1 0; min-width: 0; } }
-@media (prefers-reduced-motion: reduce) { .dhist summary::before { transition: none; } }
-@media print { .pv-nav, .pv-st, .pv [data-pvsave], .pv textarea { display: none; } .pv-guide[hidden] { display: grid; } }
-</style>
-<link rel="stylesheet" href="/assets/theme.css?v=sp-20261113r47">
 </head>
 <body>
-<div id="app"><div class="skel">Opening your portal…</div></div>
-<script src="../assets/site.js?v=sp-20261112r43"></script>
+<div id="app"><div class="skel pl-road"><span class="place" aria-hidden="true"></span><p>Opening your portal…</p></div></div>
+<script src="../assets/site.js?v=sp-20261223road"></script>
 <script src="../assets/backend.js"></script>
-<script src="../assets/sam-live.js?v=sp-20261222s"></script>
+<script src="../assets/sam-live.js?v=sp-20261223road"></script>
 <script>
 /* The backend address and kind come from assets/backend.js, the one place they live (see the private cutover doc). They are
    read once, here, through the same check every caller uses: anything unexpected (no file, a malformed or mismatched value, a
@@ -1163,8 +327,8 @@ function refreshData(force) {
     if (gen !== (S.wGen || 0) || S.wIn) { S.refAfter = true; afterWrites(); return; } /* sent before a write the client made: stale, dropped */
     var asked = billAsked();
     if (!d || !d.ok || !S.data || S.status !== 'ready') { if (asked && !typing()) render(); return; } /* an ended session shows up on the next save, as before */
-    var sig = meSig(d); if (sig === S.meSig) { if (asked && !typing()) render(); return; } /* nothing changed: no redraw, unless the page waited for this me */
-    S.meSig = sig; mergeData(prepData(d));
+    var sig = meSig(d); if (sig === S.meSig) { billRecheck(d); if (asked && !typing()) render(); return; } /* nothing changed: no redraw, unless the page waited for this me */
+    S.meSig = sig; mergeData(prepData(d)); billRecheck(d);
     if (S.flow || S.deck || S.view === 'prep') return; /* opened while the request was out: drawn with the new data when it closes */
     if (typing()) { S.refDraw = true; return; }
     render();
@@ -1218,7 +382,7 @@ function redeemLink() {
   }).catch(function (e) { try { console.error('Portal: could not check the sign-in link.', e); } catch (x) {} S.linkBusy = false; S.linkMsg = 'We couldn\'t reach the server. Please check your connection and tap the button again.'; S.focusTo = '#linkGo'; render(); });
 }
 function vLink() {
-  return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
+  var saySam = ''; return '<div class="login errscr"><div class="say pl-road"><span class="place" aria-hidden="true"></span>' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + SP.themeBtn() + saySam + '</div>' +
     '<div class="box"><h2 id="linkH" tabindex="-1">Open your portal</h2><p class="psub" style="margin:0">Tap the button to finish signing in on this device. The link works once.</p>' +
     (S.linkMsg ? '<div class="warn lmsg" role="alert">' + esc(S.linkMsg) + '</div>' : '') +
     '<button class="btn gold" id="linkGo" data-redeemlink style="width:100%;min-height:48px"' + (S.linkBusy ? ' aria-disabled="true"' : '') + '>' + (S.linkBusy ? 'Opening your portal…' : 'Continue to my portal') + '</button>' +
@@ -1300,6 +464,7 @@ function decide(id, a, note, src) {
   delete S.qOpen[id];
   j.answer = ANS_WORD[a]; if (note !== undefined) j.note = note;
   delete S.jobErr[id];
+  if (typeof spAct === 'function') spAct(a === 'no' ? 'drop' : a === 'q' ? 'listen' : src === 'deck' ? 'yes' : ''); /* in the list a Yes waits for the save (spWin); the deck has moved on by then, so there he answers at once */
   var D = S.deferred[id] = { a: a, note: note, prev: prev, src: src || 'list' };
   if (a === 'no' && (src || 'list') === 'list') { S.justNo = {}; S.justNo[id] = true; } else S.justNo = {}; /* r1: the reason box shows now */
   D.timer = setTimeout(function () { commitDeferred(id); }, UNDO_MS);
@@ -1351,7 +516,7 @@ function docStatus(docId, status, request, done, quiet) {
   S.docBusy[docId] = true; render();
   post({ action: 'docStatus', t: S.token, doc: docId, status: status, request: request, seen: (S.data && S.data.serverTime) || '' }).then(function (d) {
     delete S.docBusy[docId];
-    if (d && d.ok) { var x = S.data.docs.filter(function (y) { return y.id === docId; })[0]; if (x) { x.status = status; x.request = request || ''; x.updated = todayISO(); } if (status === 'Changes requested') S.changesDraft = ''; if (!quiet) toast(status === 'Approved' ? 'Approved. Thank you.' : 'Sent. Thank you.'); }
+    if (d && d.ok) { var x = S.data.docs.filter(function (y) { return y.id === docId; })[0]; if (x) { x.status = status; x.request = request || ''; x.updated = todayISO(); } if (status === 'Changes requested') S.changesDraft = ''; if (status === 'Changes requested' && typeof spAct === 'function') spAct('tick'); if (!quiet) toast(status === 'Approved' ? 'Approved. Thank you.' : 'Sent. Thank you.'); }
     else { if (d && d.error === 'expired') S.reauthMsg = true; toast(errText(d && d.error, 'document')); if (d && d.error === 'changed') { if (done) done(false); else render(); setTimeout(function () { try { location.reload(); } catch (e) { load(); } }, 2500); return; } /* a reload keeps the review screen open (history state) and shows the new version */ }
     if (done) done(!!(d && d.ok)); else render();
   }).catch(function () { delete S.docBusy[docId]; toast(errText('network')); if (done) done(false); else render(); });
@@ -1425,11 +590,14 @@ function shell(active, title, sub, sam) {
   var cl = S.data.client, first = cl.firstName || String(cl.name || '').split(' ')[0] || 'You';
   var cur = navOf(active);
   var tabs = TABS.map(function (t) { return '<button data-go="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + IC[t[0]] + t[1] + tabMark(t[0]) + '</button>'; }).join('');
-  return '<header class="sky"><div class="wrap"><div class="ptop' + (S.demo ? ' isdemo' : '') + '">' + (S.fromApp ? '<a class="brand" href="' + r44Href('home') + '" data-r44go="home">' : '<a class="brand" href="/">') + '<span>' + SP.LOGO + '</span><span class="bname">Steady Path</span></a>' + (S.demo ? '<span class="demo-badge">Demo</span>' : '') +
+  /* the bar (brand, the five places, help, theme, account), then the scene (Sam at this view's place on the road, and its title).
+     On a computer the scene stands on the left and the bar runs across the top; on a phone the bar sits on the scene, above the page. */
+  var pl = ' pl-' + plPlace();
+  return '<div class="ptop' + pl + (S.demo ? ' isdemo' : '') + '">' + (S.fromApp ? '<a class="brand" href="' + r44Href('home') + '" data-r44go="home">' : '<a class="brand" href="/">') + '<span>' + SP.LOGO + '</span><span class="bname">Steady Path</span></a>' + (S.demo ? '<span class="demo-badge">Demo</span>' : '') +
     '<nav class="ptabs" aria-label="Portal">' + tabs + '</nav>' +
     '<button type="button" class="phelp" data-help' + (S.view === 'feedback' && S.fbHelp ? ' aria-current="page"' : '') + ' aria-label="Help"><span class="ph-t">Help</span><span class="ph-i" aria-hidden="true">?</span></button>' + SP.themeBtn() + '<div class="acct"><button data-menu aria-haspopup="true" aria-expanded="' + !!S.menu + '" aria-label="Account menu for ' + esc(first) + '"><span class="av" aria-hidden="true">' + esc(first.charAt(0).toUpperCase()) + '</span><span class="nm">' + esc(first) + '</span></button>' +
     (S.menu ? '<div class="menu" role="menu" aria-label="Account"><button role="menuitem" data-go="prefs">Your search settings</button><button role="menuitem" data-go="feedback">Give feedback</button>' + (typeof fitOn === 'function' && fitOn() ? '<button role="menuitem" data-go="fit">' + esc(FIT_NAME) + '</button>' : '') + (billOn() ? '<button role="menuitem" data-go="billing">Plan &amp; billing</button>' : '') + '<button role="menuitem" data-signout>Sign out on this device</button><p class="mhelp" role="none"><b>Need help?</b> ' + helpHtml() + '</p><div class="mlegal" role="none"><a role="menuitem" href="/privacy/">Privacy policy</a><a role="menuitem" href="/terms/">Terms</a></div></div>' : '') + '</div></div>' +
-    (typeof spSamHtml === 'function' ? spSamHtml(sam == null ? spPlace() : sam, 'h') : '') + '<div class="ptitle"><h1 tabindex="-1">' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + SP.scene(64, active) + '</header>';
+    '<header class="sky' + pl + '"><div class="wrap"><span class="place" aria-hidden="true"></span>' + (typeof spSamHtml === 'function' ? spSamHtml(sam == null ? spPlace() : sam, 'h') : '') + '<div class="ptitle"><h1 tabindex="-1">' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div></header>';
 }
 function tabbar(active) {
   var cur = navOf(active);
@@ -1440,7 +608,7 @@ function reauthBtn() { return ' <button type="button" class="btn ghost sm" data-
 
 /* ---- sign in ---- */
 function vSignin() {
-  return '<div class="login"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + (typeof spSamHtml === 'function' ? spSamHtml('signin', 'i') : '') + '<h1>Real jobs that fit you. Posted pay on every one.</h1><p>Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
+  return '<div class="login"><div class="say pl-road"><span class="place" aria-hidden="true"></span>' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + SP.themeBtn() + (typeof spSamHtml === 'function' ? spSamHtml('signin', 'h') : '') + '<h1>Real jobs that fit you. Posted pay on every one.</h1><p>Every one checked on the employer&#39;s own site.</p><ul><li>Posted pay on every match, as the employer posted it</li><li>Each job checked on the employer&#39;s own site before it reaches you, and rechecked daily</li><li>Your resume and cover letter tailored for every Yes</li></ul></div>' +
     '<div class="box"><div><h2>Welcome back</h2><p class="tag">Sign in with your email.</p></div>' +
     (S.sent ? '<div class="sent" role="status">' + (S.resent ? 'If ' + esc(S.sent) + ' is on file, a new link and code are on the way. Use the newest email. Check spam too.' : 'If that address is on file, a link and code are on the way. Check spam too.') + ' We sent it to ' + esc(S.sent) + '. The link works once, within 30 minutes. Open it on this device to stay signed in for 90 days.</div>' +
       '<div class="codebox"><label for="code">Or type the 6-digit code from that email</label>' + (S.codeErr ? '<div class="warn" role="alert">' + esc(S.codeErr) + '</div>' : '') +
@@ -1465,13 +633,13 @@ function vFeedback() {
   var f = S.fb;
   var scale = function (key, from, to) { var out = ''; for (var i = from; i <= to; i++) out += '<button type="button" data-fb="' + key + '" data-v="' + i + '" aria-pressed="' + (f[key] === i) + '">' + i + '</button>'; return '<div class="scale">' + out + '</div>'; };
   var pick = function (key, opts) { return '<div class="scale">' + opts.map(function (o) { return '<button type="button" data-fb="' + key + '" data-v="' + o + '" aria-pressed="' + (f[key] === o) + '">' + o + '</button>'; }).join('') + '</div>'; };
-  if (S.fbDone) return shell('feedback', 'Thank you.', 'Your answers help improve the service.') + '<div class="pband" aria-hidden="true"></div><main class="pmain"><div class="card"><p style="margin:0">Got it. If you asked something, we&#39;ll get back to you here.</p><p style="margin:12px 0 0"><button class="btn gold" data-go="jobs">Back to your jobs</button></p></div></main>' + tabbar('');
+  if (S.fbDone) return shell('feedback', 'Thank you.', 'Your answers help improve the service.') + '<main class="pmain"><div class="card"><p style="margin:0">Got it. If you asked something, we&#39;ll get back to you here.</p><p style="margin:12px 0 0"><button class="btn gold" data-go="jobs">Back to your jobs</button></p></div></main>' + tabbar('');
   /* r36: the Help button opens this view as a help screen: the urgent box (already open) and the same contact line as the menu */
-  if (S.fbHelp) return shell('feedback', 'Help', 'Tell us what is wrong, or ask us a question.') + '<div class="pband" aria-hidden="true"></div><main class="pmain">' + urgentBox() +
+  if (S.fbHelp) return shell('feedback', 'Help', 'Tell us what is wrong, or ask us a question.') + '<main class="pmain">' + urgentBox() +
     '<div class="card hcard"><p><b>Have a question instead?</b> ' + helpHtml() + ' A person replies within 1 business day.</p><p><button type="button" class="linkbtn" data-go="feedback">Give feedback instead</button></p></div></main>' + tabbar('');
   /* r36: one rating and one optional comment by default; the longer questions sit in a <details> that stays in the page, so every
      field is still read and sent exactly as before (blank when skipped). */
-  return shell('feedback', 'How is it going?', 'One tap and one optional comment. Be blunt; it helps.') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell('feedback', 'How is it going?', 'One tap and one optional comment. Be blunt; it helps.') +
     '<main class="pmain">' + urgentBox() + '<div class="card">' +
     '<div class="fbq"><div class="lab">How likely are you to recommend Steady Path to a friend?</div>' + scale('rec', 0, 10) + '<div class="scale-ends"><span>Not at all</span><span>Definitely</span></div></div>' +
     '<div class="fbq"><label for="fbChange">What is one thing you would change? (optional)</label><textarea id="fbChange" maxlength="1500">' + esc(S.fbText.change || '') + '</textarea></div>' +
@@ -1650,7 +818,7 @@ function dueCard(d) {
   }).join('') + '</ul>' + (items.length > 6 ? '<button class="linkbtn" data-dueall aria-expanded="' + !!S.dueAll + '">' + (S.dueAll ? 'Show fewer' : 'Show all ' + items.length) + '</button>' : '') + '</section>';
 }
 function nxCard(n) {
-  return '<section class="nx" data-nx="' + n.k + '" aria-labelledby="nx-t"><div class="nx-art" aria-hidden="true"></div><div class="nx-tx"><p class="nx-k">Your next step</p><h2 id="nx-t">' + esc(n.t) + '</h2><p class="nx-s">' + esc(n.s) + '</p></div>' +
+  return '<section class="nx" data-nx="' + n.k + '" aria-labelledby="nx-t"><div class="nx-tx"><p class="nx-k">Your next step</p><h2 id="nx-t">' + esc(n.t) + '</h2><p class="nx-s">' + esc(n.s) + '</p></div>' +
     (n.act ? '<div class="nx-acts">' + n.act + '</div>' : '') + '</section>';
 }
 /* Journey map: every Yes job as a marker on the gold path, at its stage. */
@@ -1747,7 +915,7 @@ function vReview() {
   else side = '<div class="rv-card"><h2>Nothing to approve right now</h2><p>' + (st.changes.length ? 'Your changes are being made. ' : '') + whenReady('your documents') + '</p><button class="btn ghost" data-flowclose>' + backWord() + '</button></div>';
   /* nothing to approve, but a document (often interview prep) can still get a change request */
   if (!nRv && changeable(j).length) side = side.replace(/<\/div>$/, '<button class="kbtn" data-rvchange="' + (S.changesFor ? '' : 'open') + '" aria-expanded="' + !!S.changesFor + '"' + (busy ? ' disabled' : '') + '>Ask for a change</button>' + changeBox(st, j) + '</div>');
-  return shell(flowFrom(), 'Read your documents', esc(j.title + ' at ' + j.company)) + '<div class="pband wide" aria-hidden="true"></div>' +
+  return shell(flowFrom(), 'Read your documents', esc(j.title + ' at ' + j.company)) +
     '<main class="pmain wide flow rv" data-rv="' + id + '" data-sig="' + esc(S.rvSig) + '">' + flowTop() +
     (docs.length ? '<p class="rv-intro" data-live="intro">' + (st.review.length ? 'Tap each one to read it. When you are done, tap ' + esc(okLabel) + ' below.' : 'Tap each one to read it.') + '</p><div class="rv-grid"><div class="rv-left"><div class="rv-tabs" data-live="tabs" role="group" aria-label="Documents for this job">' + docs.map(function (x) {
       return '<button type="button" class="rv-tab k-' + (docKind(x.name) || 'other') + '" data-rvtab="' + esc(x.id) + '" aria-pressed="' + (x.id === S.flow.tab) + '" aria-controls="rvp-' + esc(x.id) + '"><span>' + esc(docLabel(x)) + '</span><small>' + esc(docWord(x)) + '</small></button>';
@@ -1882,7 +1050,7 @@ function vApply() {
         (answers.length ? '<h3 class="ap-ah">Your ready answers</h3>' + kansHtml(answers) : '')) + '</ol>' +
       '<section class="ap-ask" aria-labelledby="ap-q"><h2 id="ap-q">Did you submit it?</h2><p>Tell us once you have sent it, so it shows on your Applied tab.</p><div class="row"><button class="kdone" data-applied="' + id + '"' + (S.applyBusy === j.id ? ' disabled' : '') + '>' + IC.check + (S.applyBusy === j.id ? 'Saving…' : 'Yes, I submitted it') + '</button><button class="btn ghost" data-notyet>Not yet</button></div></section>';
   }
-  return shell(flowFrom(), done ? 'Sent. Nice work.' : 'Apply to ' + esc(j.company), esc(j.title), done ? 'applyDone' : 'apply') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell(flowFrom(), done ? 'Sent. Nice work.' : 'Apply to ' + esc(j.company), esc(j.title), done ? 'applyDone' : 'apply') +
     '<main class="pmain flow ap" data-ap="' + id + '">' + flowTop() + body + '</main>' + tabbar(flowFrom());
 }
 function openFlow(kind, jobId) {
@@ -2104,6 +1272,18 @@ function floorPill(f) { f = String(f || '').toLowerCase(); var t = ' title="' + 
 var OTE_RE = /\bOTE\b|on[- ]target earnings/i;
 function isEst(j) { var p = String(j.pay || ''); if (OTE_RE.test(p)) p = p.replace(/\bbase\b[^$;]{0,24}\bnot\s+posted/ig, ''); return /estimate/i.test(j.paySource || '') || /not posted|estimate/i.test(p); }
 function payText(j) { var p = String(j.pay == null ? '' : j.pay).split(';')[0].trim(); return p || 'Pay not posted'; }
+/* the pay as the card shows it: the first figure large, the rest beside it. The words stay the posting's; only the dash between two
+   figures reads "to" */
+function payHtml(j) {
+  var t = payText(j), F = '\\$\\d[\\d,]*(?:\\.\\d+)?[kKmM]?', m = new RegExp('^(' + F + ')\\s*(?:-|–|—|to)\\s*(\\$.*)$').exec(t);
+  if (m) return '<span class="lo">' + esc(m[1]) + '</span> <span class="hi">to ' + esc(m[2]) + '</span>';
+  m = new RegExp('^(' + F + ')(.*)$').exec(t);
+  return m ? '<span class="lo">' + esc(m[1]) + '</span>' + (m[2].trim() ? ' <span class="hi">' + esc(m[2].trim()) + '</span>' : '') : '<span class="tx">' + esc(t) + '</span>';
+}
+/* the road a Yes job walks: five stops, the one it stands at in gold */
+function roadHtml(sg) { return '<span class="road" aria-hidden="true">' + STAGES_SHORT.map(function (x, i) { return '<i class="' + (i < sg.i ? 'past' : i === sg.i ? 'now' : '') + '"></i>'; }).join('') + '</span><span class="stage">' + esc(sg.short) + '</span>'; }
+/* what the backend says was checked on this posting, as stamps: where the pay comes from, whether it is open, and the floor */
+function paidPill(j) { return !j.closed && /^posted by employer/i.test(String(j.paySource || '').trim()) && !isEst(j) ? '<span class="pill ok">Pay posted</span>' : ''; }
 function commuteUrl(j) { var h = S.data.client.home; if (!h || !j.location || /remote/i.test(j.location) || /^\s*remote/i.test(j.setting || '')) return ''; return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(h) + '&destination=' + encodeURIComponent(String(j.company).replace(/\s*\(.*?\)/g, '') + ', ' + j.location); }
 /* ---- round 3: fit label, one reason, the biggest concern, and the next action for a Yes job ---- */
 /* Fit comes from the Jobs sheet's "Fit" column (Strong fit / Possible fit / Stretch). No match percentages: any "85%" is dropped. */
@@ -2162,15 +1342,16 @@ function jobCard(j, hint) {
   var est = isEst(j);
   var heads = /below/i.test(j.floor || '') ? 'Heads-up: the posted pay starts below your pay floor. Aim for the top of the range.' : '';
   var link = safeUrl(j.link), cm = commuteUrl(j), sg = ans === 'yes' ? jobStage(j) : null;
-  var pills = [fitPill(j), j.setting ? '<span class="pill">' + esc(j.setting) + '</span>' : '', floorPill(j.floor), basePill(j)].filter(String).join('');
+  var pills = [paidPill(j), verifyPill(j), floorPill(j.floor), basePill(j)].filter(String).join(''), fit = fitOf(j);
   var status = ans === 'yes' ? '<div class="jst">' + IC.checkc + 'You said Yes <span class="stg st-' + (sg.key === 'need' ? 'need' : sg.i) + '">' + sg.short + '</span></div>' : ans === 'q' ? '<div class="jst">' + IC.qc + (replyOf(j) ? 'Steady Path answered your question' : 'We\'re looking into it') + '</div>' : ans === 'no' ? '<div class="jst">Passed</div>' : '';
-  var h = '<article class="jc' + (ans ? ' s-' + ans : '') + (j.closed ? ' is-closed' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
+  /* the card's color is its fit: gold strong, blue possible, pink a stretch (the words say it too) */
+  var h = '<article class="jc' + (ans ? ' s-' + ans : ' f-' + (fit ? ['strong', 'maybe', 'stretch'][fit.rank] : 'none')) + (j.closed ? ' is-closed' : '') + '" data-jc="' + id + '"' + (ans !== 'no' && ans !== 'yes' && !j.closed ? ' data-swipe="1"' : '') + ' aria-label="' + esc(j.title + ', ' + j.company) + '">' +
     (ans !== 'no' && ans !== 'yes' && !j.closed ? '<span class="sl y" aria-hidden="true">YES</span><span class="sl p" aria-hidden="true">PASS</span>' : '') + '<div class="in">' +
     (hint ? '<p class="hint"><span>Tip: swipe right for Yes, left to pass</span><button type="button" data-hidehint aria-label="Hide tip">&times;</button></p>' : '') +
-    status + '<h2 class="ttl">' + esc(j.title) + '</h2>' +
-    '<div class="pay' + (est ? ' est' : '') + '">' + esc(payText(j)) + (est ? '<small>Estimate</small>' : '') + '</div>' +
-    '<div class="where">' + esc(j.company) + (j.location ? ' · ' + esc(j.location) : '') + '</div>' +
-    (pills ? '<div class="pills">' + pills + '</div>' : '') + fitFace(j, ans) + (verifyPill(j) ? '<p class="live">' + verifyPill(j) + '</p>' : '');
+    status + (fitPill(j) || j.setting ? '<p class="jtop">' + fitPill(j) + (j.setting ? '<span>' + esc(j.setting) + '</span>' : '') + '</p>' : '') +
+    '<div class="pay' + (est ? ' est' : '') + '">' + payHtml(j) + (est ? ' <small>Estimate</small>' : '') + '</div>' +
+    '<h2 class="ttl">' + esc(j.title) + '</h2><div class="where">' + esc(j.company) + (j.location ? ' · ' + esc(j.location) : '') + '</div>' +
+    fitFace(j, ans) + (pills ? '<div class="pills">' + pills + '</div>' : '');
   if (j.closed) h += '<p class="cnote">This posting is no longer open. Your application still counts; keep going with any interview or follow-up.</p>';
   if (ans === 'yes') h += jobNext(j); /* round 3: one next action on the face; the tracker and apply kit are under Details */
   /* round 12: tapping Question only opens this box (S.qOpen); the answer is saved as Question when Send goes out with text */
@@ -2200,9 +1381,9 @@ function jobCard(j, hint) {
   }
   var dis = busy ? ' aria-disabled="true"' : '';
   if (j.closed) return h + '</div></article>';
-  var btns = '<button class="yes" data-ans="yes" data-j="' + id + '" aria-pressed="' + (ans === 'yes') + '"' + dis + '>' + IC.check + 'Yes</button>' +
-    '<button class="no" data-ans="no" data-j="' + id + '" aria-pressed="' + (ans === 'no') + '"' + dis + '>' + IC.x + 'No</button>' +
-    '<button class="q" data-ans="q" data-j="' + id + '" aria-pressed="' + (ans === 'q') + '"' + (ans !== 'q' ? ' aria-expanded="' + !!S.qOpen[j.id] + '" aria-controls="nt-' + id + '"' : '') + dis + '>' + IC.q + 'Question</button>';
+  var btns = '<button class="no" data-ans="no" data-j="' + id + '" aria-pressed="' + (ans === 'no') + '"' + dis + '>No</button>' +
+    '<button class="q" data-ans="q" data-j="' + id + '" aria-pressed="' + (ans === 'q') + '"' + (ans !== 'q' ? ' aria-expanded="' + !!S.qOpen[j.id] + '" aria-controls="nt-' + id + '"' : '') + dis + '>Question</button>' +
+    '<button class="yes" data-ans="yes" data-j="' + id + '" aria-pressed="' + (ans === 'yes') + '"' + dis + '>Yes</button>';
   /* round 3: a Yes job's answer folds into a small "Change my answer" control */
   if (ans === 'yes') { var co = !!(S.chgOpen && S.chgOpen[j.id]);
     return h + '</div><div class="jchg"><button type="button" class="linkbtn" data-chgans="' + id + '" aria-expanded="' + co + '" aria-controls="chg-' + id + '">Change my answer' + IC.chev + '</button>' +
@@ -2250,22 +1431,23 @@ function vJobs() {
   var n = flowStep(d), longNote = String(cl.weeklyNote || '').length > 110, jl = jlOn();
   if (!jl && !jfx.on && typeof fitNoteFirst === 'function') fitNoteFirst(main); /* r36: decided here, before the cards below are built */ /* round 6b: list + detail at 1100px and wider */
   var title = !total ? ((d.closed || []).length ? 'New matches are on the way.' : 'Your first matches are on the way.') : c.wait ? c.wait + (c.wait === 1 ? ' job needs' : ' jobs need') + ' your answer' : n.k === 'done' ? 'All caught up.' : 'Your matches are reviewed. Here\'s what\'s next.';
-  return shell('jobs', esc(title), 'Every job we send shows pay as the employer posted it, and is checked on the employer\'s own careers site or applicant system.' + (d.jobs.some(function (j) { return floorPill(j.floor); }) ? ' ' + esc(FLOOR_DEF) : '')) + '<div class="pband" aria-hidden="true"></div>' +
+  var why = 'Every job we send shows pay as the employer posted it, and is checked on the employer\'s own careers site or applicant system.' + (d.jobs.some(function (j) { return floorPill(j.floor); }) ? ' ' + esc(FLOOR_DEF) : ''); /* r36: one plain line on what a floor is */
+  return shell('jobs', esc(title), '') +
     '<main class="pmain' + (jl ? ' xl' : '') + '">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') +
-    '<div class="hello"><b>' + esc(SP.greeting(cl.firstName)) + '</b>' + (billOn() ? '<span class="hl-r"><span>' + esc(billHello(cl)) + '</span><button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button></span>' : '<span>' + esc(trialText(cl)) + '</span>') + (typeof fitHello === 'function' ? fitHello() : '') + '</div>' +
-    nxCard(n) + /* r52: the next step, then the jobs themselves; the rest of the week sits in one fold below the list */
+    nxCard(n) + /* the one next action is the first thing under the title; then the jobs. Everything else comes after them */
     (total ? '<div class="prog"><div class="lbl"><span class="sp-cnt" data-to="' + decided + '">' + decided + '</span> of ' + total + ' decided</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + decided + '" aria-label="Jobs decided"><i style="width:' + Math.round(decided / total * 100) + '%"></i></div></div>' : '') +
-    jmap(sorted) +
     (jl ? '<div class="jl">' : '') + jfx.head + '<div class="jfres" data-jfres>' + (jl ? jlPanes(d, jfx, main, passed, hintId) : jfx.on ? jfx.body :
     (main.length ? (jfx.show ? '' : '<h2 class="sec-h">Your matches</h2>') + '<div class="jlist">' + main.map(function (j) { return jobCard(j, j.id === hintId); }).join('') + '</div>' : total ? '' : '<div class="card empty e-jobs"><p class="psub" style="margin:0">' + ((d.closed || []).length ? 'No open matches right now. New ones show up here.' : 'Nothing here yet. We will email you when your first matches are ready.') + '</p></div>') +
     closedList(d) +
     (passed.length ? '<div class="passed"><button data-passed aria-expanded="' + !!S.passedOpen + '" aria-controls="passedList">Passed (' + passed.length + ')' + IC.chev + '</button>' + (S.passedOpen ? '<div class="jlist" id="passedList">' + passed.map(function (j) { return jobCard(j, false); }).join('') + '</div>' : '') + '</div>' : '')) + '</div>' + (jl ? '</div>' : '') +
+    jmap(sorted) + '<p class="psub">' + why + '</p>' +
+    '<div class="hello"><b>' + esc(SP.greeting(cl.firstName)) + '</b>' + (billOn() ? '<span class="hl-r"><span>' + esc(billHello(cl)) + '</span><button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button></span>' : '<span>' + esc(trialText(cl)) + '</span>') + (typeof fitHello === 'function' ? fitHello() : '') + '</div>' +
     r52Week(
     (typeof r42WeekHtml === 'function' ? r42WeekHtml() : ''), /* r42: the weekly line, only when the API sends data.week */
     dueCard(d) + (typeof fitJobsCard === 'function' ? fitJobsCard() : '') + /* r27 */
     (typeof mcCard === 'function' ? mcCard(d) : '') + /* r35: weekly match check-in */
     (cl.weeklyNote ? '<div class="wnote' + (longNote && !S.noteOpen ? ' clamp' : '') + '"><div class="av" aria-hidden="true">S</div><div><div class="from">From Steady Path' + (cl.lastTouch && /^\d{4}-/.test(cl.lastTouch) ? ' · ' + esc(fmtDate(cl.lastTouch)) : '') + '</div><p>' + esc(cl.weeklyNote) + '</p>' + (longNote ? '<button class="more" data-morenote aria-expanded="' + !!S.noteOpen + '">' + (S.noteOpen ? 'Show less' : 'Read more') + '</button>' : '') + '</div></div>' : '') +
-    (fbDue(cl) ? '<div class="fbask"><p>One minute? Tell us how it is going.</p><button class="btn gold" data-go="feedback">Give feedback</button></div>' : '') +
+    (fbDue(cl) ? '<div class="fbask"><p>One minute? Tell us how it is going.</p><button class="btn ghost" data-go="feedback">Give feedback</button></div>' : '') +
     installCard()) +
     (typeof fitJobsCredit === 'function' ? fitJobsCredit(d) : '') + /* r27: O*NET Database credit for the interest lines */
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p><button class="linkbtn" data-signout>Sign out on this device</button></footer>' +
@@ -2286,8 +1468,8 @@ function vDocs() {
   var n = docsReady(), kits = groups.filter(function (g) { return g.job && g.docs.some(needsOk); }).length, anyPrep = d.docs.some(function (x) { return docKind(x.name) === 'prep'; });
   var dTitle = kits ? kits + (kits === 1 ? ' job has' : ' jobs have') + ' documents to review' : n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK' : 'Your documents';
   return shell('docs', dTitle, (kits && n ? n + (n === 1 ? ' document needs' : ' documents need') + ' your OK.' : paused() ? 'Open, download or approve.' : 'Open, approve or ask for changes.') + (anyPrep ? ' Interview prep is for reading; it needs no OK.' : '')) +
-    '<div class="pband" aria-hidden="true"></div><main class="pmain">' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + (d.docs.length ? groups.map(function (g) {
-      return '<section class="dgrp' + (g.docs.some(function (x) { return x.closedJob; }) ? ' closed' : '') + '"><h2>' + (g.job ? esc(g.job.title) + '<span>' + esc(g.job.company) + '</span>' : g.k ? 'For job ' + esc(g.k) : 'General') + '</h2>' +
+    '<main class="pmain">' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + (d.docs.length ? groups.map(function (g) {
+      return '<section class="dgrp' + (g.docs.some(function (x) { return x.closedJob; }) ? ' closed' : '') + '">' + (g.job && !g.job.closed ? '<p class="pay">' + payHtml(g.job) + '</p>' : '') + '<h2>' + (g.job ? esc(g.job.title) + '<span>' + esc(g.job.company) + '</span>' : g.k ? 'For job ' + esc(g.k) : 'General') + '</h2>' +
         (g.docs.some(function (x) { return x.closedJob; }) ? '<p class="cnote">This posting is no longer open, so these don\'t need your OK. They stay here for your records.</p>' : '') +
         (g.job && g.docs.some(needsOk) ? '<button class="kbtn solid guide" data-review="' + esc(g.job.id) + '">' + IC.docs + 'Read them here</button>' : '') + g.docs.map(docCard).join('') + '</section>';
     }).join('') : '<div class="card empty e-docs"><p class="psub" style="margin:0">Your resume draft will show up here for your OK.</p></div>') + '</main>' + tabbar('docs');
@@ -2408,7 +1590,7 @@ function vApps() {
   var afx = afApps(d); /* round 3: search and Due filter (more than 6 applications) */
   var n = d.apps.length, title = n ? n + (n === 1 ? ' application' : ' applications') + ' tracked' : ready.length ? ready.length + (ready.length === 1 ? ' application' : ' applications') + ' ready to submit' : 'Nothing sent yet';
   return shell('apps', title, r18BoardSub()) +
-    '<div class="pband wide" aria-hidden="true"></div><main class="pmain wide">' + (typeof ivSubNav === 'function' ? ivSubNav('apps') : '') + (typeof r44DueGroup === 'function' ? r44DueGroup() : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + logForm() + afx.head + '<div class="jfres" data-jfres>' + (afx.on ? afx.body : n || ready.length ? '<div class="board">' + cols.map(function (c, k) {
+    '<main class="pmain wide">' + (typeof ivSubNav === 'function' ? ivSubNav('apps') : '') + (typeof r44DueGroup === 'function' ? r44DueGroup() : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + logForm() + afx.head + '<div class="jfres" data-jfres>' + (afx.on ? afx.body : n || ready.length ? '<div class="board">' + cols.map(function (c, k) {
       return '<div class="col' + (S.colOpen[k] ? '' : ' closed') + (by[k].length ? '' : ' none') /* r47: an empty column stays slim on the desktop board */ + '"><h3 data-col="' + k + '" role="button" tabindex="0" aria-expanded="' + !!S.colOpen[k] + '"><span><span class="tw" aria-hidden="true">▾</span>' + c + '</span><span>' + by[k].length + '</span></h3>' + by[k].map(function (x) {
         return k === 0 ? r18ReadyCard(x) : appCard(x);
       }).join('') + '</div>';
@@ -2567,8 +1749,8 @@ function jlStatus(j) {
 function jlItem(j, sel, tab) {
   var a = ansOf(j), est = isEst(j);
   return '<li><button type="button" class="jl-i s-' + (a || 'wait') + (j.closed ? ' is-closed' : '') + '" data-jsel="' + esc(j.id) + '" aria-current="' + sel + '" aria-controls="jl-detail" aria-describedby="jl-keys" tabindex="' + (tab ? 0 : -1) + '">' +
+    '<span class="jl-p pay' + (est ? ' est' : '') + '">' + payHtml(j) + (est ? ' <small>(estimate)</small>' : '') + '</span>' +
     '<span class="jl-t">' + esc(j.title) + '</span><span class="jl-c">' + esc(j.company) + (j.location ? ' · ' + esc(j.location) : '') + '</span>' +
-    '<span class="jl-p' + (est ? ' est' : '') + '">' + esc(payText(j)) + (est ? ' <small>(estimate)</small>' : '') + '</span>' +
     '<span class="jl-m">' + fitPill(j) + jlStatus(j) + '</span></button></li>';
 }
 function jlPanes(d, jfx, main, passed, hintId) {
@@ -2650,14 +1832,12 @@ function render() {
   drawView();
   if (S.status === 'ready' && (S.view === 'billing' || paused())) billAfter(); /* round 25; the free days offer on the locked screen too */
   if (typeof r42FitHist === 'function') { try { r42FitHist(); } catch (e) {} } /* r42: each Find Your Fit screen gets its own history entry */
-  /* r44: the path on Home draws once, on the first Home of this page load */
-  if (S.status === 'ready' && S.view === 'home' && !S.flow && !S.deck && !S.r44Drawn && !S.r44DrawT) S.r44DrawT = setTimeout(function () { S.r44Drawn = true; }, 1200); /* one timer, sets one flag, touches no screen */
 }
 function drawView() {
   var app = $('#app');
   if (S.status === 'signin') { app.innerHTML = vSignin(); if (typeof spAfterDraw === 'function') spAfterDraw(app); return; }
   if (S.status === 'link') { app.innerHTML = vLink(); var lg = S.focusTo ? document.querySelector(S.focusTo) : null; S.focusTo = null; if (lg) { try { lg.focus({ preventScroll: true }); } catch (e) { lg.focus(); } } return; }
-  if (S.status === 'loading' || S.status === 'boot') { app.innerHTML = '<div class="skel">' + (typeof spSamHtml === 'function' ? spSamHtml('loading', 's') : '') + 'Opening your portal…</div>'; if (typeof spAfterDraw === 'function') spAfterDraw(app); return; }
+  if (S.status === 'loading' || S.status === 'boot') { app.innerHTML = '<div class="skel pl-road"><span class="place" aria-hidden="true"></span>' + (typeof spSamHtml === 'function' ? spSamHtml('loading', 'h') : '') + '<p>Opening your portal…</p></div>'; if (typeof spAfterDraw === 'function') spAfterDraw(app); return; }
   if (S.status === 'error') { app.innerHTML = vError(); if (typeof spAfterDraw === 'function') spAfterDraw(app); var eh = S.focusTo === '#errH' ? document.getElementById('errH') : null; S.focusTo = null; if (eh) { try { eh.focus({ preventScroll: true }); } catch (e) { eh.focus(); } } return; }
   var fk = focusKey(document.activeElement); saveDrafts();
   var y = window.scrollY, jls = jlBefore();
@@ -2727,8 +1907,7 @@ function billPlanCheck(after) {
   if (S.back) S.back.ask = true;
   return post(body).then(function (d) {
     var ok = !!(d && d.ok), b = ok && after ? d.billing : null;
-    if (b && typeof b === 'object' && typeof b.state === 'string' && typeof b.line === 'string' && S.data) {
-      S.back = null; S.data.billing = b;
+    if (billTakeAll(b)) {
       if (S.status === 'ready' && !typing()) render();
       if (S.data.pause || b.needsPlan === true) refreshData(true);
       return;
@@ -2738,6 +1917,20 @@ function billPlanCheck(after) {
     if (S.status === 'ready' && paused() && !typing()) render();
     fresh();
   }).catch(function () { if (S.back) S.back.later = !!after; fresh(); });
+}
+/* a whole new me.billing from an answer, shown from now on */
+function billTakeAll(b) {
+  if (!b || typeof b !== 'object' || typeof b.state !== 'string' || typeof b.line !== 'string' || !S.data) return false;
+  S.back = null; S.data.billing = b; return true;
+}
+/* me.billing.recheck: they left Stripe's payment page a while ago without paying. Asked once for the me that says so (after:
+   'checkout'), and by Check again (tap). No timer; two minutes apart, as the backend counts, so an answer that says it again never
+   makes a loop. An older backend sends no recheck: nothing happens. */
+function billRecheck(me, tap) {
+  if (!me || !me.billing || me.billing.recheck !== true || (!tap && Date.now() - (S.recheckAt || 0) < 12e4)) return false;
+  if (S.recheckBusy) return true;
+  S.recheckBusy = true; S.recheckAt = Date.now(); var end = function () { S.recheckBusy = false; };
+  billPlanCheck('checkout').then(end, end); return true;
 }
 /* the answer the page waited for is here */
 function billAsked() { var w = !!(S.back && S.back.ask); if (w) S.back.ask = false; return w; }
@@ -2783,14 +1976,14 @@ function vPaused() {
     pick ? line + '<p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
     '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>' + next :
     line + '<p>New job matches and new documents are on hold for now, and your job list is hidden.</p><p>Nothing is lost. Your job list, your answers and your applications are kept as you left them.</p>' + next;
-  return shell(S.view, title, esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
+  return shell(S.view, title, esc(ends)) +
     '<main class="pmain pz' + (offer ? ' bl' : '') + '">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (paid ? '<div class="sent" role="status">' + paid + '</div>' + (paid === BILL_ADDON_MSG ? '' : '<p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>') : '') +
     '<section class="card pz-card" aria-label="' + (start ? 'Your free trial' : offer ? 'Your search' : 'Your job list') + '">' + list + '</section>' + (start && !app ? billAgreeBox() : '') +
     (offer && !S.data.docs.length ? '' : '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>') +
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p><div class="pz-acts"><button type="button" class="linkbtn" data-go="delete">Delete my account</button><button type="button" class="linkbtn" data-signout>Sign out on this device</button></div></footer>' +
     legalLinks() + '</main>' + tabbar(S.view);
 }
-document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('[data-pzcheck]'))) return; if (billBackState() === 'later') { billWait(); billPlanCheck('billing'); render(); } else if (billChecking()) refreshData(true); else billPlanCheck(); });
+document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('[data-pzcheck]'))) return; if (billBackState() === 'later') { billWait(); billPlanCheck('billing'); render(); } else if (billRecheck(S.data, true)) return; else if (billChecking()) refreshData(true); else billPlanCheck(); });
 /* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
    screen appears. Once per paused spell: S.pnDone is cleared by any me that is not paused (prepData). No timer. */
 var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
@@ -2807,13 +2000,14 @@ function planNeeded() {
 /* round 12: the full-page error, with the logo, Try again, Sign in again and the help links. A connection problem and a page
    that could not be built get different words; the real error is in the console. */
 function vError() {
+  var saySam = typeof spSamHtml === 'function' ? spSamHtml('offline', 'h') : '';
   /* round 18: offline. Nothing about the client is kept on the device, so there is nothing to show until the connection is back. */
-  if (S.errKind === 'offline') return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
-    '<div class="box" role="alert">' + (typeof spSamHtml === 'function' ? spSamHtml('offline', 'e') : '') + '<h2 id="errH" tabindex="-1">You\'re offline.</h2><p class="psub" style="margin:0">Your portal needs a connection to show your jobs and save your answers. It opens again as soon as you are back online.</p>' +
+  if (S.errKind === 'offline') return '<div class="login errscr"><div class="say pl-road"><span class="place" aria-hidden="true"></span>' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + SP.themeBtn() + saySam + '</div>' +
+    '<div class="box" role="alert"><h2 id="errH" tabindex="-1">You\'re offline.</h2><p class="psub" style="margin:0">Your portal needs a connection to show your jobs and save your answers. It opens again as soon as you are back online.</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button></div><p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p></div></div>';
   var net = S.errKind !== 'render';
-  return '<div class="login errscr"><div class="say">' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + '' + SP.themeBtn() + '</div>' +
-    '<div class="box" role="alert">' + (typeof spSamHtml === 'function' ? spSamHtml('offline', 'e') : '') + '<h2 id="errH" tabindex="-1">' + (net ? 'We couldn\'t reach your portal.' : 'Something went wrong opening your portal.') + '</h2>' +
+  return '<div class="login errscr"><div class="say pl-road"><span class="place" aria-hidden="true"></span>' + brandOut('<span>' + SP.LOGO + '</span>Steady Path Careers') + SP.themeBtn() + saySam + '</div>' +
+    '<div class="box" role="alert"><h2 id="errH" tabindex="-1">' + (net ? 'We couldn\'t reach your portal.' : 'Something went wrong opening your portal.') + '</h2>' +
     '<p class="psub" style="margin:0">' + (net ? 'Please check your connection and try again.' : 'Please try again. If it keeps happening, sign in again or email hello@steadypathcareers.com.') + '</p>' +
     '<div class="row"><button class="btn gold" data-retry>Try again</button><button class="btn ghost" data-reauth>Sign in again</button></div>' +
     '<p class="ehelp"><b>Need help?</b> ' + helpHtml() + '</p>' + legalLinks('fine legal') + '</div></div>';
@@ -2978,7 +2172,7 @@ function deckDecide(a, note) {
   if (!decide(j.id, a, note, 'deck')) return;
   if (S.deck) { D.tried[j.id] = true; D.i++; D.more = false; D.qFor = null; S.focusTo = deckCur() ? '.dk-acts .dk-yes' : '[data-deckclose]'; render(); }
 }
-function deckAsk() { var j = deckCur(); if (!j) return; S.deck.qFor = j.id; S.deck.more = false; S.focusTo = '.dk-q textarea'; render(); }
+function deckAsk() { var j = deckCur(); if (!j) return; S.deck.qFor = j.id; S.deck.more = false; S.focusTo = '.dk-q textarea'; render(); if (typeof spAct === 'function') spAct('listen'); }
 function deckCancelAsk() { if (!S.deck || !S.deck.qFor) return; S.deck.qFor = null; S.focusTo = '.dk-acts .dk-qb'; render(); }
 function deckLater() { var D = S.deck, j = deckCur(); if (!j) return; D.later = (D.later || 0) + 1; D.i++; D.more = false; D.qFor = null; S.focusTo = deckCur() ? '.dk-acts .dk-yes' : '[data-deckclose]'; render(); }
 /* Where each deck decision stands: waiting in its undo window or in flight, failed, or saved. */
@@ -2994,11 +2188,11 @@ function deckRetry() {
 function dkCard(j, top) {
   var est = isEst(j), pill = floorPill(j.floor), link = safeUrl(j.link), id = esc(j.id), D = S.deck;
   var asking = top && D.qFor === j.id;
-  var h = '<div class="dk-card' + (top ? ' top' : ' peek') + (top && D.more ? ' expanded' : '') + (asking ? ' asking' : '') + '"' + (top ? ' data-dk="' + id + '"' : ' aria-hidden="true"') + '>';
+  var fit = fitOf(j), h = '<div class="dk-card f-' + (fit ? ['strong', 'maybe', 'stretch'][fit.rank] : 'none') + (top ? ' top' : ' peek') + (top && D.more ? ' expanded' : '') + (asking ? ' asking' : '') + '"' + (top ? ' data-dk="' + id + '"' : ' aria-hidden="true"') + '>';
   if (top && !asking) h += '<span class="dk-stamp y" aria-hidden="true">YES</span><span class="dk-stamp p" aria-hidden="true">PASS</span><span class="dk-stamp q" aria-hidden="true">QUESTION</span>';
-  h += '<div class="dk-body"><h2 class="dk-ttl" id="dk-ttl">' + esc(j.title) + '</h2><div class="dk-pay' + (est ? ' est' : '') + '">' + esc(payText(j)) + (est ? '<small>Estimate</small>' : '') + '</div>' +
+  h += '<div class="dk-body">' + (fitPill(j) ? '<p class="jtop">' + fitPill(j) + (j.setting ? '<span>' + esc(j.setting) + '</span>' : '') + '</p>' : '') + '<div class="dk-pay pay' + (est ? ' est' : '') + '">' + payHtml(j) + (est ? ' <small>Estimate</small>' : '') + '</div><h2 class="dk-ttl" id="dk-ttl">' + esc(j.title) + '</h2>' +
     '<div class="dk-where">' + esc(j.company) + (j.location ? ' · ' + esc(j.location) : '') + '</div>' +
-    '<div class="pills">' + pill + (j.setting ? '<span class="pill">' + esc(j.setting) + '</span>' : '') + basePill(j) + '</div>';
+    '<div class="pills">' + paidPill(j) + pill + (j.setting && !fitPill(j) ? '<span class="pill">' + esc(j.setting) + '</span>' : '') + basePill(j) + '</div>';
   if (!top) return h + '</div></div>';
   if (j.why) h += '<p class="dk-why">' + esc(j.why) + '</p>';
   var more = (j.notes || link);
@@ -3014,7 +2208,7 @@ function dkCard(j, top) {
 function vDeck() {
   var D = S.deck, j = deckCur(), total = D.ids.length, nxt = D.i + 1 < total ? jobById(D.ids[D.i + 1]) : null;
   var h = '<div class="deck' + (D.qFor ? ' asking' : '') + '" role="dialog" aria-modal="true" aria-label="Swipe through your jobs">' +
-    '<div class="dk-top"><button class="dk-close" data-deckclose aria-label="Close and go back to the list">' + IC.x + '</button><div class="dk-prog" aria-live="polite">' + (j ? (D.i + 1) + ' of ' + total : total + ' of ' + total) + '</div>' +
+    '<div class="dk-top"><button class="dk-close" data-deckclose aria-label="Close and go back to the list">' + IC.x + '</button><div class="dk-prog" aria-live="polite">' + (j ? (D.i + 1) + ' of ' + total : total + ' of ' + total) + '</div>' + (j && typeof spSamHtml === 'function' ? spSamHtml('deck', 'k') : '') +
     '<div class="dk-bar" aria-hidden="true"><i style="width:' + Math.round(Math.min(D.i, total) / total * 100) + '%"></i></div></div>';
   if (!j) {
     var st = deckState(), nf = st.failed.length;
@@ -3032,9 +2226,9 @@ function vDeck() {
   h += '<div class="dk-stack">' + (nxt && !D.qFor ? dkCard(nxt, false) : '') + dkCard(j, true) + '</div>';
   if (D.qFor) return h + '</div>';
   h += '<div class="dk-acts" role="group" aria-label="Your answer">' +
-    '<button class="dk-btn dk-no" data-dka="no" aria-label="Pass">' + IC.x + '<span>Pass</span></button>' +
-    '<button class="dk-btn dk-qb" data-dka="q" aria-label="Question">' + IC.q + '<span>Question</span></button>' +
-    '<button class="dk-btn dk-yes" data-dka="yes" aria-label="Yes">' + IC.check + '<span>Yes</span></button></div>' +
+    '<button class="dk-btn dk-no" data-dka="no" aria-label="Pass"><span>Pass</span></button>' +
+    '<button class="dk-btn dk-qb" data-dka="q" aria-label="Question"><span>Question</span></button>' +
+    '<button class="dk-btn dk-yes" data-dka="yes" aria-label="Yes"><span>Yes</span></button></div>' +
     '<p class="dk-tip">Swipe right for Yes, left to pass, up to ask.</p></div>';
   return h;
 }
@@ -3187,7 +2381,7 @@ document.addEventListener('click', function (e) {
     if (d.ans === 'q') { /* round 12: open the question box only; nothing is saved until Send */
       if (D) cancelDeferredRestore(d.j);
       if (S.qOpen[d.j]) { S.focusTo = '#nt-' + cssq(d.j); render(); return; }
-      S.qOpen[d.j] = true; S.notes[d.j] = ''; delete S.jobErr[d.j]; S.focusTo = '#nt-' + cssq(d.j); render(); return; }
+      S.qOpen[d.j] = true; S.notes[d.j] = ''; delete S.jobErr[d.j]; if (typeof spAct === 'function') spAct('listen'); S.focusTo = '#nt-' + cssq(d.j); render(); return; }
     delete S.qOpen[d.j];
     S.focusTo = '[data-ans="' + d.ans + '"][data-j="' + cssq(d.j) + '"]';
     answer(d.j, d.ans); return;
@@ -3332,7 +2526,7 @@ function vPrefs() {
   var pausePanel = F.pause ? '<div class="logbox pf-panel"><label for="pfPauseNote">' + (P.status === 'paused' ? 'Anything we should know before your search starts again? (optional)' : 'Why are you pausing, and until when? (optional)') + '</label><textarea id="pfPauseNote" maxlength="1000" rows="3">' + esc(F.draft.pfPauseNote || '') + '</textarea>' +
     (F.err ? '<p class="err" role="alert">' + esc(F.err) + (F.re ? reauthBtn() : '') + '</p>' : '') +
     '<div class="pf-row"><button class="btn gold" data-pfpausesend="' + esc(pauseType) + '"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send request') + '</button><button class="btn ghost" data-pfpause="">Cancel</button></div></div>' : '';
-  return shell('prefs', 'Your search settings', 'What we use to find your job matches.') + '<div class="pband" aria-hidden="true"></div><main class="pmain pf">' +
+  return shell('prefs', 'Your search settings', 'What we use to find your job matches.') + '<main class="pmain pf">' +
     '<div class="pf-note" role="note"><b>Changes here are requests.</b> ' + esc(PF_WAIT) + '</div>' + msg + pfReqList() +
     '<section class="card" aria-labelledby="pfCurH"><h2 id="pfCurH" class="pf-h">Your current settings</h2>' + (has ? '' : '<p class="psub">Your saved settings will show here soon. You can still ask for a change.</p>') +
     '<dl class="pf-dl">' + row('Target roles', P.roles.join(', ')) + (!P.roles.length && P.searchTerms.length ? row('What your search looks for now', P.searchTerms.join(', ')) : '') + row('Minimum pay', payWords(P.payFloor)) + row('Commute limit', P.commute) + row('Remote or hybrid', P.setting) + row('How we contact you', P.contact) +
@@ -3626,7 +2820,7 @@ function vPrep() {
       '<div class="pv-row"><button type="button" class="btn" data-pvsave' + (P.busy === 'notes' ? ' disabled' : '') + '>' + (P.busy === 'notes' ? 'Saving…' : 'Save notes') + '</button></div>', 'pv-after');
   }
   var back = from === 'apps' ? 'Back to Applications' : from === 'iv' ? 'Back to Interviews' : from === 'home' ? 'Back to Home' : from === 'docs' ? 'Back to Documents' : 'Back to your jobs';
-  return shell(from, 'Interview prep: ' + esc(coOr(x)), esc(pvTxt(x.role)), '') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell(from, 'Interview prep: ' + esc(coOr(x)), esc(pvTxt(x.role)), '') +
     '<main class="pmain flow pv" data-pv="' + esc(x.id) + '"><div class="fl-top"><button class="fl-back" data-prepclose>' + IC.chev + back + '</button>' + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + '</div>' + top + out + (typeof spSamHtml === 'function' ? spSamHtml('prep', 'b') : '') + '</main>' + tabbar(from);
 }
 function pvSave(x, body, ok) {
@@ -3668,189 +2862,6 @@ function docHistHtml(x) {
 document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.dataset && t.dataset.dhist != null) { S.dhOpen = S.dhOpen || {}; S.dhOpen[t.dataset.dhist] = t.open; } }, true);
 /* =================== END ROUND 6a =================== */
 </script>
-<style>
-/* ===================== Round 25: Plan & billing (S.view 'billing'). Round 6 look: "The path to hired".
-   Light only, brand palette. Motion is transform, opacity and stroke-dashoffset only; it plays once per visit (S.bill.seen),
-   later re-renders show the final state (.bl-static), and prefers-reduced-motion shows the final state with no motion at all.
-   The only loop is the slow shimmer on the plan card border, which reduced motion also stops. ===================== */
-.bl { --bl-cream: #FBF6EE; --bl-gold: #C9A227; --bl-gold2: #F2D98A; --bl-navy: #1F3A5F; --bl-mid: #10213A; --bl-green: #1f7a46; }
-.bl .bl-sec { display: grid; gap: 12px; }
-.bl .bl-h { margin: 0; font: 800 20px var(--display); color: var(--navy); }
-.bl .btn:focus-visible, .bl .bl-link:focus-visible, .bl .linkbtn:focus-visible, .bl a:focus-visible { outline: 3px solid var(--midnight, #10213A); outline-offset: 3px; }
-.bl .bl-err { margin: 0; }
-.bl .bl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.bl .bl-hint { margin: 0; color: var(--muted); font-size: 14px; font-weight: 700; }
-.bl .bl-addnote { margin: 0 0 12px; }
-.bl .bl-now { color: var(--ink); font-size: 15px; }
-
-/* 1. hero */
-.bl .bl-hero { position: relative; overflow: hidden; border-radius: 22px; padding: 22px 20px 18px; background: linear-gradient(160deg, var(--bgx-fff9ef) 0%, var(--bgx-fbebc4) 55%, var(--bgx-f4d98c) 100%); border: 1px solid var(--bdx-ebd9a8); display: grid; gap: 10px; }
-.bl .bl-hero h2 { margin: 0; font: 800 clamp(24px, 6.4vw, 34px)/1.1 var(--display); letter-spacing: -0.02em; color: var(--bl-mid); max-width: 18ch; }
-.bl .bl-hero .bl-sub { margin: 0; font-size: 16.5px; color: var(--txx-3c4658); max-width: 36ch; }
-.bl .bl-path { width: 100%; height: auto; max-height: 140px; display: block; margin: 2px auto 0; } /* meet keeps the drawing centered when the height is capped */
-.bl .bl-path .p-line { fill: none; stroke: var(--bl-navy); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.bl .bl-path .p-glow { transform-box: fill-box; transform-origin: center; }
-.bl .bl-path text { font: 800 15px var(--display); fill: var(--bl-mid); }
-.bl .bl-path .p-here { font-size: 12.5px; fill: var(--txx-5b6578); font-weight: 700; }
-.bl .bl-status { justify-self: start; margin: 0; display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--bdx-e7d3a0); border-radius: 22px; padding: 8px 14px; font-weight: 800; font-size: 15px; color: var(--navy); box-shadow: 0 4px 14px rgba(201,162,39,.18); }
-.bl .bl-status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--bl-gold); flex: none; }
-.bl .bl-status.ok::before { background: var(--bl-green); }
-.bl .bl-status.attn { border-color: var(--bad); } .bl .bl-status.attn::before { background: var(--bad-fill); }
-
-/* 2. how it works */
-.bl .bl-how { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.bl .bl-step { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 12px; display: grid; gap: 4px; align-content: start; }
-.bl .bl-step b { display: flex; align-items: center; gap: 8px; font: 800 15.5px var(--display); color: var(--navy); }
-.bl .bl-step b i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #F2D98A; color: #10213A; font-size: 13px; flex: none; }
-.bl .bl-step:last-child b i { background: var(--bgx-dff3e6); color: var(--yes-ink); }
-.bl .bl-step span { color: var(--txx-3c4658); font-size: 14.5px; }
-.bl .bl-track { position: absolute; left: 14px; right: 14px; top: 2px; height: 4px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--bl-gold) 0 8px, transparent 8px 14px); opacity: .55; }
-.bl .bl-run { position: absolute; left: 14px; top: -2px; width: calc(100% - 40px); height: 12px; }
-.bl .bl-run i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--bl-gold); box-shadow: 0 0 0 4px rgba(201,162,39,.25); }
-.bl .bl-howwrap { position: relative; padding-top: 18px; overflow: hidden; } /* the travelling dot's box moves by its own width; clip it */
-
-/* 3. the plan pass */
-.bl .bl-pass { position: relative; border-radius: 22px; padding: 2px; background: linear-gradient(135deg, #E9C766, #F7E7B4 40%, #C9A227 70%, #F2D98A); overflow: hidden; isolation: isolate; }
-.bl .bl-pass::after { content: ""; position: absolute; inset: -40% auto -40% -60%; width: 40%; z-index: -1; background: linear-gradient(90deg, transparent, rgba(var(--wash-rgb),.75), transparent); transform: translateX(0) rotate(20deg); opacity: .8; }
-.bl .bl-passin { position: relative; background: var(--surface); border-radius: 20px; padding: 20px; display: grid; gap: 12px; }
-.bl .bl-ribbon { justify-self: start; display: inline-flex; align-items: center; gap: 6px; background: #10213A; color: #F2D98A; border-radius: 99px; padding: 4px 12px; font: 800 12px var(--display); letter-spacing: .06em; text-transform: uppercase; }
-.bl .bl-price { margin: 0; font: 800 44px/1 var(--display); color: var(--bl-mid); font-variant-numeric: tabular-nums; }
-.bl .bl-price .n { display: inline-grid; } .bl .bl-price .n > span { grid-area: 1 / 1; justify-self: end; } .bl .bl-price .nw { visibility: hidden; } /* the hidden 99 holds the width, so the count-up never moves the text */
-.bl .bl-price small { font-size: 16px; font-weight: 700; color: var(--muted); margin-left: 6px; }
-.bl .bl-inc { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.bl .bl-inc li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
-.bl .bl-inc svg { width: 24px; height: 24px; }
-.bl .bl-inc svg circle { fill: #DFF3E6; }
-.bl .bl-inc svg path { fill: none; stroke: var(--bl-green); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.bl .bl-passin p { margin: 0; }
-.bl .bl-guar { color: var(--ink); font-size: 16px; }
-.bl .bl-found { background: var(--bgx-fff7e0); border: 1px dashed var(--bl-gold); border-radius: 12px; padding: 10px 12px; color: var(--txx-4a3b06); font-weight: 700; font-size: 14.5px; }
-.bl .bl-found b { color: var(--bl-mid); }
-
-/* gated line, friendly */
-.bl .bl-gate { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; background: var(--bgx-eaf2ff); color: var(--txx-23467f); border: 1px solid var(--bdx-c9daf6); border-radius: 14px; padding: 12px 14px; font-weight: 800; }
-.bl .bl-gate svg { width: 34px; height: 34px; }
-
-/* 4. agree step: the cancel notice stays big and plain */
-.bl .bl-agreec { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 14px; }
-.bl .bl-notice { background: var(--bgx-fff4dc); border: 2px solid #D9B54A; border-radius: 14px; padding: 14px 16px; }
-.bl .bl-notice h3 { margin: 0 0 6px; font: 800 17px var(--display); color: var(--bl-mid); }
-.bl .bl-notice p { margin: 0; font-size: 16px; color: var(--ink); }
-.bl .bl-notice ul { margin: 0; padding-left: 20px; font-size: 16px; color: var(--ink); }
-.bl .bl-notice li { margin: 0 0 8px; }
-.bl .bl-notice li:last-child { margin-bottom: 0; }
-.bl .bl-notice a { color: var(--navy); font-weight: 700; }
-.bl .bl-agree { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; font-weight: 700; color: var(--ink); cursor: pointer; padding: 4px 0; font-size: 16px; }
-.bl .bl-agree a { color: var(--navy); }
-.bl .bl-agree input { appearance: none; -webkit-appearance: none; width: 32px; height: 32px; margin: 0; border: 2.5px solid var(--bl-navy); border-radius: 9px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
-.bl .bl-agree input::after { content: ""; width: 18px; height: 18px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5L19.5 7' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); transform: scale(0); }
-.bl .bl-agree input:checked { background: var(--bl-green); border-color: var(--bl-green); }
-.bl .bl-agree input:checked::after { transform: scale(1); }
-.bl .bl-agree input:focus-visible { outline: 3px solid var(--midnight, #10213A); outline-offset: 3px; }
-
-/* 5. main button and trust row */
-.bl .bl-buy { display: grid; gap: 10px; justify-items: start; }
-.bl .bl-go { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 14px 26px; border-radius: 14px; font: 800 17px var(--display); border: 2px solid var(--bdx-cbd3e0); background: var(--bgx-eef1f6); color: var(--txx-5b6578); }
-.bl .bl-go svg { width: 20px; height: 20px; }
-.bl .bl-go::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--bl-gold), #E7C255); transform: scaleX(0); transform-origin: left center; }
-.bl .bl-go:not([disabled]) { color: #10213A; border-color: var(--bl-gold); background: #F6E3A6; box-shadow: 0 8px 22px rgba(201,162,39,.35); cursor: pointer; }
-.bl .bl-go:not([disabled])::before { transform: scaleX(1); }
-.bl .bl-go[disabled] { opacity: 1; cursor: not-allowed; }
-.bl .bl-trust { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; padding: 0; list-style: none; }
-.bl .bl-trust li { font: 800 12.5px var(--display); color: var(--txx-3c4658); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; }
-.bl .bl-trust li.lock { border: 0; background: none; padding-left: 2px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
-.bl .bl-trust li.lock svg { width: 14px; height: 14px; }
-
-/* 6. add-ons */
-.bl .bl-adds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.bl .bl-add { border-radius: 18px; padding: 16px; display: grid; gap: 10px; align-content: space-between; border: 1px solid rgba(16,33,58,.08); }
-.bl .bl-add.a1 { background: linear-gradient(160deg, var(--bgx-eaf2ff), var(--bgx-dce8fb)); }
-.bl .bl-add.a2 { background: linear-gradient(160deg, var(--bgx-e8f6ec), var(--bgx-d3eedc)); }
-.bl .bl-add.a3 { background: linear-gradient(160deg, var(--bgx-fff0e3), var(--bgx-fbe1cb)); }
-.bl .bl-add .ill { width: 56px; height: 56px; }
-.bl .bl-add h3 { margin: 0; font: 800 16.5px var(--display); color: var(--bl-mid); }
-.bl .bl-add .ben { margin: 2px 0 0; color: var(--txx-3c4658); font-size: 14.5px; }
-.bl .bl-add .pr { margin: 0; font-weight: 800; color: var(--ink); }
-.bl .bl-add .pr small { font-weight: 700; color: var(--muted); }
-.bl .bl-add .btn { justify-self: start; min-width: 88px; background: var(--surface); }
-.bl .bl-add .btn[disabled] { opacity: .6; }
-
-/* 7. hired card */
-.bl .bl-manage { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 12px; }
-.bl .bl-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--navy); font-weight: 800; }
-.bl .bl-link svg { width: 18px; height: 18px; }
-.bl .bl-celebrate { position: relative; overflow: hidden; border-radius: 16px; padding: 16px; background: linear-gradient(150deg, var(--bgx-eaf7ee), var(--bgx-fff6dd)); border: 1px solid var(--bdx-cfe7d7); display: grid; gap: 10px; }
-.bl .bl-celebrate h3 { margin: 0; font: 800 18px var(--display); color: var(--bl-mid); display: flex; align-items: center; gap: 8px; }
-.bl .bl-celebrate h3 svg { width: 26px; height: 26px; }
-.bl .bl-confirm { border: 2px solid var(--navy); border-radius: 14px; padding: 14px; display: grid; gap: 10px; background: var(--surface); }
-.bl .bl-confirm p { margin: 0; font-weight: 800; color: var(--ink); }
-.bl .bl-confirm p:focus { outline: none; }
-.bl .bl-confirm p:focus-visible { outline: 3px solid var(--midnight, #10213A); outline-offset: 2px; }
-.bl .bl-cheer { margin: 0; font: italic 600 18px/1.35 var(--serif); color: var(--bl-mid); }
-.bl .bl-cheer:empty { display: none; }
-.bl-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }
-.bl-confetti i { position: absolute; width: 10px; height: 14px; border-radius: 2px; will-change: transform, opacity; }
-.hello .hl-r { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.hello .hl-r .linkbtn { min-height: 44px; margin-block: -6px; min-width: 44px; font-size: 14px; } /* r47: a 44px target; the negative margin keeps the row the height it was */
-
-/* motion: first visit only (main.bl-play) */
-@keyframes blDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes blUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes blGlow { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes blRun { from { transform: translateX(0); } to { transform: translateX(100%); } }
-@keyframes blRunY { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes blShine { from { transform: translateX(0) rotate(20deg); } to { transform: translateX(420%) rotate(20deg); } }
-@keyframes blPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes blTick { from { transform: scale(0); } 60% { transform: scale(1.25); } to { transform: scale(1); } }
-@keyframes blSweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes blPulse { 0% { transform: scale(1); } 45% { transform: scale(1.035); } 100% { transform: scale(1); } }
-@keyframes blNudge { 0%, 100% { transform: none; } 50% { transform: translateX(5px); } }
-.bl.bl-play .bl-path .p-line { animation: blDraw 1.6s .2s cubic-bezier(.45,.1,.25,1) both; }
-.bl.bl-play .bl-path .p-glow { animation: blGlow .7s 1.6s ease-out both; }
-.bl.bl-play .bl-hero h2, .bl.bl-play .bl-hero .bl-sub, .bl.bl-play .bl-hero .bl-status { animation: blUp .55s ease-out both; }
-.bl.bl-play .bl-hero .bl-sub { animation-delay: .1s; } .bl.bl-play .bl-hero .bl-status { animation-delay: .2s; }
-.bl.bl-play .bl-io { opacity: 0; transform: translateY(16px); }
-.bl.bl-play .bl-io.in { animation: blUp .55s ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
-.bl.bl-play .bl-howwrap.in .bl-run { animation: blRun 1.8s .5s cubic-bezier(.5,0,.3,1) both; }
-.bl.bl-play .bl-pass.in .bl-inc svg path { animation: blDraw .45s both; animation-delay: calc(.35s + var(--i, 0) * 220ms); }
-.bl.bl-play .bl-pass.in .bl-inc li { animation: blUp .45s both; animation-delay: calc(.25s + var(--i, 0) * 220ms); }
-/* the pass shine crosses once each time Plan & billing comes to the front (#app.sp-in, assets/portal-app.js spAfterDraw), then rests
-   off the card; it never repeats (owner, Dec 17, 2026), stops at rest when the tab is hidden, and is off with reduced motion (below) */
-:where(#app.sp-in) .bl .bl-pass::after { animation: blShine 9s linear 1; animation-delay: calc(2s - var(--sp-late, 0ms)); }
-.bl .bl-agree input.pop { animation: blPop .35s ease-out; }
-.bl .bl-agree input.pop::after { animation: blTick .35s ease-out; }
-.bl .bl-go.wake::before { animation: blSweep .5s ease-out both; }
-.bl .bl-go.wake { animation: blPulse .6s .45s ease-out; }
-.bl .bl-go.wake svg { animation: blNudge .6s .5s ease-in-out; }
-.bl .bl-go:not([disabled]):hover svg { transform: translateX(3px); }
-.bl .bl-add { transition: transform .18s ease, box-shadow .18s ease; }
-.bl .bl-add:hover, .bl .bl-add:focus-within { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(16,33,58,.12); }
-.bl .bl-add:active { transform: translateY(-1px); }
-
-@media (max-width: 479.98px) { .bl .bl-step { grid-template-columns: minmax(0, 1fr) !important; } }
-@media (max-width: 720px) {
-  .bl .bl-how { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .bl .bl-step { grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
-  .bl .bl-step b { grid-row: span 1; }
-  .bl .bl-track { left: 4px; right: auto; top: 14px; bottom: 14px; width: 4px; height: auto; background: repeating-linear-gradient(180deg, var(--bl-gold) 0 8px, transparent 8px 14px); }
-  .bl .bl-run { left: 0; top: 10px; width: 12px; height: calc(100% - 32px); }
-  .bl.bl-play .bl-howwrap.in .bl-run { animation-name: blRunY; }
-  .bl .bl-howwrap { padding: 0 0 0 20px; }
-  .bl .bl-adds { grid-template-columns: minmax(0, 1fr); }
-  .bl .bl-add { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
-  .bl .bl-add .btn { grid-column: 2; }
-  .bl .bl-buy { justify-items: stretch; }
-  .bl .bl-go { justify-content: center; width: 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bl *, .bl *::before, .bl *::after { animation: none !important; transition: none !important; }
-  .bl .bl-io { opacity: 1 !important; transform: none !important; }
-  .bl .bl-add:hover, .bl .bl-add:focus-within { transform: none; }
-  .bl .bl-pass::after { display: none; }
-  .bl-confetti { display: none; }
-}
-@media print { .bl .btn, .bl .bl-agree, .bl .bl-path, .bl .bl-pass::after { display: none; } }
-</style>
 <script>
 /* ===================== Round 25: Plan & billing (S.view 'billing', S.bill). Shown only when the API's me answer has a billing object
    (the backend sends it only when billing is switched on for this client). Only a client billOpen() lets buy gets the consent box, the
@@ -3937,6 +2948,7 @@ function billPaidLoad() {
   if (S.billPaid === 'plan' || S.billPaid === 'trial') { S.planAsked = true; billWait(); billPlanCheck(); }
   /* locked while the plan is set to end: a payment tried again may have gone through since, which opens the job list. Asked once. */
   else if (billSent() && paused() && S.data.billing.state === 'ending') { S.planAsked = true; billPlanCheck('billing'); }
+  else billRecheck(S.data);
 }
 /* the first charge if the free days start today */
 function billFirstCharge() { var d = new Date(); d.setDate(d.getDate() + BILLING_LINKS.TRIAL_DAYS); return fmtY(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }
@@ -4004,30 +3016,21 @@ function billOpenPortal() {
 }
 function billBtn(item, label, aria, cls) {
   var dis = !S.bill.agree || !!S.bill.busy, go = item === 'plan';
-  return '<button type="button" class="btn ' + (cls || '') + (go && S.bill.wake && !dis ? ' wake' : '') + '" data-billbuy="' + item + '"' + (dis ? ' disabled' : '') + (aria ? ' aria-label="' + esc(aria) + '"' : '') + ' aria-describedby="blHint">' +
+  return '<button type="button" class="btn ' + (cls || '') + '" data-billbuy="' + item + '"' + (dis ? ' disabled' : '') + (aria ? ' aria-label="' + esc(aria) + '"' : '') + ' aria-describedby="blHint">' +
     (S.bill.busy === item ? 'Opening…' : label) + (go ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>' : '') + '</button>';
 }
 /* round 6: small decorative drawings (aria-hidden) */
 var BILL_ILL = {
-  path: '<svg class="bl-path" viewBox="0 0 360 120" aria-hidden="true" focusable="false"><defs><radialGradient id="blGlowG"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".6" stop-color="#F2D98A" stop-opacity=".7"/><stop offset="1" stop-color="#F2D98A" stop-opacity="0"/></radialGradient></defs>' +
-    '<path class="p-line" pathLength="1" d="M26 84 C 80 30, 130 112, 186 70 S 278 22, 318 52"/>' +
-    '<circle cx="26" cy="84" r="8" fill="#C9A227"/><circle cx="26" cy="84" r="3.2" fill="#fff"/><text class="p-here" x="8" y="110">You are here</text>' +
-    '<g class="p-glow"><circle cx="318" cy="44" r="34" fill="url(#blGlowG)"/><path d="M304 64 V36 a14 14 0 0 1 28 0 V64 Z" fill="#1F3A5F"/><path d="M310 64 V40 a8 8 0 0 1 16 0 V64 Z" fill="#F2D98A"/><circle cx="322" cy="54" r="1.8" fill="#1F3A5F"/></g>' +
-    '<text x="318" y="86" text-anchor="middle">Your goal</text></svg>',
-  li: '<svg class="ill" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><rect x="6" y="10" width="44" height="36" rx="7" fill="#fff" stroke="#2E4C78" stroke-width="2"/><circle cx="19" cy="25" r="6" fill="#2E4C78"/><path d="M11 39c2-5 14-5 16 0" fill="#2E4C78"/><rect x="31" y="20" width="13" height="3.5" rx="1.75" fill="#2E4C78"/><rect x="31" y="27" width="10" height="3" rx="1.5" fill="#9AACCD"/><rect x="31" y="33" width="12" height="3" rx="1.5" fill="#9AACCD"/><circle cx="46" cy="12" r="6" fill="#C9A227"/><path d="M43.5 12l1.8 1.8 3.4-3.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  sal: '<svg class="ill" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><rect x="8" y="34" width="8" height="14" rx="2" fill="#7FC29A"/><rect x="21" y="26" width="8" height="22" rx="2" fill="#3E9E66"/><rect x="34" y="18" width="8" height="30" rx="2" fill="#1f7a46"/><path d="M8 24 L22 14 L30 19 L46 7" fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M39 6h8v8" fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  call: '<svg class="ill" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><path d="M6 12a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H18l-7 6v-6.5A6 6 0 0 1 6 22Z" fill="#D9783F"/><circle cx="15" cy="17" r="2" fill="#fff"/><circle cx="22" cy="17" r="2" fill="#fff"/><circle cx="29" cy="17" r="2" fill="#fff"/><path d="M50 30a6 6 0 0 0-6-6H30a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6h10l6 5v-5.5a6 6 0 0 0 4-5.5Z" fill="#fff" stroke="#1F3A5F" stroke-width="2"/><path d="M31 33h12M31 38h8" stroke="#1F3A5F" stroke-width="2" stroke-linecap="round"/></svg>',
-  pin: '<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><circle cx="17" cy="17" r="16" fill="#fff"/><path d="M17 7c-4.4 0-8 3.4-8 7.7 0 5.6 8 12.3 8 12.3s8-6.7 8-12.3C25 10.4 21.4 7 17 7Z" fill="#2E4C78"/><circle cx="17" cy="15" r="3" fill="#F2D98A"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7 6.3 20.1l1.5-6.5-5-4.4 6.6-.6Z" fill="#C9A227"/></svg>'
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7 6.3 20.1l1.5-6.5-5-4.4 6.6-.6Z" fill="#f7b84a"/></svg>'
 };
-var BILL_ADD_ART = { linkedin: ['a1', 'li', 'Get found by recruiters.'], salary: ['a2', 'sal', 'Walk in with a number and a plan.'], call: ['a3', 'call', 'Talk it through with us.'] };
+var BILL_ADD_ART = { linkedin: ['a1', 'Get found by recruiters.'], salary: ['a2', 'Walk in with a number and a plan.'], call: ['a3', 'Talk it through with us.'] };
 function billCheck(i) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="--i:' + i + '"><circle cx="12" cy="12" r="11"/><path pathLength="1" d="M7 12.5l3.2 3.2L17.2 8.6" style="--i:' + i + '"/></svg>'; }
 var BILL_MAIL = '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>';
 /* the plan is not sold where this client is: the words of their welcome email */
 var BILL_NOT_SOLD = 'We do not offer our plan in every place yet, so there is nothing for you to start or to pay right now. A person on our team will look at where you live and where you want to work, and will write to you with what we can do.';
 /* a free trial is due and the plan is sold to this client, but its Stripe link is not set */
-function billTrialOff() { return '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Free days cannot be started here yet. Please email ' + BILL_MAIL + ' and we will help you start.</span></p>'; }
+function billTrialOff() { return '<p class="bl-gate" role="note"><span>Free days cannot be started here yet. Please email ' + BILL_MAIL + ' and we will help you start.</span></p>'; }
 /* the free days offer in short: what it costs, when, and how to stop it. The full terms and the agree box come right under it. */
 function billTrialCard() {
   if (!billOpen()) return '<p>' + BILL_NOT_SOLD + '</p>';
@@ -4052,8 +3055,8 @@ function billAgreeBox() {
       'If the price changes, we email you at least 14 days before the new price starts.']);
   /* the refund right word for word; how to cancel names Manage billing only where that link is on the screen */
   var notice = (link ? esc(CANCEL_NOTICE) : esc(CANCEL_NOTICE.split('. ')[0]) + '. To cancel, email hello@steadypathcareers.com.').replace('hello@steadypathcareers.com', BILL_MAIL);
-  return '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (plan ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + terms.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you start your plan.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
-    '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (plan ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
+  return '<section class="bl-agreec" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (plan ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + terms.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you start your plan.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
+    '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (plan ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
     '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
     (B.err ? '<p class="warn bl-err" role="alert" id="blErr">' + esc(B.err) + (B.re ? reauthBtn() : '') + '</p>' : '') +
     (!plan ? '' : '<div class="bl-buy">' + billBtn('plan', offer ? 'Start my free 7 days' : 'Continue for $99 a month', '', 'bl-go') + billTrialNote() +
@@ -4070,17 +3073,17 @@ function vBilling() {
   /* who cannot buy here (the backend did not send "open": true): a client with no plan gets one plain line; a client who holds or
      held a plan (any Billing status or a hired date, e.g. a paying client the backend shows billing to with "open": false while
      BILLING is test) gets no such line: their status line and Manage billing say where they stand */
-  var gate = sent ? (offer && !canBuy && !billTrialWait() ? '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>' + BILL_NOT_SOLD + '</span></p>' : offer && billMay('buy') && !billTrialWait() && !billBuyUrl('plan') ? billTrialOff() : '') :
-    canBuy || x.key !== 'trial' ? '' : '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Plans cannot be picked in your portal yet. Your free access continues.</span></p>';
+  var gate = sent ? (offer && !canBuy && !billTrialWait() ? '<p class="bl-gate" role="note"><span>' + BILL_NOT_SOLD + '</span></p>' : offer && billMay('buy') && !billTrialWait() && !billBuyUrl('plan') ? billTrialOff() : '') :
+    canBuy || x.key !== 'trial' ? '' : '<p class="bl-gate" role="note"><span>Plans cannot be picked in your portal yet. Your free access continues.</span></p>';
   /* the backend's line shows once: beside what the client just did, else under the heading */
   var told = sent && (B.hire === 'done' || B.cancel === 'done');
-  var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp || (sent && !canBuy && !billHasPlan()) ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
+  var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><div class="bl-road" aria-hidden="true"><p>You are here</p><p>Your goal</p></div><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp || (sent && !canBuy && !billHasPlan()) ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + /* r1 round 2: no plan pitch from the app */
     (told ? '' : '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p>') + '</section>';
-  var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><div class="bl-howwrap bl-io"><span class="bl-track" aria-hidden="true"></span><span class="bl-run" aria-hidden="true"><i></i></span><ol class="bl-how">' +
-    '<li class="bl-step bl-io" style="--i:1"><b><i>1</i>Free days</b><span>' + (offer ? 'Try everything for 7 days. You give a card to start, and pay nothing that day.' : card ? 'Each client gets one free trial.' : 'Try everything, no card needed.') + '</span></li>' +
-    '<li class="bl-step bl-io" style="--i:2"><b><i>2</i>Your plan</b><span>' + (offer ? '$99 a month, starting by itself when your free days end.' : '$99 a month while you search.') + '</span></li>' +
-    '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>' + (sent ? 'Tap I got hired, then Confirm. New job matches stop. You cancel your plan yourself, when you want to.' : 'Tap I got hired, then Confirm, and billing stops that day.') + '</span></li></ol></div></section>';
-  var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (foundingOn ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
+  var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><ol class="bl-how">' +
+    '<li class="bl-step" style="--i:1"><b><i>1</i>Free days</b><span>' + (offer ? 'Try everything for 7 days. You give a card to start, and pay nothing that day.' : card ? 'Each client gets one free trial.' : 'Try everything, no card needed.') + '</span></li>' +
+    '<li class="bl-step" style="--i:2"><b><i>2</i>Your plan</b><span>' + (offer ? '$99 a month, starting by itself when your free days end.' : '$99 a month while you search.') + '</span></li>' +
+    '<li class="bl-step" style="--i:3"><b><i>3</i>Hired</b><span>' + (sent ? 'Tap I got hired, then Confirm. New job matches stop. You cancel your plan yourself, when you want to.' : 'Tap I got hired, then Confirm, and billing stops that day.') + '</span></li></ol></section>';
+  var pass = '<section class="bl-pass" aria-labelledby="blPlanH"><div class="bl-passin">' + (foundingOn ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
     '<div><h2 class="bl-h" id="blPlanH">Steady Path Plan</h2>' + '<p class="bl-price"><span aria-hidden="true">$<span class="n"><span class="nv">99</span><span class="nw">99</span></span><small>a month</small></span><span class="sr">$99 a month</span></p>' + (offer ? '<p>Free for 7 days first.</p>' : '') + '</div>' +
     '<div><b>What\'s included</b><ul class="bl-inc" style="margin-top:8px">' + inc.map(function (t, i) { return '<li style="--i:' + i + '">' + billCheck(i) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>' +
     '<p>' + (sent ? 'When you\'re hired, tap I got hired. That does not cancel your plan. You cancel it yourself, in Plan &amp; billing.' : 'When you\'re hired, tap I got hired and confirm. Billing stops that day.') + '</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
@@ -4088,16 +3091,17 @@ function vBilling() {
   var buy = '';
   if (canBuy) {
     buy = billAgreeBox() +
-      '<section class="bl-sec bl-io" aria-labelledby="blAddH"><h2 class="sec-h" id="blAddH">Add-ons</h2><p class="bl-hint bl-addnote">Add-ons are one-time purchases and never renew. An add-on is refunded in full if we have not started work on it.</p><div class="bl-adds">' + BILL_ADDONS.map(function (a) {
+      '<section class="bl-sec" aria-labelledby="blAddH"><h2 class="sec-h" id="blAddH">Add-ons</h2><p class="bl-hint bl-addnote">Add-ons are one-time purchases and never renew. An add-on is refunded in full if we have not started work on it.</p><div class="bl-adds">' + BILL_ADDONS.map(function (a) {
         var art = BILL_ADD_ART[a[0]];
-        return '<div class="bl-add ' + art[0] + '">' + BILL_ILL[art[1]] + '<div><h3>' + esc(a[1]) + '</h3><p class="ben">' + esc(art[2]) + '</p><p class="pr">' + esc(a[2]) + ' <small>one time</small></p></div>' + billBtn(a[0], 'Buy', 'Buy ' + a[1] + ', ' + a[2] + ', one time', 'ghost') + '</div>';
+        return '<div class="bl-add ' + art[0] + '"><div><h3>' + esc(a[1]) + '</h3><p class="ben">' + esc(art[1]) + '</p><p class="pr">' + esc(a[2]) + ' <small>one time</small></p></div>' + billBtn(a[0], 'Buy', 'Buy ' + a[1] + ', ' + a[2] + ', one time', 'ghost') + '</div>';
       }).join('') + '</div></section>';
   }
   /* I got hired: confirm, then the billing line (x.hire). With the backend that sends its line, being hired never cancels: canceling
      is its own button with its own confirm step. The congratulation is separate text beside the line. */
   var hire = '', cancel = billCancelHtml(), line = '<div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div>';
   if (B.hire === 'done' || hired) {
-    hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' + (sent ? ' New job matches have stopped.' : '') : '') + '</p>' + (sent && !told ? '' : line) + (cancel ? '<div class="bl-row">' + cancel + '</div>' : '') + '</div>';
+    hire = B.hire !== 'done' && sent && !told && !cancel ? '' : /* hired earlier and nothing to cancel: no empty box */
+      '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' + (sent ? ' New job matches have stopped.' : '') : '') + '</p>' + (sent && !told ? '' : line) + (cancel ? '<div class="bl-row">' + cancel + '</div>' : '') + '</div>';
   } else if (B.hire === 'ask' || B.hire === 'busy') {
     hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">' + (sent ? 'Congratulations. Confirm, and new job matches stop today.' + (cancel ? ' This does not cancel your plan. The next screen has a button for that.' : '') :
         'Congratulations. Confirm, and if you have a plan, billing stops today. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop today.') + '</p>' +
@@ -4109,10 +3113,10 @@ function vBilling() {
   }
   if (sent && (billHasPlan() || !canBuy)) { how = ''; pass = !billHasPlan() && gate ? gate : ''; } /* they have the plan: its line says where it stands, and no price or general sentence stands beside it. Or the plan is not sold to them: no price and no steps either */
   if (S.fromApp) { how = ''; pass = ''; buy = ''; } /* r1 round 2: from the app, status only: no prices, plan pitch, agree box, buy or add-on buttons */
-  return shell('billing', 'Plan &amp; billing', '') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell('billing', 'Plan &amp; billing', '', 'billing') +
     '<main class="pmain bl">' + (paid ? '<div class="sent" role="status">' + paid + '</div>' : '') +
     (back === 'later' || billChecking() ? '<p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') + hero + how + pass + buy +
-    '<section class="bl-manage bl-io" aria-labelledby="blManH"><h2 class="bl-h" id="blManH" style="font-size:17px">Receipts, card and cancel</h2>' + (billMay('manage') ? '<div>' + billManage() + '</div>' : '') + hire + '</section>' +
+    '<section class="bl-manage" aria-labelledby="blManH"><h2 class="bl-h" id="blManH" style="font-size:17px">Receipts, card and cancel</h2>' + (billMay('manage') ? '<div>' + billManage() + '</div>' : '') + hire + '</section>' +
     '<footer class="help"><p><b>Questions about billing?</b> ' + helpHtml() + '</p></footer>' +
     '</main>' + tabbar('');
 }
@@ -4124,32 +3128,17 @@ function billCancelHtml() {
     (B.cancelErr ? '<p class="warn bl-err" role="alert" tabindex="-1" id="blCanErr">' + esc(B.cancelErr) + (B.cancelRe ? reauthBtn() : '') + '</p>' : '') +
     '<div class="bl-row"><button type="button" class="btn gold" data-billcancel="yes"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Canceling…' : 'Yes, cancel my plan') + '</button><button type="button" class="btn ghost" data-billcancel="no"' + (busy ? ' disabled' : '') + '>Keep my plan</button></div></div>';
 }
-/* round 6: after each render of this screen. The first render of a visit plays the motion (bl-play) as parts scroll into view;
-   later renders show the final state. One-shot flags (pop, wake, cheer) are cleared here so they play once. */
+/* after each render of this screen: the "just hired" moment is celebrated once. The page itself does not move: it is about money. */
 function billAfter() {
-  var m = document.querySelector('#app main.bl'); if (!m) return;
-  var B = S.bill, play = !B.seen && !REDUCED;
-  B.seen = true; B.pop = false; B.wake = false;
-  if (play) {
-    m.classList.add('bl-play');
-    var n = m.querySelector('.bl-price .nv'); if (n) n.textContent = '0';
-    var done = {};
-    var show = function (el) {
-      el.classList.add('in');
-      if (el.classList.contains('bl-pass') && n && !done.n) { done.n = true; var t0 = null; var step = function (t) { if (t0 == null) t0 = t; var k = Math.min(1, (t - t0) / 900); n.textContent = String(Math.round(99 * (1 - Math.pow(1 - k, 3)))); if (k < 1 && n.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-    };
-    var els = [].slice.call(m.querySelectorAll('.bl-io'));
-    if (!('IntersectionObserver' in window)) els.forEach(show);
-    else { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }); }, { threshold: 0.15 }); els.forEach(function (el) { io.observe(el); }); }
-  }
-  if (B.cheer) { B.cheer = false; if (!REDUCED) billConfetti(document.getElementById('blCel')); }
+  var B = S.bill; if (!document.querySelector('#app main.bl') || !B.cheer) return;
+  B.cheer = false; if (!REDUCED) billConfetti(document.getElementById('blCel'));
 }
 /* round 6: about 1.2 s of confetti from the celebration card. Nothing with reduced motion. */
 function billConfetti(el) {
   if (!el || !document.body.animate) return;
   var r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = Math.max(40, r.top + 30), box = document.createElement('div');
   box.className = 'bl-confetti'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box);
-  var cols = ['#C9A227', '#F2D98A', '#1f7a46', '#E9A23B', '#2E4C78', '#D9783F'];
+  var cols = ['#f7b84a', '#17233f', '#14713f', '#c9e8f7'];
   for (var i = 0; i < 42; i++) {
     var p = document.createElement('i'); p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; p.style.background = cols[i % cols.length]; box.appendChild(p);
     var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, d = 120 + Math.random() * 170, dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = Math.round(Math.random() * 720 - 360);
@@ -4172,6 +3161,12 @@ function billBuy(item) {
       return;
     }
     S.bill.busy = ''; S.bill.re = !!(d && d.error === 'expired');
+    /* a backend that asks Stripe before a second checkout can refuse (checking, not now, limit, try again) and send the whole new
+       me.billing: its line says why, and no button is left. Without one, or with a button still there, the sentence below. */
+    if (d && /^(checking|not now|limit|try again)$/.test(d.error) && billTakeAll(d.billing)) {
+      if (S.data.pause || d.billing.needsPlan === true) refreshData(true);
+      if (item === 'plan' && !billCanBuyPlan()) { S.focusTo = '.ptitle h1'; render(); return; }
+    }
     S.bill.err = S.bill.re ? 'Your sign-in has expired. Sign in again, then try this.' : 'We couldn\'t record your agreement, so the payment page did not open. Please try again in a minute.';
     S.focusTo = '#blErr'; render();
   }).catch(function () { S.bill.busy = ''; S.bill.err = 'That didn\'t go through. Please check your connection and try again. The payment page did not open.'; S.focusTo = '#blErr'; render(); });
@@ -4212,7 +3207,7 @@ function billCancelPlan() {
 }
 document.addEventListener('change', function (e) {
   var t = e.target; if (!t || t.id !== 'billAgree') return;
-  S.bill.agree = !!t.checked; S.bill.pop = true; S.bill.wake = !!t.checked; S.bill.err = ''; render();
+  S.bill.agree = !!t.checked; S.bill.err = ''; render();
 });
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('button, a.bl-link'); if (!b || !S.data) return; var d = b.dataset;
@@ -4235,6 +3230,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261209r3a"></script>
-<script src="../assets/portal-app.js?v=sp-20261222a"></script>
+<script src="../assets/portal-app.js?v=sp-20261223road"></script>
 </body>
 </html>

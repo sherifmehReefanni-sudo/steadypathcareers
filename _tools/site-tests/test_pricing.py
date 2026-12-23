@@ -95,23 +95,23 @@ def test_bump_reaches_by_hand_files_but_not_their_sentences():
     # a changed script that the terms and privacy pages load gets its new ?v= there too (a stamp is not legal text), and
     # nothing else on those pages changes
     files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
-    files = dict(files, **{'assets/site.js': files['assets/site.js'] + '\n// ' + pricing.render(CFG)['free_for'] + '\n'})
+    files = dict(files, **{'assets/road-pages.js': files['assets/road-pages.js'] + '\n// ' + pricing.render(CFG)['free_for'] + '\n'})
     cfg = copy.deepcopy(CFG)
     cfg['values']['trial_days'] = OTHER_TRIAL
     changed, _ = pricing.apply(cfg, applied, files, stamp='sp-test')
-    assert 'assets/site.js' in changed and '/assets/site.js?v=sp-test' in changed['about/index.html']
+    assert 'assets/road-pages.js' in changed and '/assets/road-pages.js?v=sp-test' in changed['about/index.html']
     for f in ('privacy/index.html', 'terms/index.html'):
-        assert f in changed and '/assets/site.js?v=sp-test' in changed[f], f
+        assert f in changed and '/assets/road-pages.js?v=sp-test' in changed[f], f
         assert STAMPS.sub('', changed[f]) == STAMPS.sub('', files[f]), f + ' changed beyond its ?v= stamps'
 
 
 def test_check_catches_mixed_version_stamps():
     files, applied = pricing.load_files(ROOT), pricing.load_applied(ROOT)
     bad = dict(files)
-    bad['about/index.html'] = re.sub(r'(/assets/site\.js\?v=)[\w.-]+', r'\g<1>sp-stale', bad['about/index.html'], count=1)
+    bad['about/index.html'] = re.sub(r'(/assets/road-pages\.js\?v=)[\w.-]+', r'\g<1>sp-stale', bad['about/index.html'], count=1)
     assert bad['about/index.html'] != files['about/index.html']
     found = '\n'.join(pricing.problems(CFG, applied, bad))
-    assert 'assets/site.js' in found and 'sp-stale' in found and 'about/index.html' in found, found
+    assert 'assets/road-pages.js' in found and 'sp-stale' in found and 'about/index.html' in found, found
 
 
 def test_check_catches_dead_not_ours_entries():

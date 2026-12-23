@@ -41,7 +41,9 @@ CONFIG, APPLIED = '_tools/pricing.json', '_tools/pricing.applied.json'
 # Files the tool never reads or writes: itself, the checks (they read pricing.json, and copy_test.js holds deliberately wrong
 # lines to prove its own guard), third-party code, the billing copy snapshot (written by copy_test.js --update), and the dated
 # promise records (_tools/PROMISES_*.md quote old and new sentences side by side, as a record, never served).
-SKIP = re.compile(r'^(_tools/pricing\.|_tools/PROMISES_|_tools/site-tests/|_tools/billing/|assets/vendor/|\.github/)')
+# assets/sam3d.js is built from three.js (third-party code with words like "subscribe" in it); our own part of it,
+# _tools/sam/3d/sam3d.src.js, is still read.
+SKIP = re.compile(r'^(_tools/pricing\.|_tools/PROMISES_|_tools/site-tests/|_tools/billing/|assets/vendor/|assets/sam3d\.js$|\.github/)')
 TEXT = re.compile(r'\.(html|js|json|py|vtt|xml|webmanifest|txt|md|css|toml)$|^_redirects$')
 
 # What counts as stating a trial length or one of our prices. Pay figures on job cards and guides ("$62,000 a year",
