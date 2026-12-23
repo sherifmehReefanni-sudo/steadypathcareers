@@ -310,21 +310,11 @@ document.addEventListener('keydown', function (e) {
   else if (i < 0) { e.preventDefault(); f[0].focus(); }
 });
 
-/* r47: the desktop board fades the edge where columns continue out of view (classes cut-l and cut-r on .board). Layout only. */
-(function () {
-  if (typeof document === 'undefined') return;
-  var edge = function () { var b = document.querySelector('.board'); if (!b) return; var more = b.scrollWidth - b.clientWidth; b.classList.toggle('cut-r', more > 4 && b.scrollLeft < more - 4); b.classList.toggle('cut-l', more > 4 && b.scrollLeft > 4); };
-  document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('board')) edge(); }, true);
-  window.addEventListener('resize', edge);
-  var app = document.getElementById('app'); if (app && typeof MutationObserver === 'function') new MutationObserver(function () { edge(); }).observe(app, { childList: true });
-  edge();
-})();
-
 /* ================================ PART: visual layer (was assets/portal.js) ================================ */
 /* Steady Path portal: visual layer only. After each render (batched into one animation frame) it reads the portal state,
    never writes it, and adds motion that marks real progress: a burst when a Yes is saved (not on the tap, and not while
    its undo window is open), on "I applied", on an approved document, on a new interview date and when the deck is done;
-   the tracker and progress bar grow as things advance; the header eases in when the tab changes; a job's marker on the
+   the tracker and progress bar grow as things advance; a job's marker on the
    journey map hops to its new stage; the next-step card eases in when the step changes.
    Reduced motion (read live): no bursts, no motion. */
 (function () {
@@ -366,7 +356,7 @@ document.addEventListener('keydown', function (e) {
     var view = S.status !== 'ready' ? String(S.status) : S.deck ? 'deck' : S.flow && S.flow.kind ? String(S.flow.kind) : String(S.view || 'jobs');
     if (html.getAttribute('data-pv') !== view) html.setAttribute('data-pv', view);
     if (!RM() && S.status === 'ready' && lastView && view !== lastView) {
-      ['.deck', '.sky', '.tabbar'].forEach(function (s) { var el = q(s); if (el) el.classList.add('pv-enter'); });
+      var dk = q('.deck'); if (dk) dk.classList.add('pv-enter');
     }
     lastView = view;
     if (S.status !== 'ready' || !S.data) { prev = null; prevData = null; wasDone = false; return; }
@@ -385,8 +375,8 @@ document.addEventListener('keydown', function (e) {
     if (RM()) return;
     Object.keys(s.yes).forEach(function (id) {
       if (p.yes[id]) return;
-      if (typeof spWin === 'function') spWin(); /* r20: a saved Yes is a win: the view's Sam cheers */
-      var inDeck = !!S.deck; burst(function () { return inDeck ? q('.dk-prog') : onScreen(q('[data-ans="yes"][data-j="' + esc(id) + '"]')) || q('[data-jc="' + esc(id) + '"] .jst'); }, { n: 8, r: 64 });
+      var inDeck = !!S.deck; if (!inDeck && typeof spWin === 'function') spWin('yes'); /* a saved Yes is a win; in the deck he answered it at once */
+      burst(function () { return inDeck ? q('.dk-prog') : onScreen(q('[data-ans="yes"][data-j="' + esc(id) + '"]')) || q('[data-jc="' + esc(id) + '"] .jst'); }, { n: 8, r: 64 });
     });
     Object.keys(s.stage).forEach(function (id) {
       var a = p.stage[id] || 0, b = s.stage[id];
@@ -400,7 +390,7 @@ document.addEventListener('keydown', function (e) {
     });
     Object.keys(s.iv).forEach(function (id) {
       if (p.iv[id] === s.iv[id] || !(id in p.apps)) return;
-      burst('[data-app="' + esc(id) + '"]', { n: 10, r: 84, colors: ['#2b5aa8', '#C9A227', '#F2D98A', '#1f7a46'], fallback: true });
+      burst('[data-app="' + esc(id) + '"]', { n: 10, r: 84, colors: ['#f7b84a', '#17233f', '#14713f', '#c9e8f7'], fallback: true });
     });
     Object.keys(s.ok).forEach(function (id) {
       if (p.ok[id]) return;
@@ -481,7 +471,7 @@ function vFit() {
   if (x.step === 'prefs' && !('prefs' in f)) x.step = f.done ? 'results' : 'intro';
   var body = x.step === 'q' ? fitQ() : x.step === 'reveal' ? fitReveal() : x.step === 'results' ? fitResults() + fitPrefsCard() : x.step === 'prefs' ? fitPrefs() : fitIntro();
   var sub = 'An interest guide. Optional, and it never limits which jobs you see.';
-  return shell('', esc(FIT_NAME), sub) + '<div class="pband" aria-hidden="true"></div><main class="pmain fx-main">' + body + '</main>' + (x.share ? fitShareDlg() : '') + tabbar('');
+  return shell('', esc(FIT_NAME), sub) + '<main class="pmain fx-main">' + body + '</main>' + (x.share ? fitShareDlg() : '') + tabbar('');
 }
 function fitChips() { return '<ul class="fx-chips" aria-label="The six interest areas">' + FIT_CYCLE.map(function (k) { var A = FIT_AREA[k]; return '<li style="--ac:' + A.c + ';--at:' + A.t + '"><span class="fx-ic">' + FIT_IC[k] + '</span>' + A.name + '</li>'; }).join('') + '</ul>'; }
 function fitIntro() {
@@ -677,7 +667,7 @@ function fitHello() {
 function fitJobsCard() {
   if (!fitOn() || fitDone()) return '';
   var nAns = S.fx.ans.filter(function (v) { return v; }).length;
-  return '<div class="fx-jcard"><div class="fx-jcic">' + (nAns ? fitRoad(nAns, 30, false) : '<span class="fx-logo">' + SP.mark('fxj') + '</span>') + '</div><div><b>' + esc(FIT_NAME) + '</b><p>30 quick questions, ' + FIT_ABOUT + '10 minutes. See your top interests and five titles that line up with them. Optional; your matches keep coming either way.</p><button type="button" class="btn gold" data-go="fit">Take it</button></div></div>';
+  return '<div class="fx-jcard"><div class="fx-jcic">' + (nAns ? fitRoad(nAns, 30, false) : '<span class="fx-logo">' + SP.mark('fxj') + '</span>') + '</div><div><b>' + esc(FIT_NAME) + '</b><p>30 quick questions, ' + FIT_ABOUT + '10 minutes. See your top interests and five titles that line up with them. Optional; your matches keep coming either way.</p><button type="button" class="btn ghost" data-go="fit">Take it</button></div></div>';
 }
 
 document.addEventListener('click', function (e) {
@@ -874,7 +864,7 @@ function mcCard(d) {
     '<div class="mc-r" role="group" aria-labelledby="mcH">' + btns + '</div>' +
     '<label class="mc-l" for="mcNote">Anything you\'d like us to change? (titles, pay, places, types of companies)</label>' +
     '<textarea id="mcNote" class="mc-note" maxlength="' + MC_MAX + '" rows="2" aria-describedby="mcN">' + esc(m.note) + '</textarea><p class="mc-n" id="mcN">Optional. ' + m.note.length + ' of ' + MC_MAX + '</p>' +
-    '<div class="mc-row"><button type="button" class="btn gold" data-mcsend' + (m.busy ? ' aria-disabled="true"' : '') + '>' + (m.busy ? 'Sending...' : 'Send') + '</button>' +
+    '<div class="mc-row"><button type="button" class="btn ghost" data-mcsend' + (m.busy ? ' aria-disabled="true"' : '') + '>' + (m.busy ? 'Sending...' : 'Send') + '</button>' +
     '<p class="mc-st' + (m.err ? ' bad' : '') + '" id="mcStatus" role="status" aria-live="polite">' + esc(m.err) + '</p></div></section>';
 }
 function mcSend() {
@@ -948,15 +938,16 @@ function r42WeekLine(w, today) {
   if (!w || typeof w !== 'object') return null;
   var read = r42Num(w.read), sent = r42Num(w.sent), age = r42Days(w.weekOf, today);
   if (age == null || age < 0 || age > 13 || !read || sent == null || sent > read) return null;
-  var parts = [], sum = sent, bad = false;
+  var parts = [], sum = sent, bad = false, kinds = [['p', sent, ' sent to you']];
   [['noPay', ' had no posted pay'], ['area', [' was outside your area or commute', ' were outside your area or commute']], ['closed', [' was closed', ' were closed']], ['other', ' didn\'t fit your floor or field']].forEach(function (r) {
     if (w[r[0]] == null || w[r[0]] === '') return; var n = r42Num(w[r[0]]); if (n == null) { bad = true; return; } if (!n) return;
-    sum += n; parts.push(n + (typeof r[1] === 'string' ? r[1] : r[1][n === 1 ? 0 : 1]));
+    var words = typeof r[1] === 'string' ? r[1] : r[1][n === 1 ? 0 : 1]; sum += n; parts.push(n + words); kinds.push([r[0], n, words]);
   });
   if (bad || sum > read) parts = [];
   var thisWeek = age <= 6;
   var text = (thisWeek ? 'This week we read ' : 'That week we read ') + read + (read === 1 ? ' posting' : ' postings') + ' for you. ' + (sent === 0 ? 'None made it.' : sent + ' made it.') + (parts.length ? ' ' + parts.join(', ') + '.' : '');
-  return { text: text, weekOf: String(w.weekOf).slice(0, 10), thisWeek: thisWeek, read: read, sent: sent };
+  /* parts: every posting accounted for (the counts add up to read), so each can be drawn; else none, and only the words show */
+  return { text: text, weekOf: String(w.weekOf).slice(0, 10), thisWeek: thisWeek, read: read, sent: sent, parts: !bad && sum === read ? kinds : [] };
 }
 /* the job whose question was answered most recently (jobs[] rows with a reply), or null */
 function r42LastAnswer(jobs) {
@@ -980,8 +971,11 @@ function r42Foot() { return '<footer class="help"><p><b>Need help?</b> ' + helpH
 function r42WeekHtml() {
   var d = S.data, L = d ? r42WeekLine(d.week, todayISO()) : null; if (!L) return '';
   var sample = !!(S.demo || (d.week && d.week.sample));
-  return '<section class="card h-week" data-week aria-labelledby="hWeekH"><h2 class="sec-h" id="hWeekH">The work you didn\'t see' + (sample ? ' <span class="pill h-sample">Sample numbers</span>' : '') + '</h2>' +
-    '<p class="h-week-t">' + esc(L.text) + '</p><p class="h-week-d">Week of ' + esc(fmtY(L.weekOf)) + '</p></section>';
+  /* the checkpoint: one mark per posting we read, in the color of what happened to it (up to 160 marks; the key says every number) */
+  var chart = !L.parts.length ? '' : (L.read <= 160 ? '<div class="wk-chart" role="img" aria-label="' + esc(L.text) + '">' + L.parts.map(function (k) { return new Array(k[1] + 1).join('<i class="k-' + k[0] + '"></i>'); }).join('') + '</div>' : '') +
+    '<ul class="wk-key">' + L.parts.map(function (k) { return '<li><i class="k-' + k[0] + '" aria-hidden="true"></i><b>' + k[1] + '</b><span>' + esc(k[2].trim()) + '</span></li>'; }).join('') + '</ul>';
+  return '<section class="card h-week" data-week aria-labelledby="hWeekH"><h2 class="sec-h" id="hWeekH">' + (L.thisWeek ? 'This week at' : 'At') + ' the checkpoint' + (sample ? ' <span class="pill h-sample">Sample numbers</span>' : '') + '</h2>' +
+    '<p class="wk-n">' + L.sent + ' of ' + L.read + '</p><p class="h-week-t">' + (chart ? 'We read ' + L.read + (L.read === 1 ? ' posting' : ' postings') + ' for you. ' + (L.sent === 0 ? 'None got through.' : L.sent === 1 ? 'This one got through.' : 'These got through.') : esc(L.text)) + '</p>' + chart + '<p class="h-week-d">Week of ' + esc(fmtY(L.weekOf)) + '</p></section>';
 }
 
 /* Home (vHome) is in the r44 part below. */
@@ -990,14 +984,16 @@ function r42WeekHtml() {
 function ivSubNav(cur) {
   return '<nav class="iv-sub" aria-label="Interviews sections"><button type="button" data-go="iv"' + (cur === 'iv' ? ' aria-current="page"' : '') + '>Interviews</button><button type="button" data-go="apps"' + (cur === 'apps' ? ' aria-current="page"' : '') + '>Applications</button>' + (typeof vPractice === 'function' ? '<button type="button" data-go="practice"' + (cur === 'practice' ? ' aria-current="page"' : '') + '>Practice</button>' : '') + '</nav>';
 }
+/* the pay the employer posted, from the application's own job */
+function ivPay(x) { var j = x.jobId ? jobById(x.jobId) : null; return j && /\$\s?\d/.test(payText(j)) && !isEst(j) ? '<div class="iv-pay"><b>The pay they posted</b><p class="pay">' + payHtml(j) + '</p><span>Know it before they ask what you want.</span></div>' : ''; }
 function vIv() {
   var d = S.data, A = r42Stats(), prep = (d.apps || []).filter(function (x) { return pvHas(x); });
   var row = function (x, extra) { return '<li class="card iv-row" data-ivrow="' + esc(x.id) + '"><div class="iv-tx"><b>' + esc(coOr(x)) + '</b><span>' + esc(String(x.role || '').trim()) + '</span>' + extra + '</div>' + (pvHas(x) ? '<button type="button" class="btn ghost sm" data-nxprep="' + esc(x.id) + '">Open prep<span class="sr"> for ' + esc(coOr(x)) + '</span></button>' : '') + '</li>'; };
   var title = A.ivUp ? A.ivUp + r42Plural(A.ivUp, ' interview coming up', ' interviews coming up') : 'No interviews on your calendar yet';
-  return shell('iv', esc(title), 'Your interview dates and prep sheets in one place.') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell('iv', esc(title), 'Your interview dates and prep sheets in one place.') +
     '<main class="pmain iv-main">' + ivSubNav('iv') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') +
     '<h2 class="sec-h">Coming up</h2>' +
-    (A.list.length ? '<ul class="iv-list">' + A.list.map(function (o) { return row(o.app, '<div class="apills">' + ivLabel(o.app) + '</div>' + (String(o.app.ivWhere || '').trim() ? '<span class="iv-where">' + esc(o.app.ivWhere) + '</span>' : '')); }).join('') + '</ul>' :
+    (A.list.length ? '<ul class="iv-list">' + A.list.map(function (o) { return row(o.app, '<p class="iv-date">' + esc(fmtY(o.app.interview)) + (o.app.ivTime ? '<small>' + esc(o.app.ivTime) + '</small>' : '') + '</p>' + (o.days < 2 ? '<div class="apills">' + ivLabel(o.app) + '</div>' : '') + (String(o.app.ivWhere || '').trim() ? '<span class="iv-where">' + esc(o.app.ivWhere) + '</span>' : '') + ivPay(o.app)); }).join('') + '</ul>' :
       '<div class="card empty"><p class="psub" style="margin:0">When an employer gives you an interview date, add it to that application under Applications. It shows up here with its prep sheet.</p><p style="margin:10px 0 0"><button type="button" class="btn ghost" data-go="apps">Open Applications</button></p></div>') +
     '<h2 class="sec-h">Interview prep sheets</h2>' +
     (prep.length ? '<ul class="iv-list">' + prep.map(function (x) { return row(x, ''); }).join('') + '</ul>' :
@@ -1022,7 +1018,7 @@ function vMore() {
   rows.push(['<button type="button" data-signout>', 'Sign out', 'On this device.', '</button>']);
   rows.push(['<button type="button" data-go="delete">', 'Delete my account', 'Ask us to delete your account and your data.', '</button>']);
   var list = function (rs) { return '<ul class="m-list">' + rs.map(function (r) { return '<li>' + r[0] + '<span class="m-tx"><b>' + r[1] + '</b>' + (r[2] ? '<span>' + r[2] + '</span>' : '') + '</span>' + IC.chev + r[3] + '</li>'; }).join('') + '</ul>'; };
-  return shell('more', 'More', '') + '<div class="pband" aria-hidden="true"></div>' +
+  return shell('more', 'More', '') +
     '<main class="pmain m-main">' + (tools.length ? '<section class="m-grp" aria-labelledby="mToolsH"><h2 class="sec-h" id="mToolsH">Your tools</h2>' + list(tools) + '</section>' : '') +
     '<section class="m-grp" aria-labelledby="mAcctH"><h2 class="sec-h" id="mAcctH">Your account</h2>' + list(rows) + '</section>' +
     /* r10: the app store buttons (APP_BADGES.more in portal/index.html, from _tools/app_badges.json; empty while both are off). Not for a
@@ -1055,7 +1051,7 @@ function vDelete() {
     '<label for="delType">Type DELETE to confirm</label><input id="delType" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" value="' + esc(D.v) + '"' + (D.err ? ' aria-invalid="true" aria-describedby="delErr"' : '') + '>' +
     (D.err ? '<p class="err" role="alert" id="delErr">' + esc(D.err) + '</p>' : '') + (F.err ? '<p class="err" role="alert">' + esc(F.err) + (F.re ? reauthBtn() : '') + '</p>' : '') +
     '<div class="del-acts"><button type="button" class="btn danger" data-delsend' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send delete request') + '</button><button type="button" class="btn ghost" data-go="more">Go back</button></div></div>' + contact;
-  return shell('', 'Delete my account', 'This sends a request. Nothing is deleted right away.') + '<div class="pband" aria-hidden="true"></div><main class="pmain del-main">' + body + '</main>' + tabbar('');
+  return shell('', 'Delete my account', 'This sends a request. Nothing is deleted right away.') + '<main class="pmain del-main">' + body + '</main>' + tabbar('');
 }
 document.addEventListener('input', function (e) { if (e.target && e.target.id === 'delType' && S.del) S.del.v = e.target.value; });
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-delsend]')) delSend(); });
@@ -1074,8 +1070,11 @@ function delSend() {
 
 /* ---- r43 fix: a focused control is never left under the fixed bottom bar ----
    scroll-padding covers most cases; a tall field that is already partly in view is not moved by the browser, so this does it. */
+var r43Press = false;
+['pointerdown', 'pointerup', 'pointercancel', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { r43Press = t === 'pointerdown'; }, true); });
 document.addEventListener('focusin', function (e) {
   var el = e.target; if (!el || !el.getBoundingClientRect || (el.closest && el.closest('.tabbar, .deck'))) return;
+  if (r43Press && el.closest('button, a, summary')) return; /* a button being pressed is in view already: moved now, the press would miss it */
   var fix = function () {
     var bar = document.querySelector('.tabbar'); if (!bar || !bar.offsetHeight || document.activeElement !== el) return;
     var top = bar.getBoundingClientRect().top, r = el.getBoundingClientRect(), room = top - 12;
@@ -1206,7 +1205,6 @@ function r44Href(view) { return '/portal/?' + (S.demo ? 'demo=1&' : '') + (S.fro
 function r1Guide() { return S.fromApp ? 'follow-up scripts guide' : '<a href="/free/follow-up-scripts/" target="_blank" rel="noopener">follow-up scripts guide<span class="sr"> (opens in a new tab)</span></a>'; }
 function r44Link(view, cls, inner, attrs) { return '<a class="' + cls + '" href="' + r44Href(view) + '" data-r44go="' + view + '"' + (attrs || '') + '>' + inner + '</a>'; }
 function r44Paid() { return billOn() && billHasPlan(); }
-var R44_SUN = '<svg class="h44-sun" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21a9 9 0 0 1 18 0"/><path d="M15 6v3M5.5 10.5l2 2M24.5 10.5l-2 2M3 21h24"/></svg>';
 
 /* r47: one line icon per tool (24px, the same stroke as the tab icons) */
 var R47_IC = (function () { var w = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + d + '</svg>'; }; return {
@@ -1227,25 +1225,33 @@ function r44Tools() {
   if (typeof fitOn === 'function' && fitOn()) out.push(['fit', FIT_NAME, fitDone() ? 'Your top areas: ' + fitNames(d.fit.top3 || []) + '.' : 'An interest guide. Not finished yet.']);
   return out;
 }
-/* Home (S.view 'home'): the sentence, the path and the tools */
+/* Home (S.view 'home'): the sentence in the scene, the one next step in gold, the Yes jobs on their road, where the search stands, the
+   week at the checkpoint, and the tools */
+function yjHtml(d) {
+  var yes = orderedJobs(d).filter(function (j) { return ansOf(j) === 'yes' && !j.closed; }); if (!yes.length) return '';
+  return '<section class="h-yes" aria-labelledby="hYesH"><h2 class="sec-h" id="hYesH">Your Yes jobs</h2><ul class="yj">' + yes.slice(0, 4).map(function (j) { var sg = jobStage(j);
+    return '<li><button type="button" data-hjob="' + esc(j.id) + '" aria-label="' + esc(j.title + ', ' + coName(j) + ', ' + payText(j) + '. ' + sg.full + '. Open this job.') + '"><span class="pay">' + payHtml(j) + '</span><b>' + esc(j.title) + '</b><span class="yj-c">' + esc(j.company) + '</span><span class="yj-r">' + roadHtml(sg) + '</span></button></li>'; }).join('') + '</ul>' +
+    (yes.length > 4 ? '<p class="yj-more">' + r44Link('jobs', 'linkbtn', 'All ' + yes.length + ' Yes jobs') + '</p>' : '') + '</section>';
+}
 function vHome() {
   var d = S.data, cl = d.client || {}, c = counts(), nd = docsReady(), A = r42Stats(), today = todayISO();
   var fitTodo = typeof fitOn === 'function' && fitOn() && !fitDone();
   var fresh = !d.jobs.length && !(d.closed || []).length && !d.docs.length && !d.apps.length, needs = needN() > 0;
-  var k = r42Next({ answers: needs && (fresh || waitingJobs().length > 0), docs: nd, matches: c.wait, ivSoon: A.ivSoon, fitTodo: fitTodo }), sub, btn, iv = null;
-  if (k === 'none' && fresh) k = 'first';
-  if (k === 'answers') { sub = fresh ? 'We are setting up your search. We will email you when your first matches are ready.' : 'We use your answers in every resume and cover letter we write for you.'; btn = '<button type="button" class="btn gold" data-daopen="home">' + answerWord() + '</button>'; }
-  else if (k === 'docs') { sub = 'Read ' + (nd === 1 ? 'it' : 'them') + ' and approve, or ask for changes.'; btn = r44Link('docs', 'btn gold', 'Review your documents'); }
-  else if (k === 'matches') { sub = 'Answer Yes, No or Question on each one. A Yes starts your tailored resume and cover letter.'; btn = r44Link('jobs', 'btn gold', 'See your matches'); }
-  else if (k === 'interview') { var x = A.ivSoon; iv = { days: r42Days(today, x.interview), date: String(x.interview).slice(0, 10) };
-    sub = [coOr(x), String(x.role || '').trim(), fmtY(x.interview), String(x.ivTime || '').trim()].filter(String).join(' · ');
+  var k = r42Next({ answers: needs && (fresh || waitingJobs().length > 0), docs: nd, matches: c.wait, ivSoon: A.ivSoon, fitTodo: fitTodo }), head = '', sub, btn, iv = null;
+  var wj = d.jobs.filter(function (j) { return !ansOf(j) && !j.closed; })[0], wd = (d.docs || []).filter(needsOk)[0], la = (d.apps || []).filter(function (a) { return stageOf(a) < 4; })[0], up = A.list[0];
+  if (k === 'none' && fresh) k = 'first'; /* a brand-new client is not "caught up": there is nothing yet */
+  if (k === 'answers') { head = DA_TITLE; sub = fresh ? 'We are setting up your search. We will email you when your first matches are ready.' : 'We use your answers in every resume and cover letter we write for you.'; btn = '<button type="button" class="btn gold" data-daopen="home">' + answerWord() + '</button>'; }
+  else if (k === 'docs') { head = String(wd.name || ''); sub = (nd > 1 ? 'And ' + (nd - 1) + ' more. ' : '') + 'Read ' + (nd === 1 ? 'it' : 'them') + ' and approve, or ask for changes.'; btn = r44Link('docs', 'btn gold', 'Review your documents'); }
+  else if (k === 'matches') { head = String(wj.title || '') + (wj.company ? ' at ' + wj.company : ''); sub = (c.wait > 1 ? 'And ' + (c.wait - 1) + ' more. ' : '') + 'Answer Yes, No or Question on each one. A Yes starts your tailored resume and cover letter.'; btn = r44Link('jobs', 'btn gold', 'See your matches'); }
+  else if (k === 'interview') { var x = A.ivSoon; iv = { days: r42Days(today, x.interview), date: String(x.interview).slice(0, 10) }; head = coOr(x);
+    sub = [String(x.role || '').trim(), fmtY(x.interview), String(x.ivTime || '').trim()].filter(String).join(' · ');
     btn = pvHas(x) ? '<button type="button" class="btn gold" data-nxprep="' + esc(x.id) + '">Open your interview prep</button>' : r44Link('iv', 'btn gold', 'See your interviews'); }
-  else if (k === 'fit') { sub = 'An interest guide. Optional, and it never limits which jobs you see.'; btn = r44Link('fit', 'btn gold', 'Open ' + esc(FIT_NAME)); }
+  else if (k === 'fit') { head = FIT_NAME; sub = 'An interest guide. Optional, and it never limits which jobs you see.'; btn = r44Link('fit', 'btn gold', 'Open ' + esc(FIT_NAME)); }
   else if (k === 'first') { sub = 'We will email you when your first matches are ready.'; btn = r44Link('prefs', 'btn ghost', 'Check your search settings'); }
   else { sub = 'Nothing needs you right now. New matches show up under Jobs.'; btn = r44Link('jobs', 'btn ghost', 'Open Jobs'); }
-  var hot = r44Stop(k);
-  /* the path: one real detail line per stop, or a plain empty state */
-  var wj = d.jobs.filter(function (j) { return !ansOf(j) && !j.closed; })[0], wd = (d.docs || []).filter(needsOk)[0], la = (d.apps || []).filter(function (a) { return stageOf(a) < 4; })[0], up = A.list[0];
+  var hot = r44Stop(k), pay = k === 'matches' && /\$\s?\d/.test(payText(wj)) ? '<p class="pay">' + payHtml(wj) + '</p>' : '';
+  /* r47: each stop's second line names what is waiting (the first job, document or application), never a sentence the number already
+     says; with nothing waiting it says that in plain words instead of leaving a line empty */
   var due = typeof r44FuDue === 'function' ? r44FuDue().length : 0;
   var stops = [
     ['jobs', c.wait, c.wait === 1 ? 'new match' : 'new matches', c.wait ? (wj ? String(wj.title || '') + (wj.company ? ' at ' + wj.company : '') : '') : 'No new matches right now'],
@@ -1254,18 +1260,17 @@ function vHome() {
     ['iv', A.ivUp, A.ivUp === 1 ? 'interview coming up' : 'interviews coming up', A.ivUp ? (up ? coOr(up.app) + ', ' + fmtY(up.app.interview) + (up.app.ivTime ? ', ' + up.app.ivTime : '') : '') : 'No interviews on your calendar']
   ];
   var tools = r44Tools(), last = r42LastAnswer(d.jobs), plan = billOn() ? esc(billHello(cl)) : esc(trialText(cl));
-  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), esc(sub), k === 'none' ? 'homeRest' : 'homeHello') + /* r20: Sam rests when nothing needs the client */ '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain wide h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() + (k === 'answers' ? '' : daHomeCard()) + /* C16: answers for documents (r1: the hero asks when they hold anything up) */
-    '<div class="h44-grid"><section class="h44-next" data-hnext="' + k + '" aria-label="Your next step">' + btn + '</section><div class="h44-lead">' +
-    apnCard() + /* r19: on a computer, a small card with the stores that are on (APP_BADGES.computer), first under the next step */ r42WeekHtml() +
-    (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') + '</div>' +
-    (fresh ? r1Welcome(needs) : '<section class="h44-path' + (S.r44Drawn ? '' : ' draw') + '" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><div class="h44-line" aria-hidden="true"></div><ul class="h-tiles h44-stops">' +
+  return shell('home', esc(r44Sentence(k, cl.firstName, k === 'docs' ? nd : k === 'answers' ? (fresh ? 1 : 0) : c.wait, iv)), '', k === 'none' ? 'homeRest' : 'homeHello') +
+    '<main class="pmain h44-main">' + (S.flash ? '<div class="sent">' + esc(S.flash) + '</div>' : '') + (S.reauthMsg ? '<div class="warn">Your sign-in has expired.' + reauthBtn() + '</div>' : '') + ruHomeNudge() +
+    '<section class="h44-next next' + (k === 'none' || k === 'first' ? ' calm' : '') + '" data-hnext="' + k + '" aria-label="Your next step">' + pay + (head ? '<h2>' + esc(head) + '</h2>' : '') + '<p>' + esc(sub) + '</p>' + btn + '</section>' + (k === 'answers' ? '' : daHomeCard()) + /* the gold card already asks for the answers */
+    apnCard() + /* r19: get the app, only on a computer and only while a store is on */
+    (fresh ? r1Welcome(needs) : yjHtml(d) + '<section class="h44-path" aria-labelledby="h44PathH"><h2 class="sec-h" id="h44PathH">Where your search stands</h2><ul class="h44-stops">' +
     stops.map(function (s) { var on = hot === s[0];
-      return '<li class="h44-stop' + (on ? ' on' : '') + '"><span class="h44-dot" aria-hidden="true"></span>' + r44Link(s[0], 'h-tile h44-card', (on ? '<span class="h44-k">Your next step</span>' : '') + '<span class="h44-t"><b>' + s[1] + '</b> ' + s[2] + '</span><span class="h44-d">' + esc(s[3]) + '</span>', on ? ' data-hot="1"' : ''); }).join('') +
-    '</ul><p class="h44-end">' + R44_SUN + '<span>Real jobs that fit you. Posted pay on every one.</span></p></section>') +
-    /* r47: the tools sit inside the grid, right under the path on phones; each row is an icon, a name and one status line */
-    (tools.length ? '<section class="h44-tools" aria-labelledby="h44ToolsH"><h2 class="sec-h" id="h44ToolsH">' + (r44Paid() ? 'Included with your plan' : 'Your tools') + '</h2><ul>' + tools.map(function (t) { return '<li>' + r44Link(t[0], 'h44-tool', '<i class="h44-ic" aria-hidden="true">' + (R47_IC[t[0]] || R47_IC.fit) + '</i><div class="h44-tx"><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + IC.chev, ' data-tool="' + t[0] + '"') + '</li>'; }).join('') + '</ul></section>' : '') + '</div>' +
-    (plan ? '<section class="card h-plan" data-hplan><p>' + plan + '</p>' + (billOn() ? '<button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button>' : '') + '</section>' : '') +
+      return '<li class="h44-stop' + (on ? ' on' : '') + '">' + r44Link(s[0], 'h44-card', '<b class="h44-n">' + s[1] + '</b><span class="h44-tx"><span class="h44-t">' + s[2] + (on ? ' <span class="h44-k">Your next step</span>' : '') + '</span><span class="h44-d">' + esc(s[3]) + '</span></span>' + IC.chev, on ? ' data-hot="1"' : '') + '</li>'; }).join('') + '</ul></section>') +
+    r42WeekHtml() +
+    (last ? '<section class="card h-ans" data-hans aria-labelledby="hAnsH"><h2 class="sec-h" id="hAnsH">Your last answered question</h2><p class="h-ans-j"><b>' + esc(last.title || coName(last)) + '</b>' + (last.company && last.title ? ' at ' + esc(last.company) : '') + (realISO(last.replyDate) ? '<span> · answered ' + esc(fmtY(String(last.replyDate).slice(0, 10))) + '</span>' : '') + '</p><p class="h-ans-t">' + esc(clipWords(String(last.reply).trim(), 280)) + '</p><button type="button" class="linkbtn" data-hjob="' + esc(last.id) + '">Open this job</button></section>' : '') +
+    (tools.length ? '<section class="h44-tools" aria-labelledby="h44ToolsH"><h2 class="sec-h" id="h44ToolsH">' + (r44Paid() ? 'Included with your plan' : 'Your tools') + '</h2><ul>' + tools.map(function (t) { return '<li>' + r44Link(t[0], 'h44-tool', '<i class="h44-ic" aria-hidden="true">' + (R47_IC[t[0]] || R47_IC.fit) + '</i><div class="h44-tx"><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></div>' + IC.chev, ' data-tool="' + t[0] + '"') + '</li>'; }).join('') + '</ul></section>' : '') +
+    (plan ? '<section class="h-plan" data-hplan><p>' + plan + '</p>' + (billOn() ? '<button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button>' : '') + '</section>' : '') +
     ruHomeQuiet() + r42Foot() + '</main>' + tabbar('home');
 }
 if (typeof document !== 'undefined') {
@@ -1274,7 +1279,6 @@ if (typeof document !== 'undefined') {
     var a = e.target.closest && e.target.closest('a[data-r44go]'); if (!a || !r44On() || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); var v = a.getAttribute('data-r44go'); if (v === 'prefs' && S.view !== 'prefs') pfReset(); go(v);
   });
-  /* the path draws once, on the first Home of this page load: render() in portal/index.html sets S.r44Drawn */
 }
 
 /* ================= shared: device store and data files ================= */
@@ -1467,7 +1471,7 @@ function vFu() {
       (F.kind !== 'apply' ? '<p class="psub p44-dev">' + (sent ? 'Marked as sent on ' + esc(fmtY(mk[F.kind])) + '. ' : '') + R44_DEVICE + '</p>' : '<p class="psub p44-dev">Reminders stop after two follow-ups, as the guide says. The count is kept on this device.</p>') +
       '<p class="p44-msg" role="status" id="fuMsg">' + esc(F.msg || '') + '</p></div>';
   }
-  return shell('fu', esc(R44_FU_NAME[F.kind] + ' for ' + coOr(x)), esc(String(x.role || '').trim())) + '<div class="pband" aria-hidden="true"></div><main class="pmain p44 p44-fu"><div class="fl-top"><button type="button" class="fl-back" data-go="apps">' + IC.chev + 'Back to Applications</button></div>' + body + '</main>' + tabbar('fu');
+  return shell('fu', esc(R44_FU_NAME[F.kind] + ' for ' + coOr(x)), esc(String(x.role || '').trim())) + '<main class="pmain p44 p44-fu"><div class="fl-top"><button type="button" class="fl-back" data-go="apps">' + IC.chev + 'Back to Applications</button></div>' + body + '</main>' + tabbar('fu');
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('input', function (e) {
@@ -1645,7 +1649,7 @@ function vOffer() {
   var errs = r44OfErrs();
   var inp = function (id, label, k, attrs) { var num = !attrs || /inputmode/.test(attrs); return '<div><label for="' + id + '">' + label + '</label><input id="' + id + '" data-of="' + k + '" value="' + esc(o[k]) + '" ' + (attrs || 'type="text" inputmode="decimal" maxlength="12"') + (num ? ' aria-describedby="ofE_' + k + '"' + (errs[k] ? ' aria-invalid="true"' : '') : '') + '>' + (num ? '<p class="err p44-ferr" id="ofE_' + k + '" data-oferr="' + k + '" aria-live="polite">' + esc(errs[k] || '') + '</p>' : '') + '</div>'; };
   var chk = function (k, label) { return '<label class="p44-chk"><input type="checkbox" data-ofc="' + k + '"' + (o[k] ? ' checked' : '') + '>' + label + '</label>'; };
-  return shell('offer', 'Offer check', 'Arithmetic and posted data, not advice on whether to accept.') + '<div class="pband" aria-hidden="true"></div><main class="pmain p44 p44-of">' + r44Sample() +
+  return shell('offer', 'Offer check', 'Arithmetic and posted data, not advice on whether to accept.') + '<main class="pmain p44 p44-of">' + r44Sample() +
     '<div class="card p44-card"><p style="margin:0">Type what you were offered. The numbers below are worked out on this device. Nothing here is sent or saved.</p></div>' +
     '<form class="card p44-card p44-form" id="ofForm" onsubmit="return false">' +
     '<label for="ofJob">Which job is the offer for?</label><select id="ofJob" data-ofs="job"><option value="">A job that is not listed</option>' + jobs.map(function (j) { return '<option value="' + esc(j.key) + '"' + (o.job === j.key ? ' selected' : '') + '>' + esc(j.label) + '</option>'; }).join('') + '</select>' +
@@ -1790,7 +1794,7 @@ function vPractice() {
   var body = P.scr === 'stories' ? r44PrStoriesScr() : P.scr === 'q' ? r44PrQScr(J) : P.scr === 'list' ? r44PrListScr(J) : r44PrJobsScr();
   var back = P.scr === 'jobs' ? '' : '<div class="fl-top"><button type="button" class="fl-back" data-prback="' + (P.scr === 'q' ? 'list' : P.scr === 'stories' && J ? (P.from === 'q' ? 'q' : 'list') : 'jobs') + '">' + IC.chev + (P.scr === 'q' ? 'All questions' : P.scr === 'stories' && J ? 'Back to practice' : 'All practice') + '</button></div>';
   var title = P.scr === 'stories' ? 'Your stories' : J && P.scr !== 'jobs' ? 'Practice: ' + esc(J.label) : 'Interview practice';
-  return shell('practice', title, P.scr === 'jobs' ? 'Common questions, a timer and your own notes. No recording.' : '') + '<div class="pband" aria-hidden="true"></div><main class="pmain p44 p44-pr">' + (P.scr === 'jobs' ? ivSubNav('practice') : back) + r44Sample() + body + (P.scr === 'jobs' ? r42Foot() : '') + '</main>' + tabbar('practice');
+  return shell('practice', title, P.scr === 'jobs' ? 'Common questions, a timer and your own notes. No recording.' : '') + '<main class="pmain p44 p44-pr">' + (P.scr === 'jobs' ? ivSubNav('practice') : back) + r44Sample() + body + (P.scr === 'jobs' ? r42Foot() : '') + '</main>' + tabbar('practice');
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('input', function (e) {
@@ -1928,7 +1932,7 @@ function vTraining() {
       '<div id="tfOut">' + r45Out() + '</div>' +
       '<p class="t45-said" role="status" aria-live="polite" data-tfsaid></p>'; /* r48: says the saved-stars note, in view and to screen readers, when the first star of a session is set */
   }
-  return shell('training', 'Training and benefits', D ? 'List last checked ' + esc(r45Date(D.reviewed)) + '.' : '') + '<div class="pband" aria-hidden="true"></div><main class="pmain p44 t45">' + r44Sample().replace('<span class="pill">Sample data</span> ', '') +
+  return shell('training', 'Training and benefits', D ? 'List last checked ' + esc(r45Date(D.reviewed)) + '.' : '') + '<main class="pmain p44 t45">' + r44Sample().replace('<span class="pill">Sample data</span> ', '') +
     '<p class="t45-note" data-tfnote>' + R45_NOTE + '</p>' + body + r42Foot() + '</main>' + tabbar('training');
 }
 if (typeof document !== 'undefined') {
@@ -2025,50 +2029,50 @@ if (typeof document !== 'undefined') {
 })();
 
 /* ================================ PART: r20, Sam in every view and the app's motion (Dec 17, 2026) ================================ */
-/* The app's "Sam in every section" (steadypath-app docs/APP_SAM_2026-12-10.md, src/lib/samPlaces.ts), on the portal only.
-   One Sam per view, in the art slot of the view's header (shell() in portal/index.html asks spSamHtml for him), each with the
-   app's pose and move for the matching screen. The words beside him are the view's own title and subline: no new line is added.
-   He is the site's own rigged Sam (assets/sam-live.js and its poses); the app's moves map to the site's: read is tick, nod is tilt.
-   Motion, as in the app: each time a view comes to the front Sam pops in and plays his move, the header rays turn once (1.4 s),
-   the cards slide up one after another (done by 580 ms), the interest ring draws (700 ms) and Jobs' "decided" number counts up
-   (500 ms). A win (a saved Yes, an approval, a move to Submitted, hired, and the portal's other cheer toasts) makes the view's own
-   Sam cheer and sends out a ring of rays (900 ms); the old pop-up Sam (r52) is gone, so a second Sam never appears.
+/* One Sam per view, standing at this view's place on the road (plPlace; the picture behind him is img/portal/place-*.webp, drawn by
+   _tools/portal). He is the site's own 3D Sam (assets/sam-live.js); without it, or with Reduce Motion, he is the still image.
+   What he does fits what is there: a wave on Home, a look at the postings while jobs wait, his bow tie before an interview, a rest
+   when all is done. And he reacts to the client: a fist pump for a saved Yes, the posting in the bin for a No, an ear for a question,
+   a stamp for an approval, a note for a change, a cheer for the other wins.
+   Motion: each time a view comes to the front Sam arrives and plays his move, the page's parts slide up one after another (done by
+   580 ms), the interest ring draws (700 ms) and Jobs' "decided" number counts up (500 ms). A win also sends out a ring of lines (900 ms).
    Rules (owner, Nov 14): no timers and no fetching here; nothing loops; a redraw of the same view never replays anything (a move
    cut by a redraw carries on from where it was); a view that is not showing has nothing running; when the tab goes to the
    background or Reduce Motion comes on (also mid-view), every motion stops at its end state and nothing replays on return. */
-var SP_SAM = { /* place: [pose, site move or '' for none] (app place in samPlaces.ts) */
+var SP_SAM = { /* place: [pose, move or '' for none] */
   signin: ['wave', 'wave'], loading: ['check', 'scout'], offline: ['think', 'think'],
-  homeHello: ['wave', 'wave'], homeRest: ['rest', 'settle'],
-  jobsWaiting: ['check', 'scout'], jobsClosed: ['think', 'think'], jobsDone: ['cheer', 'cheer'], jobsEmpty: ['check', 'scout'],
-  docsWaiting: ['hold', 'tick'], docsDone: ['cheer', 'cheer'], docsEmpty: ['wave', 'wave'],
-  ivSoon: ['point', 'point'], ivNone: ['think', 'think'], more: ['wave', 'wave'],
+  homeHello: ['wave', 'wave'], homeRest: ['rest', 'relax'],
+  jobsWaiting: ['check', 'scout'], jobsClosed: ['think', 'think'], jobsDone: ['rest', 'relax'], jobsEmpty: ['check', 'scout'],
+  docsWaiting: ['hold', 'tick'], docsDone: ['rest', 'relax'], docsEmpty: ['wave', 'wave'],
+  ivSoon: ['hold', 'tie'], ivNone: ['think', 'think'], more: ['wave', 'wave'],
   fit: ['think', 'think'], fitResults: ['cheer', 'cheer'], training: ['check', 'scout'], offer: ['think', 'think'], practice: ['point', 'point'],
-  fu: ['hold', 'tilt'], prefs: ['check', 'scout'], help: ['think', 'tilt'], feedback: ['wave', 'wave'], paused: ['rest', 'settle'],
-  review: ['hold', 'tick'], apply: ['point', 'point'], applyDone: ['cheer', 'cheer'], prep: ['hold', ''], deckDone: ['check', 'scout']
+  fu: ['hold', 'tilt'], prefs: ['check', 'scout'], help: ['think', 'listen'], feedback: ['wave', 'wave'], paused: ['rest', 'relax'],
+  review: ['hold', 'tick'], apply: ['point', 'point'], applyDone: ['cheer', 'cheer'], prep: ['hold', ''], deck: ['hold', 'tilt'], deckDone: ['rest', 'relax'], billing: ['rest', '']
 };
-var SP_MS = { wave: 1600, scout: 1600, think: 1600, settle: 1600, point: 1600, cheer: 1600, tick: 1600, tilt: 1400 }; /* sam-live.css, short timing */
-var SP_WIN_MS = 900, SP_IN_MS = 1400, SP_COUNT_MS = 500; /* SP_IN_MS: the longest arrival motion (the header rays, 1.4 s) */
-/* the header rays (the logo's seven, behind his head) and the win ring (fourteen in gold and dawn), drawn once as strings */
-var SP_RAYS = (function () {
-  var s = '<svg class="sp-rays" viewBox="0 0 200 200" focusable="false">', i, a, r1;
-  for (i = 0; i < 7; i++) { a = Math.PI * (1.1 + i / 6 * 0.8); r1 = i % 2 ? 72 : 82; s += '<line x1="' + (100 + 52 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 52 * Math.sin(a)).toFixed(1) + '" x2="' + (100 + r1 * Math.cos(a)).toFixed(1) + '" y2="' + (100 + r1 * Math.sin(a)).toFixed(1) + '"/>'; }
-  return s + '</svg>';
-})();
+var SP_MS = { tilt: 1400, yes: 1900, drop: 2400, approve: 2400, tie: 2700, relax: 2700, listen: 2500 }; /* how long a move lasts (sam-live.css), the others 1.6 s */
+var SP_WIN_MS = 900, SP_IN_MS = 720, SP_COUNT_MS = 500; /* SP_IN_MS: the longest arrival motion (the ring, 700 ms) */
+/* the place a view stands at on the road: the signpost, the checkpoint, the documents bench, the office, the desk, the open road */
+function plPlace() {
+  var v = S.view;
+  if (typeof paused === 'function' && paused() && !PAUSE_OPEN.test(v)) return 'road';
+  if (S.flow) return S.flow.kind === 'apply' ? 'iv' : 'docs';
+  return { home: 'home', jobs: 'jobs', docs: 'docs', iv: 'iv', apps: 'iv', prep: 'iv', billing: 'road', 'delete': 'road' }[v] || 'desk';
+}
+/* the win ring: fourteen lines in gold and ink, drawn once as a string */
 var SP_BURST = (function () {
   var s = '<svg class="sp-burst" viewBox="0 0 240 240" focusable="false">', i, a, r1;
   for (i = 0; i < 14; i++) { a = i / 14 * Math.PI * 2; r1 = i % 2 ? 92 : 112; s += '<line class="' + (i % 2 ? 'd' : 'g') + '" x1="' + (120 + 46 * Math.cos(a)).toFixed(1) + '" y1="' + (120 + 46 * Math.sin(a)).toFixed(1) + '" x2="' + (120 + r1 * Math.cos(a)).toFixed(1) + '" y2="' + (120 + r1 * Math.sin(a)).toFixed(1) + '"/>'; }
   return s + '</svg>';
 })();
-/* Sam at a place. where: h (a view's header), b (below the interview prep details, small and still: Reef's rule for the app's
-   interview page), d (the swipe deck, all caught up), s (opening the portal), e (the error and offline screen), i (sign-in).
-   Decorative: hidden from screen readers. Without JavaScript's motion (or with Reduce Motion) he is the approved still image. */
+/* Sam at a place. where: h (on the road, in the scene), b (below the interview prep details, small and still: Reef's rule for the
+   app's interview page), k (the swipe deck, beside the cards), d (the swipe deck, all caught up). Decorative: hidden from screen readers. */
 function spSamHtml(place, where) {
   var P = SP_SAM[place]; if (!P) return '';
-  var pose = P[0], src = pose === 'rest' ? '/img/sam/live/sam-rest.svg?v=sp-20261209r2x' : '/img/sam/sam-' + pose + '.svg?v=sp-20261115sam', h = where === 'h';
-  return '<span class="sp-head sp-' + where + '" data-sp="' + place + '" data-spmove="' + P[1] + '" aria-hidden="true">' + (h ? SP_RAYS : '') + (h && P[1] ? SP_BURST : '') +
+  var pose = P[0], src = '/img/sam/3d/sam-' + pose + '.webp?v=sp-20261223road', h = where === 'h';
+  return '<span class="sp-head sp-' + where + '" data-sp="' + place + '" data-spmove="' + P[1] + '" aria-hidden="true">' + (h && P[1] ? SP_BURST : '') +
     '<span class="sp-fig"><span class="sam-live sam-c sp-sam" data-pose="' + pose + '"><img class="sp-sami" src="' + src + '" alt="" width="84" height="124" decoding="async"></span></span></span>';
 }
-/* which header Sam a view gets (vHome and vApply pass theirs; Plan & billing and Delete my account have none, as in the app) */
+/* which Sam a view gets (vHome, vApply and Plan & billing pass theirs. On Plan & billing he only stands there: money is no place for a show. Delete my account has none) */
 function spPlace() {
   var v = S.view, d = S.data || {}, t;
   if (typeof paused === 'function' && paused() && !PAUSE_OPEN.test(v)) return 'paused';
@@ -2141,17 +2145,23 @@ function spBurst(head, off) {
 }
 /* a win: the Sam on the screen cheers and the rays go out once. A place without a move (the prep page) stays still, and a Sam
    scrolled out of view does not cheer at all (a cheer saved for later would play out of context whenever he came back) */
-function spWin() {
+function spWin(m) {
   var head = document.querySelector('#app .sp-head'), now = spNow();
   if (!head || spCalm() || !head.getAttribute('data-spmove') || !spOnScreen(head) || (SPM.win && now - SPM.win.t0 < SP_WIN_MS)) return;
-  SPM.win = { t0: now }; SPM.mv = { m: 'cheer', start: null };
-  spBurst(head, 0); spPlay(head.querySelector('.sam-live'), 'cheer', 0);
+  SPM.win = { t0: now }; SPM.mv = { m: m || 'cheer', start: null };
+  spBurst(head, 0); spPlay(head.querySelector('.sam-live'), m || 'cheer', 0);
+}
+/* the client did something that is not a win: he answers it, with no ring of lines. The same rules: once, only while he is in view */
+function spAct(m) {
+  var head = m && document.querySelector('#app .sp-head');
+  if (!head || spCalm() || !head.getAttribute('data-spmove') || !spOnScreen(head)) return;
+  SPM.mv = { m: m, start: null }; spPlay(head.querySelector('.sam-live'), m, 0);
 }
 /* toast() in portal/index.html calls this with every message it shows (never while an Undo toast holds the spot): the portal's
    cheer messages (r52's list) are wins. A failure message never cheers. */
 var SP_CHEER = /^(Approved\.|[^.]*\bapproved\.(\s|$)|Nice work\. It is on your Applied tab\.|An offer!|Moved to Submitted\.|Moved to Interview\.|Moved to Offer\.|Marked as hired\.)/;
 var SP_NOT = /\bnot approved\b|\bcouldn't\b|\bcould not\b|\bfailed\b|\berror\b/i;
-function spWinToast(t) { var s = String(t || ''); if (SP_CHEER.test(s) && !SP_NOT.test(s)) spWin(); }
+function spWinToast(t) { var s = String(t || ''); if (SP_CHEER.test(s) && !SP_NOT.test(s)) spWin(/\bapproved\./i.test(s) ? 'approve' : 'cheer'); }
 /* Jobs' "N of M decided": the number counts up once as the view opens (one frame callback at a time, about 500 ms) */
 function spCount(app, late) {
   var el = app.querySelector('.sp-cnt'), to = el ? parseInt(el.getAttribute('data-to'), 10) || 0 : 0;

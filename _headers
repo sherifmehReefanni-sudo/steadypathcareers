@@ -13,7 +13,7 @@
 #  - Strict-Transport-Security: browsers use https only for this domain and every subdomain (all serve https) for a
 #    year. No preload yet. Any new subdomain must serve https from day one.
 #  - Content-Security-Policy-Report-Only: the full policy, reporting only (it blocks nothing). It lists what the pages load
-#    today: this site, Google Fonts, Cloudflare Web Analytics, Microsoft Clarity (public pages), the backend (the two
+#    today: this site (its own fonts included), Cloudflare Web Analytics, Microsoft Clarity (public pages), the backend (the two
 #    addresses in assets/backend.js: the Supabase functions address, and the Apps Script one pinned to its exact address; that
 #    Apps Script deployment was archived on Dec 18, 2026, so it no longer answers and is no longer a rollback; its entries go
 #    from this file, assets/backend.js, the /answer/ meta tag and the rollback checks together, before the policy is
@@ -34,11 +34,11 @@
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com https://boards-api.greenhouse.io https://api.lever.co https://cloudflareinsights.com https://*.clarity.ms; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com https://boards-api.greenhouse.io https://api.lever.co https://cloudflareinsights.com https://*.clarity.ms; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
 
 /portal/
   ! Content-Security-Policy-Report-Only
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://fwztwmsujyvijmupfjta.supabase.co/functions/v1/ https://script.google.com/macros/s/AKfycbywIXNDqOMhCuyNx9px8cKGQy4zsuDwxihOF_jMr_jTxv8QOy2OxBrlXC9WffPWZcU/exec https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
 
 /start/
   ! Permissions-Policy

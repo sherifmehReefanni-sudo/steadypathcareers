@@ -1,0 +1,30 @@
+/* Sam live: how he sits on a page, and the clock of each move (sam-k). Built from _tools/sam/3d/sam-live.src.css, see _tools/sam/README.md */
+:where(.sam-live) { display: inline-block; line-height: 0; aspect-ratio: 320/470; --sam-moves: wave blink tilt point point-left cheer tick scout think settle shrug thumbs no present listen nod yes drop approve tie relax }
+.sam-live.sam-c { display: contents }
+:where(.sam-live canvas) { width: var(--sam-w, 100%); height: auto }
+:where(.sam-live canvas:not(.sam-own)) { display: block; width: 100% }
+.sam-hold { animation-play-state: paused !important }
+/* Sam in the scene beside a page's headline */
+.phero-art .hero-sam { position: absolute; z-index: 1; right: 0; bottom: 4%; width: 42%; max-width: 212px; height: auto; pointer-events: none }
+.phero-art .hero-sam.at-left { right: auto; left: 2% }
+@media (max-width: 860px) { .phero-art .hero-sam { width: 37%; max-width: 152px } }
+@media print { .phero-art .hero-sam { display: none } }
+@media (prefers-reduced-motion: no-preference) {
+  .sam-live[class*=" m-"] { animation: sam-k 1600ms linear }
+  .sam-live.m-tilt { animation-duration: 1400ms }
+  .sam-live.m-thumbs, .sam-live.m-present { animation-duration: 2300ms }
+  .sam-live.m-listen { animation-duration: 2500ms }
+  .sam-live.m-yes { animation-duration: 1900ms }
+  .sam-live.m-drop, .sam-live.m-approve { animation-duration: 2400ms }
+  .sam-live.m-tie, .sam-live.m-relax { animation-duration: 2700ms }
+  .sam-live.m-blink { animation-duration: 400ms }
+  .sam-live.m-blinks { animation-duration: 1800ms }
+  .sam-live.m-idle { animation-duration: 30000ms }
+  .sam-live[data-timing=focus].m-wave { animation-duration: 2400ms }
+  .sam-live[data-timing=focus].m-point { animation-duration: 2000ms }
+  .sam-live[data-timing=focus].m-cheer { animation-duration: 2200ms }
+  .sam-live[data-timing=focus].m-tick { animation-duration: 2200ms }
+  .sam-live[data-timing=focus].m-scout { animation-duration: 2400ms }
+  .sam-live[data-timing=focus].m-think { animation-duration: 2400ms }
+  @keyframes sam-k { from, to { opacity: 1 } }
+}

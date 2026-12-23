@@ -31,8 +31,8 @@ How it is checked:
 |---|---|---|
 | `default-src` | `'self'` | |
 | `script-src` | `'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms` | Cloudflare Web Analytics beacon; Clarity's tag and the script it loads. `'unsafe-inline'` until the inline scripts below go. |
-| `style-src` | `'self' 'unsafe-inline' https://fonts.googleapis.com` | 34 `<style>` blocks in 22 pages, about 270 `style="..."` attributes (section colors), and style elements made by site.js, home-r37.js and hairline.js. |
-| `font-src` | `https://fonts.gstatic.com` | Manrope and Newsreader. |
+| `style-src` | `'self' 'unsafe-inline'` | 34 `<style>` blocks in 22 pages, about 270 `style="..."` attributes (section colors), and style elements made by site.js, home.js and road-pages.js. |
+| `font-src` | `'self'` | The fonts in assets/fonts/, on every page (Dec 23, 2026). |
 | `img-src` | `'self' data: blob:` | SVG data URLs in CSS, the fit share image, portal previews and downloads. |
 | `media-src` | `'self'` | /media/ welcome video and captions. |
 | `connect-src` | `'self'`, `https://<ref>.supabase.co/functions/v1/`, the Apps Script `/exec` address exactly, `https://script.googleusercontent.com`, `https://boards-api.greenhouse.io https://api.lever.co`, `https://cloudflareinsights.com`, `https://*.clarity.ms` | The backend (both addresses in assets/backend.js; the Apps Script deployment was archived on Dec 18, 2026 and no longer answers, so its two entries are kept only until they leave every file together, step 2 below), Ghost Job Checker, beacon reports, Clarity uploads (it uses a.clarity.ms to z.clarity.ms). |
@@ -50,14 +50,14 @@ If the backend changes (a new Supabase project, a new Apps Script deployment), c
 ## What must move before scripts can drop 'unsafe-inline'
 
 Inline `<script>` blocks (JSON-LD blocks are not run and need nothing):
-- The theme line in every page head (40 pages; two versions: the home page also adds the `js` class). Hash it, or move it to a
+- The theme line in every page head (40 pages; two versions: the home page and the pages in the road look also add the `js` class). Hash it, or move it to a
   small shared file loaded first.
 - The Clarity loader (20 public pages, one version). Hash it.
 - portal/index.html: 5 blocks, about 320 KB (demo data at line 817, the main app at 926, Round 4 at 3204, Round 6a at 3441,
   Round 25 at 3767). Move them into versioned files under assets/ (the portal shell split).
 - pay/index.html: 2 blocks (the lookup at 165, Offer Check at 285, about 27 KB). Move to a file.
 - Small ones (hash or move): app/ (install steps), free/follow-up-scripts/ (copy buttons), free/laid-off-72-hours/ (print
-  button), services/ (module that lazy-loads hairline.js), start/ (two: the first-address line and the Cloudflare beacon loader).
+  button), start/ (two: the first-address line and the Cloudflare beacon loader).
 
 Inline event handlers (need `'unsafe-hashes'` or, better, a listener in a script):
 - offline.html: `onclick="location.reload()"`.
@@ -90,7 +90,7 @@ from injected styles is far lower than from scripts.
 3. Stage 2, strict scripts: after the moves above, replace `'unsafe-inline'` in `script-src` with the hashes of what is left
    (the theme line and the Clarity loader), and add a check that recomputes every inline script's hash on every page and finds
    it in the policy that page gets. The enforced site-wide policy is then:
-   `default-src 'self'; script-src 'self' 'sha256-<theme>' 'sha256-<home theme>' 'sha256-<clarity loader>' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src (as now, without the Apps Script entries); frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests`
+   `default-src 'self'; script-src 'self' 'sha256-<theme>' 'sha256-<home theme>' 'sha256-<clarity loader>' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src (as now, without the Apps Script entries); frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests`
    and the portal's is the same without the analytics and job-board hosts and with `script-src 'self' 'sha256-<theme>'`.
 
 ## HSTS

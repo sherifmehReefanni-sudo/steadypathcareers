@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="light dark">
-<script>document.documentElement.className+=' js';try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>document.documentElement.className+=' js';try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}
+/* can this device draw the 3D road with its graphics chip, and does the visitor want it? Decided here, and in the short script after the road (do the words fit this window?), before the first paint, so nothing jumps later. If not, the page is the plain one: the same words over still pictures (see _tools/sam/3d/road.src.js) */
+try{(function(w,d){var h=d.documentElement,n=w.navigator,c=n.connection||{},g,i,x,m;if(w.matchMedia('(prefers-reduced-motion: reduce)').matches||c.saveData||/2g|3g/.test(c.effectiveType||'')||n.deviceMemory&&n.deviceMemory<=2||!w.DecompressionStream||!w.IntersectionObserver||w.innerHeight<540)return;g=d.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:!w.SAM_SOFT});if(!g)return;i=g.getExtension('WEBGL_debug_renderer_info');m=String(g.getParameter(i?i.UNMASKED_RENDERER_WEBGL:g.RENDERER));x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();if(w.SAM_SOFT||!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(m))h.className+=' road'})(window,document)}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Job Search Help in New Jersey and the NYC Area | Steady Path</title>
 <meta name="description" content="Job search help for New Jersey and the NYC area. We check each opening, show the posted pay, and tailor your resume for every job you pick. Free for 7 days.">
@@ -14,10 +16,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#10213A">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&display=swap">
-<link rel="stylesheet" href="/assets/home-r37.css?v=sp-20261215r13b">
-<link rel="stylesheet" href="/assets/sam-live.css?v=sp-20261209r2x">
+<link rel="preload" href="/assets/fonts/overpass-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/overpass-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/home.css?v=sp-20261223road">
+<link rel="stylesheet" href="/assets/sam-live.css?v=sp-20261223road">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://steadypathcareers.com/">
 <meta property="og:title" content="Job Search Help in New Jersey and the NYC Area | Steady Path">
@@ -41,135 +43,96 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="38" height="38">Steady Path Careers</a>
-  <nav class="main" aria-label="Main"><a href="#watch" data-video-ui hidden>Watch</a><a href="#standards">How we check</a><a href="#pricing">Price</a><a href="#find-your-fit">Find Your Fit</a><a href="#free-help">Free tools</a><a href="/portal/">Client sign in</a></nav>
-  <a class="btn gold" href="/start/">Start free</a>
+  <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="38" height="38"><span>Steady Path Careers</span></a>
+  <nav class="main" aria-label="Main"><a href="#how">How it works</a><a href="#standards">How we check</a><a href="#pricing">Price</a><a href="#find-your-fit">Find Your Fit</a><a href="#free-help">Free tools</a><a href="#faq">Questions</a><a href="/portal/">Client sign in</a></nav>
+  <a class="btn" href="/start/">Start free</a>
   <button type="button" class="themeb" id="themeb" aria-label="Switch between light and dark" hidden><svg class="i-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="currentColor"/></svg></button>
   <details class="menu" id="menu"><summary aria-label="Menu"><i></i><i></i><i></i></summary>
-    <nav class="menu-panel" aria-label="Menu"><a href="#how">How it works</a><a href="#watch" data-video-ui hidden>Watch</a><a href="#standards">How we check</a><a href="#pricing">Price</a><a href="#find-your-fit">Find Your Fit</a><a href="#free-help">Free tools</a><a href="#faq">Questions</a><a href="/portal/">Client sign in</a><a class="go" href="/start/">Start free</a></nav>
+    <nav class="menu-panel" aria-label="Menu"><a href="#how">How it works</a><a href="#standards">How we check</a><a href="#pricing">Price</a><a href="#fields">Is this for you?</a><a href="#find-your-fit">Find Your Fit</a><a href="#free-help">Free tools</a><a href="#faq">Questions</a><a href="/portal/">Client sign in</a><a class="go" href="/start/">Start free</a></nav>
   </details>
 </div></header>
 
 <main id="main">
-<section class="hero">
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="stars" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="voice where">Job search help in New Jersey and the New York City area</p>
-      <h1>Real jobs that fit you. Posted pay on every one.</h1>
-      <p class="lede">We find the jobs. You pick. We tailor your resume. You send it.</p>
-      <div class="cta cta-main"><a class="btn gold" href="/start/">Start my free 7 days</a></div>
-      <p class="price-line" id="heroPrice">No card. 7 days free, then <b>$99 a month</b>.</p>
-      <div class="seg">
-        <p class="seg-label" id="segl">Show me sample jobs for</p>
-        <div class="seg-row" role="group" aria-labelledby="segl">
-          <button type="button" data-lvl="hourly" aria-pressed="false">Hourly and entry level</button>
-          <button type="button" data-lvl="pro" aria-pressed="true">Professional</button>
-          <button type="button" data-lvl="exec" aria-pressed="false">Senior and executive</button>
-        </div>
-      </div>
-      <div class="cta cta-more"><a class="btn ghost" href="#find-your-fit">See how Find Your Fit works</a></div>
-    </div>
-    <div class="deck">
-      <span class="deck-tag">Sample jobs, made up for this demo</span>
-      <div class="cards" id="cards">
-        <article class="jcard"><p class="jt">Staff Accountant</p><p class="pay">$70,000 to $82,000</p><p class="src">Posted by the employer</p><p class="co">Demo Manufacturing, remote in NJ</p><div class="pills"><span class="pill ok">Meets your floor</span><span class="pill">Remote</span><span class="pill fresh">Rechecked daily</span></div><p class="why">Month-end close and reconciliations are the core of the role, and of your resume.</p></article>
-        <article class="jcard"><p class="jt">Account Manager</p><p class="pay">$78,000 to $92,000</p><p class="src">Posted by the employer</p><p class="co">Sample Insurance Partners, Roseland, NJ</p><div class="pills"><span class="pill ok">Meets your floor</span><span class="pill">Hybrid, 3 days</span><span class="pill fresh">Rechecked daily</span></div><p class="why">Your book-of-business experience matches the first three requirements.</p></article>
-        <article class="jcard"><p class="jt">Office Manager</p><p class="pay">$62,000 to $72,000</p><p class="src">Posted by the employer</p><p class="co">Example Co., Red Bank, NJ</p><div class="pills"><span class="pill ok">Meets your floor</span><span class="pill">Hybrid</span><span class="pill fresh">Rechecked daily</span></div><p class="why">You ran the front office for a busy practice. About 15 minutes from home.</p></article>
-      </div>
-      <div class="deck-btns"><button type="button" class="b-no" id="bNo">Pass</button><button type="button" class="b-yes" id="bYes">Yes</button></div>
-      <p class="deck-note" id="deckNote" aria-live="polite">Drag a card, tap a button, or use your arrow keys.</p>
-    </div>
-  </div>
-  <div class="horizon" aria-hidden="true">
-    <svg viewBox="0 0 1440 210" preserveAspectRatio="xMidYMax slice" focusable="false">
-      <g class="rays" stroke="#F6D27A" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M720 40V8M640 58l-22-26M800 58l22-26M585 100l-32-14M855 100l32-14"/></g>
-      <g class="sunp"><circle class="sun" cx="720" cy="150" r="74" fill="#F4C95D"/></g>
-      <path class="hill-a" d="M0 150c240-34 420-34 720 0s480 34 720 0v60H0z" fill="#1B2F55"/>
-      <path d="M0 176c300-30 520-10 760 6s430 6 680-14v42H0z" fill="#10213A"/>
-      <path d="M722 152c-8 14 30 20 22 34s-70 14-58 24" fill="none" stroke="#FBF6EE" stroke-width="13" stroke-linecap="round"/>
-      <path d="M722 152c-8 14 30 20 22 34s-70 14-58 24" fill="none" stroke="#E3B341" stroke-width="2" stroke-dasharray="6 9" stroke-linecap="round"/>
-    </svg>
-  </div>
-</section>
+<div id="road" class="road-box"><canvas id="roadView" aria-hidden="true"></canvas><i id="roadSvh" aria-hidden="true"></i>
 
-<section class="sec" id="how"><span class="anc" id="first-week"></span><div class="wrap">
-  <div class="sec-head"><p class="voice">No guessing about what happens next</p><h2>How it works.</h2></div>
+<section class="stop hero in" id="top"><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/1-start-tall.webp?v=sp-20261223road"><img src="/img/road/1-start.webp?v=sp-20261223road" alt="" width="1600" height="900" fetchpriority="high" decoding="async"></picture><div class="say">
+  <h1>Real jobs that fit you. Posted pay on every one.</h1>
+  <p class="lede">We find the jobs. You pick. We tailor your resume. You send it.</p>
+  <div class="row"><a class="btn big" href="/start/">Start my free 7 days</a><p class="price-line" id="heroPrice">No card. 7 days free, then <b>$99 a month</b>.</p></div>
+  <p class="watch" id="watch" data-video-ui hidden><button type="button" class="link" data-video>Watch how it works</button> <span id="sLen" class="len" hidden></span></p>
+  <p class="where">Job search help in New Jersey and the New York City area</p>
+</div></section>
+
+<section class="stop" id="how"><span class="anc" id="first-week"></span><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/2-ask-tall.webp?v=sp-20261223road"><img src="/img/road/2-ask.webp?v=sp-20261223road" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture><div class="say half">
+  <h2>How it works.</h2>
   <ol class="week">
-    <li><span class="sam-live sam-c" data-pose="think" data-move="tick" data-once="week-1"><img class="sam sam-step" src="/img/sam/sam-think.svg?v=sp-20261115sam" alt="" width="64" height="94" loading="lazy" decoding="async"></span><p class="when">Day 1</p><h3>Tell us what you want</h3><p>About 3 minutes. We ask for your resume, the jobs you want, where, and your lowest pay.</p></li>
-    <li><span class="sam-live sam-c" data-pose="check" data-move="tick" data-once="week-2"><img class="sam sam-step" src="/img/sam/sam-check.svg?v=sp-20261115sam" alt="" width="64" height="94" loading="lazy" decoding="async"></span><p class="when">Within 2 business days</p><h3>We set up your search</h3><p>We review your answers and resume, email you the job titles we suggest, and build your search around them.</p></li>
-    <li><span class="sam-live sam-c" data-pose="point" data-move="tick" data-once="week-3"><img class="sam sam-step" src="/img/sam/sam-point.svg?v=sp-20261115sam" alt="" width="64" height="94" loading="lazy" decoding="async"></span><p class="when">After setup</p><h3>Matches arrive</h3><p>We aim for 5 to 10 matches a week, best fit first. Each one is checked on the employer's site, with posted pay.</p></li>
-    <li><span class="sam-live sam-c" data-pose="hold" data-move="tick" data-once="week-4"><img class="sam sam-step" src="/img/sam/sam-hold.svg?v=sp-20261115sam" alt="" width="64" height="94" loading="lazy" decoding="async"></span><p class="when">When you say yes</p><h3>Your documents are ready</h3><p>Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes. You apply.</p></li>
+    <li><h3>Day 1: tell us what you want</h3><p>About 3 minutes. We ask for your resume, the jobs you want, where, and your lowest pay.</p></li>
+    <li><h3>Within 2 business days: we set up your search</h3><p>We review your answers and resume, email you the job titles we suggest, and build your search around them.</p></li>
+    <li><h3>After setup: matches arrive</h3><p>We aim for 5 to 10 matches a week, best fit first.</p></li>
   </ol>
 </div></section>
 
-<section class="theater" id="watch" data-video-ui hidden><div class="wrap">
-  <div>
-    <h2>New here? Start with this. Takes a minute.</h2>
+<section class="stop" id="standards"><span class="anc" id="promise"></span><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/3-check-tall.webp?v=sp-20261223road"><img src="/img/road/3-check.webp?v=sp-20261223road" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture><div class="say half">
+  <h2>Every job passes 10 checks before you see it.</h2>
+  <div class="posts" role="group" aria-label="Sample postings, made up">
+    <button type="button" class="post" data-p="0" aria-pressed="true">Customer Success</button><button type="button" class="post" data-p="1" aria-pressed="false">Sales Associate</button><button type="button" class="post" data-p="2" aria-pressed="false">Operations Analyst</button>
   </div>
-  <button type="button" class="screen" data-video aria-label="Play the welcome video">
-    <span class="cap"><em>Steady Path Careers</em>Here is how it works, start to finish.</span>
-    <span class="play" aria-hidden="true"></span>
-    <svg viewBox="0 0 330 120" aria-hidden="true" focusable="false"><circle cx="165" cy="92" r="46" fill="#F8D774"/><path d="M0 92c60-14 110-14 165 0s110 14 165 0v28H0z" fill="#1B2F55"/></svg>
-    <span class="len" id="sLen" hidden></span>
-  </button>
+  <div class="ticket">
+    <p class="tjob"><b id="tTitle">Customer Success Manager</b>, <span id="tMeta">Example Co., Morristown, NJ</span>. <span id="tPay">$85,000 to $98,000 a year</span></p>
+    <ol class="steps" id="tSteps" aria-label="5 of the 10 checks">
+      <li class="on pass"><i>✓</i><div><b>The employer's own posting</b><small>Found on the company careers page.</small></div></li>
+      <li class="on pass"><i>✓</i><div><b>Pay stated by the employer</b><small>$85,000 to $98,000 per year.</small></div></li>
+      <li class="on pass"><i>✓</i><div><b>Still open</b><small>Open and taking applications.</small></div></li>
+      <li class="on pass"><i>✓</i><div><b>In your area, or remote for your state</b><small>Hybrid, about 35 minutes from home.</small></div></li>
+      <li class="on pass"><i>✓</i><div><b>Pay that can reach your floor</b><small>$85,000 to $98,000. Your floor is $80,000.</small></div></li>
+    </ol>
+    <p class="verdict pass" id="tVerdict" role="status">Passed. Sent to your portal with the pay and why it fits.</p>
+  </div>
+  <p class="fine">Made-up postings, 5 of the 10 checks. <a href="/how-we-check/#checks">See all 10</a></p>
 </div></section>
 
-<section class="sec band-mint" id="standards"><span class="anc" id="promise"></span><span class="anc" id="about"></span><div class="wrap">
-  <div class="sec-head">
-    <p class="voice">What a job board won't do for you</p>
-    <h2>Every job passes 10 checks before you see it.</h2>
-  </div>
-  <div class="chk">
-    <div class="posts" role="group" aria-label="Sample postings">
-      <button type="button" class="post" data-p="0" aria-pressed="true"><b>Customer Success Manager</b><span>Example Co. Found on the employer's careers page.</span></button>
-      <button type="button" class="post" data-p="1" aria-pressed="false"><b>Sales Associate</b><span>Sample Retail Group. Found on a job board.</span></button>
-      <button type="button" class="post" data-p="2" aria-pressed="false"><b>Operations Analyst</b><span>Demo Partners. Found on a job board.</span></button>
-      <p class="fine">These three postings are made up to show how the checks work.</p>
-    </div>
-    <div class="ticket">
-      <div class="tjob"><p class="tpay" id="tPay">$85,000 to $98,000 a year</p><h3 id="tTitle">Customer Success Manager</h3><p class="meta" id="tMeta">Example Co., Morristown, NJ</p></div>
-      <div class="tlist">
-      <ol class="steps" id="tSteps" aria-label="5 of the 10 checks">
-        <li class="on pass"><i>✓</i><div><b>The employer's own posting</b><small>Found on the company careers page.</small></div></li>
-        <li class="on pass"><i>✓</i><div><b>Pay stated by the employer</b><small>$85,000 to $98,000 per year.</small></div></li>
-        <li class="on pass"><i>✓</i><div><b>Still open</b><small>Open and taking applications.</small></div></li>
-        <li class="on pass"><i>✓</i><div><b>In your area, or remote for your state</b><small>Hybrid, about 35 minutes from home.</small></div></li>
-        <li class="on pass"><i>✓</i><div><b>Pay that can reach your floor</b><small>$85,000 to $98,000. Your floor is $80,000.</small></div></li>
-      </ol>
-      <p class="verdict pass" id="tVerdict" role="status">Passed. Sent to your portal with the pay and why it fits.</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="hold">
-    <div><h3>You send every application</h3><p>We never apply in your name, log into your accounts or contact employers as you.</p></div>
-    <div><h3>Pay up front</h3><p>Every job we send shows pay as the employer posted it. No posted pay, no job.</p></div>
-    <div><h3>Checked again every day</h3><p>A daily posting check marks any job that has closed since we sent it.</p></div>
-    <div><h3>AI does the work, with checks</h3><p>Automated checks test every match and document. A person answers your questions within 1 business day.</p></div>
-  </div>
-  <p class="more">The demo shows 5 of the 10. <a href="/how-we-check/#checks">See all 10 checks, in order</a></p>
-  <p class="more founder">Steady Path Careers is run by its founder, Sherif Mehanni. <a href="/about/">Meet the founder</a></p>
-</div></section>
-
-<!-- r47: the phone Start free bar sits here in the page order (it is pinned to the bottom edge by CSS), so Tab reaches its link right after the first section, when the bar is showing -->
-<div class="stickbar" id="startBar" hidden><a class="btn gold" href="/start/">Start free</a><span>7 days, no card. Then $99 a month only if you choose to continue.</span></div>
-
-<section class="sec band-gold" id="pricing"><div class="wrap price">
-  <div class="price-sam"><img class="sam sam-hold" src="/img/sam/sam-hold.svg?v=sp-20261115sam" alt="" width="170" height="250" loading="lazy" decoding="async"></div>
-  <div class="pbox" id="pbox">
-    <p class="big">Free for 7 days</p>
-    <a class="btn gold" href="/start/">Start free</a>
-    <p class="then">Then <b>$99 a month</b> if you continue.</p>
-    <ul><li>No card to start</li><li>Nothing renews or charges during the trial</li><li>When you're hired, tap I got hired, then Confirm, and billing stops that day</li></ul>
-    <p class="terms">If you continue, your plan renews every month until you cancel, and you can cancel anytime online.</p>
+<section class="stop" id="posted-pay"><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/4-pay-tall.webp?v=sp-20261223road"><img src="/img/road/4-pay.webp?v=sp-20261223road" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture><div class="say">
+  <h2>No posted pay, no job.</h2>
+  <p class="lede payline">Every job we send shows pay as the employer posted it.</p>
+  <div class="deck" id="deck">
+    <div class="seg" role="group" aria-label="Show me sample jobs for"><button type="button" data-lvl="hourly" aria-pressed="false">Hourly and entry level</button><button type="button" data-lvl="pro" aria-pressed="true">Professional</button><button type="button" data-lvl="exec" aria-pressed="false">Senior and executive</button></div>
+    <div class="job"><p class="pay" id="samplePay">$78,000 to $92,000</p><p class="jt"><b id="sampleTitle">Account Manager</b>, <span id="sampleCo">Sample Insurance Partners, Roseland, NJ</span></p><p class="why"><b>Why it fits:</b> <span id="sampleWhy">Your book-of-business experience matches the first three requirements.</span></p></div>
+    <div class="acts"><button type="button" id="bNo">Pass</button><button type="button" class="yes" id="bYes">Yes</button></div>
+    <p class="deck-note" id="deckNote" aria-live="polite">Sample jobs, made up. Try Pass or Yes.</p>
   </div>
 </div></section>
 
-<section class="sec" id="tailor"><span class="anc" id="see"></span><div class="wrap">
-  <div class="sec-head"><h2>What happens when you say yes</h2></div>
-  <div class="tailor">
+<section class="stop" id="tailor"><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/5-documents-tall.webp?v=sp-20261223road"><img src="/img/road/5-documents.webp?v=sp-20261223road" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture><div class="say half">
+  <h2>You say yes. Your documents are ready.</h2>
+  <p>Your resume, cover letter and interview prep usually arrive within 1 to 2 business days of your Yes. You apply.</p>
+  <p><a href="#see">See a resume line before and after</a></p>
+</div></section>
+
+<section class="stop" id="pricing"><picture class="view" aria-hidden="true"><source media="(max-aspect-ratio: 82/100)" srcset="/img/road/6-price-tall.webp?v=sp-20261223road"><img src="/img/road/6-price.webp?v=sp-20261223road" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture><div class="say">
+  <h2>Our own price is posted too.</h2>
+  <div class="plan"><div><p class="big">Free for 7 days</p><p class="then">Then <b>$99 a month</b> if you continue.</p><a class="btn big" href="/start/">Start free</a></div>
+  <div><ul><li>No card to start</li><li>Nothing renews or charges during the trial</li><li>When you're hired, tap I got hired, then Confirm, and billing stops that day</li></ul><p class="terms">If you continue, your plan renews every month until you cancel, and you can cancel anytime online.</p></div></div>
+</div></section>
+</div>
+<script>/* the road's two looks (_tools/sam/3d/road.src.js): do the words fit above the scene in this window, and how to change look, or take a new window size, without moving the reader to another part of the page */
+window.SPLook=(function(w,d,h){var S=[],y=0,H=0,W=0;
+function all(s,e){return [].slice.call((e||d).querySelectorAll(s))}
+function fits(more){var c=d.getElementById('roadView').clientWidth,v=d.getElementById('roadSvh').offsetHeight||w.innerHeight,tall=c/v<.82,most=tall?[.62,.64,.64,.62,.64,.71]:[.86,.86,.76,.62,.86,.62];
+var foot=all('.stop .say').map(function(s){var t=s.getBoundingClientRect().top;return Math.max.apply(0,all('*',s).filter(function(e){return e.parentNode===s&&e.offsetHeight&&w.getComputedStyle(e).position!=='absolute'}).map(function(e){return e.getBoundingClientRect().bottom-t}))});
+return{tall:tall,svh:v,foot:foot,ok:foot.every(function(f,i){return f<=v*(most[i]+(more||0))})}}
+function note(){y=w.pageYOffset;H=w.innerHeight;W=w.innerWidth;S=all('.stop,.rest>*').filter(function(e){return e.offsetHeight}).map(function(e){var b=e.getBoundingClientRect();return[e,b.top+y,b.height]})}
+function at(){var m=y+H/2,r=S[0];S.forEach(function(s){if(s[1]<=m)r=s});return[r[0],(m-r[1])/(r[2]||1)]}
+function back(p){h.style.overflowAnchor='none';w.requestAnimationFrame(function(){w.requestAnimationFrame(function(){h.style.overflowAnchor=''})});var e=p[0],b=e.getBoundingClientRect(),t=b.top+w.pageYOffset;w.scrollTo(0,e.id==='top'?0:!e.classList.contains('stop')?t+p[1]*b.height-w.innerHeight/2:h.classList.contains('road')?t+(b.height-d.getElementById('roadSvh').offsetHeight)/2:t);note()}
+function plain(p){if(!h.classList.contains('road'))return;if(!p){note();p=at()}h.style.overflowAnchor='none';h.classList.remove('road','road-on','ink');back(p);w.dispatchEvent(new Event('sp-road'))}
+w.addEventListener('scroll',function(){if(w.innerHeight===H&&w.innerWidth===W)y=w.pageYOffset},{passive:true});/* at a new window size the browser moves the page before anyone is told: that move is not the reader's */
+if(w.ResizeObserver)d.addEventListener('DOMContentLoaded',function(){new ResizeObserver(function(){if(w.innerHeight===H&&w.innerWidth===W)note()}).observe(d.querySelector('.rest'))});/* an answer was opened: things below it are somewhere else now */
+if(h.classList.contains('road')&&!fits().ok)h.classList.remove('road');
+return{fits:fits,note:note,at:at,back:back,plain:plain}})(window,document,document.documentElement)</script>
+
+<div class="rest">
+<section class="sec" id="see"><div class="wrap">
+  <h2>What happens when you say yes</h2>
+  <div class="two">
     <div>
       <div class="tabs" role="group" aria-label="Sample field"><button type="button" data-t="0" aria-pressed="true">Nursing</button><button type="button" data-t="1" aria-pressed="false">IT</button><button type="button" data-t="2" aria-pressed="false">Sales</button></div>
       <div class="sheet">
@@ -183,7 +146,18 @@
   </div>
 </div></section>
 
-<section class="sec band-sky" id="find-your-fit"><div class="wrap fit">
+<section class="sec" id="about"><div class="wrap">
+  <h2>What stays true for every client</h2>
+  <div class="hold">
+    <div><h3>You send every application</h3><p>We never apply in your name, log into your accounts or contact employers as you.</p></div>
+    <div><h3>Pay up front</h3><p>Every job we send shows pay as the employer posted it. No posted pay, no job.</p></div>
+    <div><h3>Checked again every day</h3><p>A daily posting check marks any job that has closed since we sent it.</p></div>
+    <div><h3>AI does the work, with checks</h3><p>Automated checks test every match and document. A person answers your questions within 1 business day.</p></div>
+  </div>
+  <p class="more">Steady Path Careers is run by its founder, Sherif Mehanni. <a href="/about/">Meet the founder</a></p>
+</div></section>
+
+<section class="sec sky" id="find-your-fit"><div class="wrap two">
   <figure class="radar-fig">
   <svg class="radar" viewBox="-80 0 580 380" role="img" aria-label="Sample interest chart with six areas" focusable="false">
     <g fill="none" stroke="var(--line)" stroke-width="1.5"><polygon points="210,40 340,115 340,265 210,340 80,265 80,115"/><polygon points="210,90 297,140 297,240 210,290 123,240 123,140"/><polygon points="210,140 253,165 253,215 210,240 167,215 167,165"/></g>
@@ -193,22 +167,20 @@
   <figcaption>Sample chart, made up for this page.</figcaption>
   </figure>
   <div>
-    <p class="voice" style="font-size:1.2rem;color:var(--ink-2);margin-bottom:10px">Not sure what fits?</p>
-    <h2>Find Your Fit</h2>
+    <h2>Not sure what fits? Find Your Fit</h2>
     <ul><li>30 quick questions, <span aria-hidden="true">~</span><span class="sr">about </span>10 minutes, no wrong answers.</li><li>Your top interests and 5 job titles that align.</li><li>Want to go further? A full 60-question version, <span aria-hidden="true">~</span><span class="sr">about </span>15 to 20 minutes, replaces your first results.</li></ul>
     <p class="fit-where">The quiz is waiting for you in your portal.</p>
     <p class="credit">Built on the O*NET&reg; Mini Interest Profiler from the U.S. Department of Labor, Employment and Training Administration. Optional: your matches keep coming either way.</p>
-    <a class="btn navy" href="/start/">Start free. The quiz is in your portal.</a>
+    <a class="btn" href="/start/">Start free. The quiz is in your portal.</a>
   </div>
 </div></section>
 
-
-
-<section class="sec band-paper" id="fields"><div class="wrap">
-  <div class="sec-head"><p class="voice">Entry level to executive</p><h2>Is this for you?</h2><p class="lede">People in New Jersey, New York City, Long Island, Westchester and Rockland, people moving here, and remote workers. Don't see your field? Pick "Other" on the form.</p></div>
+<section class="sec" id="fields"><div class="wrap">
+  <h2>Is this for you?</h2>
+  <p class="lede">People in New Jersey, New York City, Long Island, Westchester and Rockland, people moving here, and remote workers. Don't see your field? Pick "Other" on the form.</p>
   <div class="foryou" id="fit">
-    <div class="yes"><h3>A good fit if you</h3><ul><li>Live in NJ, NYC, Long Island, Westchester or Rockland, are moving here, or want remote work</li><li>Have work history to build on, even with gaps</li><li>Want fewer, better jobs instead of hundreds of links</li><li>Will answer Yes, No or Question within a few days</li></ul></div>
-    <div class="no"><h3>Not a fit if you</h3><ul><li>Want someone to apply in your name or log into your accounts</li><li>Need a guaranteed job or a guaranteed salary</li><li>Want anything on your resume that isn't true</li><li>Want a recruiter or an executive search firm</li></ul></div>
+    <div class="ans"><span class="sam-live sam-c" data-pose="hold" data-move="thumbs" data-once="home-fit" data-idle="on"><img class="sam" src="/img/sam/3d/sam-hold.webp?v=sp-20261223road" alt="" width="150" height="220" loading="lazy" decoding="async"></span><div class="yes"><h3>A good fit if you</h3><ul><li>Live in NJ, NYC, Long Island, Westchester or Rockland, are moving here, or want remote work</li><li>Have work history to build on, even with gaps</li><li>Want fewer, better jobs instead of hundreds of links</li><li>Will answer Yes, No or Question within a few days</li></ul></div></div>
+    <div class="ans"><span class="sam-live sam-c" data-pose="shrug" data-move="no" data-once="home-notfit"><img class="sam" src="/img/sam/3d/sam-shrug.webp?v=sp-20261223road" alt="" width="150" height="220" loading="lazy" decoding="async"></span><div class="no"><h3>Not a fit if you</h3><ul><li>Want someone to apply in your name or log into your accounts</li><li>Need a guaranteed job or a guaranteed salary</li><li>Want anything on your resume that isn't true</li><li>Want a recruiter or an executive search firm</li></ul></div></div>
   </div>
 </div>
   <div class="ticker" aria-hidden="true"><div id="tk1"></div></div>
@@ -216,24 +188,24 @@
   <p class="wrap fields-text"><b>Fields we work in:</b> office and customer service, payroll, HR and finance, sales and insurance, nursing and healthcare, healthcare admin and dental, IT and tech, construction and skilled trades, warehouse, logistics and driving, schools and public service, facilities, retail and hospitality, and senior leadership.</p>
 </section>
 
-<section class="sec" id="free-help"><div class="wrap">
-  <div class="sec-head"><p class="voice">Free, with or without an account</p><h2>Tools you can use today.</h2></div>
-  <div class="tools cards">
-    <a href="/free/ghost-check/"><span class="ti ti-mint" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3a7 7 0 0 0-7 7v10l2.3-1.7L9.7 20 12 18.3 14.3 20l2.4-1.7L19 20V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/></svg></span><h3>Ghost job checker</h3><p>Paste a job link and see whether the posting is still open before you spend an evening on it.</p></a>
-    <a href="/pay/"><span class="ti ti-gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M16.5 7.5c-.8-1.3-2.4-2-4.3-2-2.5 0-4.2 1.3-4.2 3.2 0 4.4 8.7 2.3 8.7 6.6 0 1.9-1.8 3.2-4.5 3.2-2 0-3.7-.8-4.5-2.2M12 3v2.5M12 18.5V21"/></svg></span><h3>Pay lookup</h3><p>Typical pay for a job in New Jersey or New York, from government data.</p></a>
-    <a href="/free/follow-up-scripts/"><span class="ti ti-sky" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><h3>Follow-up scripts</h3><p>What to write after you apply, after an interview, and when it goes quiet.</p></a>
-    <a href="/free/tracker/"><span class="ti ti-coral" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg></span><h3>Job search tracker</h3><p>One place for every application and next step.</p></a>
-    <a href="/free/laid-off-72-hours/"><span class="ti ti-navy" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg></span><h3>Laid off? The first 72 hours</h3><p>What to file, what to ask for, and what can wait.</p></a>
-    <a href="/level-up/"><span class="ti ti-mint" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4v-4.5M21.5 9.5V15"/></svg></span><h3>Level Up</h3><p>Licenses, certifications and training, and how New Jersey and New York may help pay for them.</p></a>
+<section class="sec gold" id="free-help"><div class="wrap">
+  <div class="samhead"><div><h2>Tools you can use today.</h2><p class="lede">Free, with or without an account.</p></div><span class="sam-live sam-c" data-pose="hold" data-move="present" data-once="home-tools" data-idle="on" id="toolSam"><img class="sam" src="/img/sam/3d/sam-hold.webp?v=sp-20261223road" alt="" width="170" height="250" loading="lazy" decoding="async"></span></div>
+  <div class="tools">
+    <a href="/free/ghost-check/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3a7 7 0 0 0-7 7v10l2.3-1.7L9.7 20 12 18.3 14.3 20l2.4-1.7L19 20V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/></svg><div><h3>Ghost job checker</h3><p>Paste a job link and see whether the posting is still open before you spend an evening on it.</p></div></a>
+    <a href="/pay/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M16.5 7.5c-.8-1.3-2.4-2-4.3-2-2.5 0-4.2 1.3-4.2 3.2 0 4.4 8.7 2.3 8.7 6.6 0 1.9-1.8 3.2-4.5 3.2-2 0-3.7-.8-4.5-2.2M12 3v2.5M12 18.5V21"/></svg><div><h3>Pay lookup</h3><p>Typical pay for a job in New Jersey or New York, from government data.</p></div></a>
+    <a href="/free/follow-up-scripts/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><div><h3>Follow-up scripts</h3><p>What to write after you apply, after an interview, and when it goes quiet.</p></div></a>
+    <a href="/free/tracker/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><div><h3>Job search tracker</h3><p>One place for every application and next step.</p></div></a>
+    <a href="/free/laid-off-72-hours/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><div><h3>Laid off? The first 72 hours</h3><p>What to file, what to ask for, and what can wait.</p></div></a>
+    <a href="/level-up/"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4v-4.5M21.5 9.5V15"/></svg><div><h3>Level Up</h3><p>Licenses, certifications and training, and how New Jersey and New York may help pay for them.</p></div></a>
   </div>
 </div></section>
-
 
 <dialog class="vid" id="vid" aria-label="Welcome video"><div class="box" id="vidBox"></div><p class="vnote">The form now takes about 3 minutes. New sign-ups get 7 free days.</p><details class="vtx"><summary>Read the transcript</summary><p>Here is how Steady Path works, start to finish. Start free. Answer a few questions about the work you want. It takes about 3 minutes, and there is no card. Steady Path finds real openings near you, and checks each one on the employer's own site, with the pay as posted. Say yes to a job, and you get a resume and cover letter written for it. Read them and ask for changes before anything is used. You send every application yourself. Steady Path shows you where and how, step by step. Your portal keeps track of when to follow up, with the note already drafted. Got an interview? Practice common questions and save your best stories. Got an offer? Check it against the posted pay before you answer. Free for 7 days. Then $99 a month, only if you choose to continue. Ready when you are. Start free at steadypathcareers.com.</p></details><button type="button" class="x" id="vidX">Close</button></dialog>
 
 <section class="sec" id="questions"><div class="wrap">
+  <div class="samhead"><h2>Questions people ask</h2><span class="sam-live sam-c" data-pose="rest" data-move="listen" data-once="home-faq" data-idle="on" id="faqSam"><img class="sam" src="/img/sam/3d/sam-rest.webp?v=sp-20261223road" alt="" width="150" height="220" loading="lazy" decoding="async"></span></div>
   <div class="faq" id="faq">
-    <h2>Questions people ask</h2>
+    
     <details><summary>Who does the work?</summary><p>Most of it is automated. An AI service (Claude, by Anthropic) finds and checks your matches, drafts your tailored documents and drafts answers to your questions. Every match gets a live posting check and an automated fact check before it reaches your portal, and every document is checked automatically against your own resume. A person answers your questions within 1 business day and reviews anything the checks can&#39;t confirm. You approve every document and send every application yourself.</p></details>
     <details><summary>Do you apply for me?</summary><p>No. You submit every application yourself, with the tailored resume and cover letter prepared for that job. Steady Path Careers never applies in your name, logs into your accounts or contacts employers or recruiters for you.</p></details>
     <details><summary>Can you guarantee me a job?</summary><p>No one honestly can. What Steady Path Careers promises is the process: real openings, real pay, documents that only say what&#39;s true, and every step tracked in your portal.</p></details>
@@ -241,28 +213,19 @@
     <details><summary>Can I cancel anytime?</summary><p>During your free days there is nothing to cancel. No card is on file then, and you only pay if you choose to continue at $99 a month. When you're hired, tap I got hired, then Confirm, and billing stops that day. If you keep going after your free days, your plan renews monthly until you cancel. There is no minimum: cancel anytime online from your portal, or by emailing hello@steadypathcareers.com, and cancelling stops your plan from renewing. If you cancel within 3 business days of your first payment, you get a full refund. See the <a href="/terms/">terms</a>.</p></details>
     <details><summary>How many jobs will I get?</summary><p>We aim for 5 to 10 matches a week. Fewer if the market is thin for your field, because only jobs that pass a live check are sent.</p></details>
     <details><summary>Who sees my information?</summary><p>Your files are kept in password-protected accounts (Supabase and Google) used only for Steady Path Careers. Your resume, intake answers and questions are processed by an AI service (Claude, by Anthropic) to find your matches, draft your documents and answer your questions. A person reads your questions to answer them, and sees your files when a document is held for review. No employees or outside partners access client files. Your documents are shared with you by private link, so anyone who has the link can open them. Keep portal emails to yourself. Your information is never sold or shared with employers. The full list of tools is in the <a href="/privacy/">privacy policy</a>.</p></details>
-    <p class="faq-all"><a href="/questions/">See all 19 questions</a></p>
-  </div>
+    <p class="faq-all"><a href="/questions/">See all 19 questions</a></p></div>
 </div></section>
 
 <!-- app-badges: written by _tools/app_badges.py from _tools/app_badges.json; never edit by hand -->
 <section class="getapp" id="get-the-app" aria-labelledby="getappH"><style>.sbadges{display:flex;flex-wrap:wrap;gap:12px}.sbadge{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px 8px 14px;border-radius:14px;background:var(--ink);color:var(--page);text-decoration:none;line-height:1.15;font-family:inherit;transition:transform .15s ease}.sbadge:hover{transform:translateY(-1px)}.sbadge:focus-visible{outline:3px solid var(--focus,var(--navy));outline-offset:3px}.sbadge svg{flex:none}.sbadge small{display:block;font-size:.75rem;font-weight:600}.sbadge b{display:block;font-size:1.05rem;font-weight:800;letter-spacing:-.01em}.getapp{padding:clamp(40px,6vw,64px) 0;border-top:1px solid var(--line)}.getapp-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px}.getapp h2{font-size:clamp(1.5rem,3vw,2rem)}.getapp-tx p{margin-top:8px;color:var(--ink-2,var(--muted));max-width:34em}@media (max-width:480px){.getapp .sbadges{width:100%}.getapp .sbadge{flex:1 1 100%;justify-content:center}}@media (prefers-reduced-motion:reduce){.sbadge{transition:none}.sbadge:hover{transform:none}}</style><div class="wrap getapp-in"><div class="getapp-tx"><h2 id="getappH">Already a client? Get the app</h2><p>New here? You sign up on this website, not in the app, so start here first.</p></div><div class="sbadges"><a class="sbadge" data-store="play" href="https://play.google.com/store/apps/details?id=com.steadypathcareers.app" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg><span><small>Get it on </small><b>Google Play</b></span></a></div></div></section>
 <!-- /app-badges -->
 
-<section class="close">
-  <div class="wrap"><span class="sam-live sam-c" data-pose="cheer" data-move="wave" data-timing="focus" data-once="home-close"><img class="sam sam-cheer" src="/img/sam/sam-cheer.svg?v=sp-20261115sam" alt="" width="150" height="220" loading="lazy" decoding="async"></span><h2>Ready when you are.</h2><p>Start with the free tools today, or sign up for Find Your Fit and get job matches we&#39;ve checked.</p><a class="btn gold" href="/start/">Start free</a></div>
-  <svg viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-    <g stroke="#FBE7A6" stroke-width="7" stroke-linecap="round"><path d="M720 34V2M610 58l-26-30M830 58l26-30M520 120l-40-18M920 120l40-18M470 196l-44-4M970 196l44-4"/></g>
-    <circle cx="720" cy="196" r="118" fill="#F8D774"/>
-    <path d="M0 196c240-34 420-34 720 0s480 34 720 0v64H0z" fill="#1B2F55"/>
-    <path d="M0 226c300-30 520-10 760 6s430 6 680-14v42H0z" fill="#0B1830"/>
-    <path d="M722 198c-10 16 36 22 26 38s-84 14-70 26" fill="none" stroke="#FBF6EE" stroke-width="16" stroke-linecap="round"/>
-  </svg>
-</section>
+<section class="close"><div class="wrap"><div><h2>Ready when you are.</h2><p>Start with the free tools today, or sign up for Find Your Fit and get job matches we&#39;ve checked.</p><a class="btn big" href="/start/">Start free</a><p class="small">7 days, no card. Then $99 a month only if you choose to continue.</p></div><span class="sam-live sam-c" data-pose="cheer" data-move="wave" data-once="home-close" data-timing="focus" data-idle="on"><img class="sam" src="/img/sam/3d/sam-cheer.webp?v=sp-20261223road" alt="" width="210" height="308" loading="lazy" decoding="async"></span></div></section>
+</div>
 </main>
 <footer><div class="wrap"><a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="30" height="30" loading="lazy">Steady Path Careers</a><nav aria-label="Footer"><a href="/services/">What you get</a><a href="/sample/">Sample report</a><a href="/pay/">Pay lookup</a><a href="/guides/">Guides</a><a href="/free/">Free tools</a><a href="/about/">About</a><a href="https://calendar.app.google/8wyFoDK5k6k1iamT9" target="_blank" rel="noopener">Book a call</a><a href="/app/">Get the app (add to your phone)</a><a href="/portal/">Client sign in</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="https://www.instagram.com/steadypathcareershq/" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/company/steadypathcareers/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@Steadypathcareershq" target="_blank" rel="noopener">YouTube</a></nav><p class="where"><span>&copy; 2026 Steady Path Careers</span><span>Monmouth County, New Jersey</span><a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a><a href="tel:+17327590008">(732) 759-0008</a></p></div></footer>
-<script defer src="/assets/home-r37.js?v=sp-20261215r13"></script>
-<script defer src="/assets/sam-live.js?v=sp-20261222s"></script>
+<script defer src="/assets/home.js?v=sp-20261223road"></script>
+<script defer src="/assets/sam-live.js?v=sp-20261223road"></script>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6f62d1e0e28847dcab6b431376defda9"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

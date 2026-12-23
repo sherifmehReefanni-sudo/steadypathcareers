@@ -886,3 +886,89 @@ def test_the_help_address_fits_at_twice_the_text_size(open_page, width):
     page.evaluate("() => { const all = [...document.querySelectorAll('footer.help, footer.help *')], px = all.map(e => parseFloat(getComputedStyle(e).fontSize)); all.forEach((e, i) => { e.style.fontSize = px[i] * 2 + 'px'; }); }")
     right = page.evaluate("Math.max(...[...document.querySelectorAll('footer.help a')].flatMap(e => [...e.getClientRects()].map(r => r.right)))")
     assert right <= width, 'the address ends at %d of %d px' % (right, width)
+
+
+# ---- round 8 (Dec 23, 2026): left Stripe's page without paying (me.billing.recheck), a refused second start, no empty box ----
+RECHECK = {'action': 'planCheck', 't': 'demo', 'after': 'checkout'}
+WHOLE = dict(CARD, open=True)  # the whole me.billing of a client who may start
+STARTS = '.pz-card [data-billbuy="plan"], main.bl [data-billbuy="plan"]'
+
+
+def recheck_page(open_page, replies, billing, view='home'):
+    """the page opens with this me, and the replies are in place before it does"""
+    page = open_page(None, width=390)
+    page.clock.install()
+    page.goto(page.base + '/portal/?demo=1&v=' + view, wait_until='load'); page.clock.run_for(1500)
+    answer(page, replies)
+    page.me0 = len(actions(page, 'me'))
+    page.evaluate(SET_JS, [billing, [], TRIAL_LINK]); page.clock.run_for(1500)
+    return page
+
+
+@pytest.mark.parametrize('view', ['home', 'billing'])
+def test_left_the_checkout_unpaid_is_asked_once_and_the_start_button_comes_back(open_page, view):
+    page = recheck_page(open_page, {'planCheck': told(WHOLE)}, sent('checking', recheck=True, needsPlan=True), view)
+    assert page.evaluate('__body') == [RECHECK], page.evaluate('__body')
+    assert page.locator(STARTS).count() == 1 and CHECK not in text(page), text(page)
+    page.evaluate('b => { window.__b = b; }', CARD)
+    page.clock.run_for(3600000)
+    assert page.evaluate('__body') == [RECHECK], 'asked on a timer'
+
+
+def test_an_answer_that_says_recheck_again_never_makes_a_loop(open_page):
+    again = sent('checking', recheck=True, needsPlan=True)
+    page = recheck_page(open_page, {'planCheck': told(again, True)}, again)
+    page.clock.run_for(600000)
+    assert page.evaluate('__body') == [RECHECK] and len(actions(page, 'me')) - page.me0 <= 2, 'it asks itself again and again'
+    # the tab comes back later: a new me, which still says it, is asked for once more
+    for _ in range(2):
+        page.evaluate("() => { S.lastMe = 0; document.dispatchEvent(new Event('visibilitychange')); }"); page.clock.run_for(800)
+    assert page.evaluate('__body') == [RECHECK, RECHECK]
+
+
+def test_check_again_asks_the_same_question_after_a_lost_connection(open_page):
+    page = recheck_page(open_page, {'planCheck': 'fail'}, sent('checking', recheck=True, needsPlan=True))
+    assert page.evaluate('__body') == [RECHECK] and CHECK in text(page)
+    answer(page, {'planCheck': told(WHOLE)})
+    page.evaluate('b => { window.__b = b; }', CARD)
+    page.click('[data-pzcheck]'); page.clock.run_for(800)
+    assert page.evaluate('__body') == [RECHECK] and page.locator(STARTS).count() == 1
+
+
+@pytest.mark.parametrize('word', [None, False, 'true', 1])
+def test_without_recheck_nothing_is_asked(open_page, word):
+    page = recheck_page(open_page, {'planCheck': told(CARD)}, sent('checking', needsPlan=True, **({} if word is None else {'recheck': word})))
+    page.evaluate("() => { S.lastMe = 0; document.dispatchEvent(new Event('visibilitychange')); }"); page.clock.run_for(800)
+    assert not page.evaluate('__body')
+
+
+@pytest.mark.parametrize('error', ['checking', 'not now', 'limit', 'try again'])
+@pytest.mark.parametrize('view', ['home', 'billing'])
+def test_a_refused_start_shows_the_backends_line_and_never_opens_stripe(open_page, view, error):
+    page = portal(open_page, CARD, view)
+    said = sent('checking', needsPlan=True)
+    answer(page, {'billingConsent': {'ok': False, 'error': error, 'billing': said}})
+    page.evaluate('b => { S.demo = false; window.__b = b; }', said)
+    page.check('#billAgree'); page.click('[data-billbuy="plan"]'); page.wait_for_timeout(500)
+    assert CHECK in text(page) and page.locator('[data-billbuy="plan"]').count() == 0 and '/portal/' in page.url, text(page)
+    assert R['portal_consent_failed'] not in text(page) and page.evaluate("document.activeElement.tagName") == 'H1'
+
+
+@pytest.mark.parametrize('error', ['checking', 'not now', 'limit', 'try again'])
+@pytest.mark.parametrize('extra', [{}, {'billing': None}, {'billing': {'open': True}}, {'billing': WHOLE}], ids=['none', 'null', 'not a billing', 'the button stays'])
+def test_a_refused_start_without_a_new_line_says_todays_sentence(open_page, error, extra):
+    page = portal(open_page, CARD, 'billing')
+    answer(page, {'billingConsent': dict({'ok': False, 'error': error}, **extra)})
+    page.evaluate('S.demo = false')
+    page.check('#billAgree'); page.click('[data-billbuy="plan"]'); page.wait_for_timeout(400)
+    assert R['portal_consent_failed'] in page.locator('#blErr').inner_text() and '/portal/' in page.url
+    assert page.locator('#blErr').get_attribute('role') == 'alert' and page.locator('[data-billbuy="plan"]').is_enabled()
+
+
+def test_no_empty_box_for_a_client_hired_earlier_with_nothing_to_cancel(open_page):
+    page = portal(open_page, sent('ended', hiredDate='2026-12-01', status='hired, canceled', needsPlan=False), 'billing')
+    assert page.locator('#blCel').count() == 0 and page.locator('.bl-manage').count() == 1
+    # with a plan still to cancel the button is there, and right after "I got hired" the thanks are
+    page = portal(open_page, dict(ACTIVE, hiredDate='2026-12-01', status='hired, active'), 'billing')
+    assert page.locator('#blCel [data-billcancel="ask"]').count() == 1
+

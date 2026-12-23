@@ -16,7 +16,8 @@
   var PORTAL = '/portal/';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function line(j) { j = j || {}; var t = [j.title, j.company].filter(function (x) { return x; }).join(' at '); return t + (j.pay ? ' (' + j.pay + ')' : ''); }
+  /* the job in words, as page text: the pay is the largest thing on it (answer.css) */
+  function line(j) { j = j || {}; var t = [j.title, j.company].filter(function (x) { return x; }).join(' at '); return esc(t) + (j.pay ? ' (<span class="pay">' + esc(j.pay) + '</span>)' : ''); }
   function show(h, html) { if (head) head.textContent = h; root.innerHTML = html; try { head.focus({ preventScroll: true }); } catch (e) {} }
   var SIGNIN = '<p>Please sign in to your portal to answer: <a href="' + PORTAL + '">steadypathcareers.com/portal/</a></p>';
   var WHY = {
@@ -43,7 +44,7 @@
   /* the answer is already saved (a reply that never arrived, or the link opened again): show it as saved (review L1) */
   function saved(d) {
     var said = /^yes/i.test(String(d.answer || '')) ? 'yes' : 'no';
-    show('Saved', '<p class="job">Saved. You said ' + said + ' to ' + esc(line(d.job) || 'this job') + '.</p>' +
+    show('Saved', '<p class="job">Saved. You said ' + said + ' to ' + (line(d.job) || 'this job') + '.</p>' +
       (said === 'yes' ? '<p>We will tailor your resume and cover letter to this job. They show up in your portal for your OK.</p>' : '') +
       '<p><a class="btn" href="' + PORTAL + '">Open your portal</a></p>');
   }
@@ -53,7 +54,7 @@
       if (d && d.error === 'already') { saved(d); return; }
       if (!d || !d.ok) { fail(d && d.error); return; }
       var yes = d.answer === 'yes';
-      show(yes ? 'Say yes to this job?' : 'Pass on this job?', '<p class="job">' + esc(line(d.job)) + '</p>' +
+      show(yes ? 'Say yes to this job?' : 'Pass on this job?', '<p class="job">' + line(d.job) + '</p>' +
         (yes ? '<p>A yes starts your resume and cover letter tailored to this job.</p>' : '') +
         '<p><button type="button" class="btn' + (yes ? ' yes' : '') + '" id="ansGo">' + (yes ? 'Yes, save my answer' : 'No, save my answer') + '</button></p>' +
         '<p class="soft">Nothing is saved until you tap the button. Changed your mind? <a href="' + PORTAL + '">Open your portal</a>.</p>');

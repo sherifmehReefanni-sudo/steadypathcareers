@@ -11,7 +11,7 @@ Every check here passes whichever way the flags are set: it reads the switch for
    The portal's add-to-home-screen links (More row, sign-in screen) say "No app store needed" exactly as before while both
    flags are off, and other words once a store button shows, so they never contradict the buttons.
 6. The home block fits a 360 px phone in light and dark.
-7. The add-to-home-screen page /app/ (r12): with both flags off it is byte for byte as before ("No app store needed");
+7. The add-to-home-screen page /app/ (r12): with both flags off it says word for word what it said before ("No app store needed");
    once a store button shows, its title, descriptions and body no longer say there is no app store, and its top section
    has one short line with the same buttons. The install steps stay in every state.
 Demo mode only for the portal; every POST and outside host is blocked by the conftest."""
@@ -277,18 +277,31 @@ OFF_DESC = ('Add Steady Path Careers to your phone home screen: job matches, doc
             'tracker. No app store needed.')
 
 
-def test_app_page_both_off_is_byte_identical_to_c21d003():
-    """the both-off page is the page as it was before the switch touched it (commit c21d003)"""
+def words_of(html, start, end):
+    import html as h
+    part = html[html.index(start):html.index(end)]
+    part = re.sub(r'<(style|script|svg)\b.*?</\1>', ' ', part, flags=re.S)
+    return ' '.join(re.sub(r'\s+([.,])', r'\1', h.unescape(re.sub(r'<[^>]+>', ' ', part))).split())
+
+
+def test_app_page_both_off_says_what_c21d003_said():
+    """the both-off page says, word for word and in the same order, what the page said before the switch touched it (commit c21d003).
+    Dec 23, 2026: the page has the road look now, so its markup is new; the words, the title and the descriptions are what is compared.
+    One sentence is new and allowed once: the note that the job drawn in the opening picture is made up"""
     try:
         old = subprocess.run(['git', 'show', 'c21d003:' + APP], cwd=ROOT, capture_output=True, check=True).stdout.decode('utf-8')
     except (OSError, subprocess.CalledProcessError):
         pytest.skip('commit c21d003 is not in this clone')
-    # r18 (Dec 16, 2026): the social image changed, so every page's og/twitter image ?v= stamp moved on purpose; the
-    # stamp is not part of what the badge switch touches, so it is set aside here and everything else must match
-    # Dec 19, 2026: the trial length (values.trial_days in _tools/pricing.json, applied by pricing.py) went from 14 to 7 days; it is
-    # not part of what the badge switch touches either, so the day count is set aside the same way
-    stamp = lambda h: re.sub(r'(?i)(free for )\d+( days)', r'\g<1>N\g<2>', re.sub(r'(/img/og[^"?]*\?v=)\d{8}', r'\g<1>STAMP', h))
-    assert stamp(pages_for('both off')[APP]) == stamp(old)
+    new = pages_for('both off')[APP]
+    # the trial length comes from pricing.json (14 days then, 7 now) and is not part of what the switch touches
+    days = lambda t: re.sub(r'(?i)(free for )\d+( days)', r'\g<1>N\g<2>', t)
+    head = lambda t: re.findall(r'<title>.*?</title>|<meta (?:name="description"|property="og:(?:title|description)")[^>]*>', t)
+    assert head(new) == head(old)
+    # from the headline to the end of the page's own words
+    note = 'The job in the picture is made up. '
+    now = words_of(new, '<h1', '</main>')
+    assert now.count(note) == 1
+    assert days(now.replace(note, '')) == days(words_of(old, '<h1', '</main>'))
 
 
 @pytest.mark.parametrize('state', ['play only', 'appstore only', 'both on'])
@@ -299,10 +312,9 @@ def test_app_page_round_trip_back_to_off_is_byte_identical(state):
     assert not app_badges.problems(cfg_for('both off'), back)
 
 
-def test_app_page_off_words_are_build_apps_own():
-    """the both-off words are the ones _tools/build-app.py writes, so a rebuild with both flags off changes nothing here"""
-    with open(os.path.join(ROOT, '_tools/build-app.py'), encoding='utf-8') as f:
-        src = f.read()
+def test_app_page_off_words_are_the_pages_own():
+    """with both flags off the page says there is no app store to visit, in the exact words of the switch's off side"""
+    src = pages_for('both off')[APP]
     for frag in (OFF_TITLE, OFF_DESC, 'It takes about a minute. No app store and no download to search for.',
                  'there is no app store to visit: you add it straight from your phone&#39;s browser.</p>',
                  '<p class="fine ap-have" role="note">You&#39;re already using the app. Nothing else to install.</p></div>'):
@@ -336,7 +348,7 @@ def test_app_page_in_each_state(open_page, state):
     assert ('no app store' in body.lower()) == (not on)
     # buttons and addresses exact, only in the top section's store line
     assert store_links(page) == WANT[state]
-    box = page.locator('.phero-copy .ap-store')
+    box = page.locator('.open-say .ap-store')
     assert box.count() == (1 if on else 0) and page.locator('.sbadges, .sbadge').count() == (1 + len(WANT[state]) if on else 0)
     if on:
         assert box.is_visible()
@@ -349,7 +361,7 @@ def test_app_page_in_each_state(open_page, state):
         assert 'It takes about a minute, straight from your phone\'s browser, with no download.' in body
     # the install steps and behaviour stay in every state
     for os_name in ('iPhone', 'Android'):
-        card = page.locator('.ap-os .card', has=page.locator('h3', has_text=os_name))
+        card = page.locator('.ap-os .ap-phone', has=page.locator('h3', has_text=os_name))
         assert card.count() == 1 and card.locator('li').count() == 4
     assert page.locator('[data-install]').count() == 2 and page.locator('[data-install-go]').count() == 1
     assert page.locator('.ap-qr svg').count() == 1 and page.locator('#signin .ap-code li').count() == 3

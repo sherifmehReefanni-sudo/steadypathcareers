@@ -86,7 +86,7 @@ def _csp_report(source, text):
 @pytest.fixture(scope='session')
 def browser():
     with sync_playwright() as pw:
-        b = pw.chromium.launch()
+        b = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])  # the 3D Sam's checks draw without a graphics chip
         plain = b.new_context
 
         def new_context(*a, **kw):

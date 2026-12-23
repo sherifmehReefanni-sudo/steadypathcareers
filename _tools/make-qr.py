@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small QR code encoder (byte mode, error correction M, versions 1 to 6) with no outside packages.
 Writes an inline SVG for the /app/ page. Run from the site root: python3 _tools/make-qr.py [URL]
-Prints the SVG; build-app.py embeds it. Folders starting with "_" are not published."""
+Prints the SVG; it is pasted into app/index.html (.ap-qr). Folders starting with "_" are not published."""
 import sys
 
 # (total codewords, ec codewords per block, blocks) for ECC level M, versions 1..6

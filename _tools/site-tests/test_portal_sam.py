@@ -1,7 +1,7 @@
-"""r20 (Dec 17, 2026): the app's "Sam in every section" on the client portal (assets/portal-app.js PART r20, its CSS PART).
-  - one Sam per view, with the pose of the matching app screen (none on Plan & billing and Delete my account, as in the app);
+"""Sam in every view of the client portal (assets/portal-app.js PART r20, its CSS PART; the road look, Dec 23, 2026).
+  - one Sam per view, standing on the road in that view's scene (standing still on Plan & billing, none on Delete my account);
   - each view that comes to the front plays its motion once; a redraw of the same view never replays it;
-  - a win makes the view's own Sam cheer with a ring of rays, and no second (pop-up) Sam appears;
+  - a win makes the view's own Sam act (yes, approve, cheer) with a ring of lines, and no second (pop-up) Sam appears;
   - Reduce Motion: everything is still, also when it is turned on while a view is moving;
   - the tab going to the background stops every motion at its end state, and nothing replays on return;
   - no timer and no fetch in the r20 code, no new interval anywhere in the portal, and nothing loops.
@@ -14,7 +14,7 @@ import pytest
 from conftest import ROOT
 
 # test-only: a log of every move class a portal Sam gets (sam-live.js keeps no list of its own)
-LOG = '''window.__samLog = []; new MutationObserver(function (ms) {
+LOG = '''window.SAM_SOFT = true; window.__samLog = []; new MutationObserver(function (ms) {
   var first = new Map();
   ms.forEach(function (m) { if (!first.has(m.target)) first.set(m.target, m.oldValue || ''); });
   first.forEach(function (old, el) { if (!el.classList || !el.classList.contains('sam-live')) return;
@@ -52,7 +52,7 @@ def portal(browser, base_url, is_live):
         if is_live and not page.evaluate('() => typeof spSamHtml === "function"'):
             pytest.skip('the portal Sam (r20) is not on the live site yet')
         if ready:
-            page.wait_for_function(READY, timeout=10000)
+            page.wait_for_function(READY, timeout=45000)
         return page
 
     yield _open
@@ -64,14 +64,14 @@ def plays(page):
     return [x for x in page.evaluate('() => window.__samLog') if x[1] not in ('m-blinks', 'm-idle')]
 
 
-def settle(page, timeout=8000):
+def settle(page, timeout=45000):
     page.wait_for_function(RUNNING.replace('.map(', '.filter(() => true).map(') + '.length === 0', timeout=timeout)
 
 
 # ---------------- one Sam per view ----------------
 
-TABS = [('home', 'homeHello', 'wave'), ('jobs', 'jobsWaiting', 'check'), ('docs', 'docsWaiting', 'hold'), ('apps', 'ivSoon', 'point'),
-        ('iv', 'ivSoon', 'point'), ('more', 'more', 'wave'), ('feedback', 'feedback', 'wave'), ('prefs', 'prefs', 'check'),
+TABS = [('home', 'homeHello', 'wave'), ('jobs', 'jobsWaiting', 'check'), ('docs', 'docsWaiting', 'hold'), ('apps', 'ivSoon', 'hold'),
+        ('iv', 'ivSoon', 'hold'), ('more', 'more', 'wave'), ('feedback', 'feedback', 'wave'), ('prefs', 'prefs', 'check'),
         ('fit', 'fit', 'think'), ('practice', 'practice', 'point'), ('offer', 'offer', 'think'), ('training', 'training', 'check')]
 
 
@@ -84,23 +84,23 @@ def test_one_sam_per_view(portal):
         assert page.evaluate('() => !!document.querySelector("#app header.sky .wrap > .sp-head[aria-hidden=true] .sam-live")'), view
     page.evaluate('() => go("feedback", true)')
     assert page.evaluate(SAMS) == [['help', 'think']]
-    # none on Plan & billing and Delete my account, as in the app (legal and deletion text kept plain)
-    for view in ('billing', 'delete'):
+    # on Plan & billing he only stands there (the lead, Dec 23, 2026); none on Delete my account (deletion text kept plain)
+    for view, sams in (('billing', [['billing', 'rest']]), ('delete', [])):
         page.evaluate('v => go(v)', view)
         if page.evaluate('() => S.view') == view:
-            assert page.evaluate(SAMS) == [], view
+            assert page.evaluate(SAMS) == sams, view
     assert not page.errors
 
 
 def test_one_sam_by_state_and_on_the_other_screens(portal):
     page = portal(reduced=True)
-    # Home with nothing to do rests; Jobs all answered cheers, a closed posting this week thinks, none yet scouts
+    # Home, Jobs and Documents with nothing to do rest; a closed posting this week thinks, no jobs yet scouts
     page.evaluate('''() => { S.data.jobs.forEach(j => { if (!ansOf(j)) j.answer = 'Yes'; }); S.data.docs.forEach(d => { d.status = 'Approved'; }); go('jobs'); }''')
-    assert page.evaluate(SAMS) in ([['jobsDone', 'cheer']], [['jobsClosed', 'think']])
+    assert page.evaluate(SAMS) in ([['jobsDone', 'rest']], [['jobsClosed', 'think']])
     page.evaluate('() => { S.data.jobs = []; render(); }')
     assert page.evaluate(SAMS) == [['jobsEmpty', 'check']]
     page.evaluate('() => go("docs")')
-    assert page.evaluate(SAMS) == [['docsDone', 'cheer']]
+    assert page.evaluate(SAMS) == [['docsDone', 'rest']]
     page.evaluate('() => { S.data.docs = []; render(); }')
     assert page.evaluate(SAMS) == [['docsEmpty', 'wave']]
     assert page.evaluate('() => document.querySelectorAll("#app .card.empty .sam-live").length') == 0, 'a second Sam in the empty state'
@@ -114,10 +114,12 @@ def test_one_sam_by_state_and_on_the_other_screens(portal):
     # a review screen and an apply screen
     page.evaluate('''() => { const j = S.data.jobs.filter(j => jobDocs(j).length)[0]; openFlow('review', j.id); }''')
     assert page.evaluate(SAMS) == [['review', 'hold']]
-    # the swipe deck: no Sam while cards remain; the check Sam once all caught up
+    # the swipe deck: one Sam beside the cards, a resting one once all caught up
     page.evaluate('() => closeFlow()')
+    page.evaluate('() => { S.deck = { ids: [S.data.jobs[0].id], i: 0, more: false, qFor: null, y: 0, tried: {} }; render(); }')
+    assert page.evaluate(SAMS) == [['deck', 'hold']]
     page.evaluate('() => { S.deck = { ids: [], i: 0, more: false, qFor: null, y: 0, tried: {} }; render(); }')
-    assert page.evaluate(SAMS) == [['deckDone', 'check']]
+    assert page.evaluate(SAMS) == [['deckDone', 'rest']]
     assert page.evaluate('() => document.querySelectorAll(".sam-live").length') == 1
     page.evaluate('() => { S.deck = null; document.body.classList.remove("deck-lock"); render(); }')
     # opening, error and offline screens
@@ -132,9 +134,9 @@ def test_one_sam_by_state_and_on_the_other_screens(portal):
 
 def test_sign_in_has_one_waving_sam(portal):
     page = portal('/portal/', ready=False)
-    page.wait_for_function('() => typeof S !== "undefined" && S.status === "signin"', timeout=10000)
+    page.wait_for_function('() => typeof S !== "undefined" && S.status === "signin"', timeout=45000)
     assert page.evaluate(SAMS) == [['signin', 'wave']]
-    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-wave")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-wave")', timeout=45000)
     # the email box and its button are still there and usable
     assert page.locator('#email').is_visible() and page.locator('#linkBtn').is_enabled()
     assert not page.errors
@@ -145,7 +147,7 @@ def test_sign_in_has_one_waving_sam(portal):
 def test_each_view_plays_once_when_it_comes_to_the_front(portal):
     page = portal()
     page.evaluate('() => go("more")')
-    page.wait_for_function('() => window.__samLog.some(x => x[0] === "more" && x[1] === "m-wave")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[0] === "more" && x[1] === "m-wave")', timeout=45000)
     settle(page)
     for _ in range(3):
         page.evaluate('() => render()')
@@ -154,21 +156,21 @@ def test_each_view_plays_once_when_it_comes_to_the_front(portal):
     assert page.evaluate(RUNNING) == [], 'a redraw replayed motion'
     # another view, then back: each arrival plays again, once
     page.evaluate('() => go("jobs")')
-    page.wait_for_function('() => window.__samLog.some(x => x[0] === "jobsWaiting" && x[1] === "m-scout")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[0] === "jobsWaiting" && x[1] === "m-scout")', timeout=45000)
     page.evaluate('() => go("more")')
-    page.wait_for_function('() => window.__samLog.filter(x => x[0] === "more" && x[1] === "m-wave").length === 2', timeout=6000)
+    page.wait_for_function('() => window.__samLog.filter(x => x[0] === "more" && x[1] === "m-wave").length === 2', timeout=45000)
     settle(page)
     assert not page.errors
 
 
 def test_the_app_motion_plays_and_ends(portal):
-    """cards slide up one after another, the header rays turn once, the decided count counts up, the interest ring draws"""
+    """Sam arrives, the page's parts slide up one after another, the decided count counts up, the interest ring draws"""
     page = portal()
     page.evaluate('''() => { window.__cnt = []; go('jobs'); const el = document.querySelector('.sp-cnt');
       window.__cnt.push(el.textContent); requestAnimationFrame(function f() { if (!el.isConnected) return; window.__cnt.push(el.textContent);
         if (window.__cnt.length < 60) requestAnimationFrame(f); }); }''')
     names = page.evaluate('() => document.getAnimations().map(a => a.animationName)')
-    for n in ('spUp', 'spRays', 'spArrive'):
+    for n in ('spUp', 'spArrive'):
         assert n in names, (n, names)
     if page.evaluate('() => !!document.querySelector("#app .sp-ring")'):
         assert 'spRing' in names
@@ -191,7 +193,7 @@ def test_a_win_cheers_the_views_own_sam(portal):
     page.evaluate('() => go("docs")')
     settle(page)
     page.click('[data-approve]')
-    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-approve")', timeout=45000)
     assert page.evaluate('() => document.querySelectorAll("#app .sp-head.sp-win").length + document.querySelectorAll("#app .sp-head .sp-burst").length') >= 1
     assert page.evaluate('() => document.querySelectorAll(".sam-live").length') == 1, 'a second Sam appeared'
     assert page.evaluate('() => !document.querySelector(".r52-cheer")')
@@ -202,7 +204,7 @@ def test_a_win_cheers_the_views_own_sam(portal):
     settle(page)
     page.evaluate('() => { window.__samLog.length = 0; }')
     page.evaluate('''() => { const j = S.data.jobs.filter(j => !ansOf(j) && !j.closed)[0]; j.answer = 'Yes'; render(); }''')
-    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-yes")', timeout=45000)
     assert not page.errors
 
 
@@ -225,7 +227,7 @@ def test_reduced_motion_is_still_everywhere(portal):
         assert page.evaluate(RUNNING) == [], view
         assert page.evaluate('() => !document.getElementById("app").classList.contains("sp-in")'), view
         # the still image, never upgraded to the moving Sam
-        assert page.evaluate('() => !!document.querySelector("#app .sp-head img.sp-sami") && !document.querySelector("#app .sp-head svg.sam-rig")'), view
+        assert page.evaluate('() => !!document.querySelector("#app .sp-head img.sp-sami") && !document.querySelector("#app .sp-head canvas")'), view
     page.evaluate('() => go("jobs")')
     assert page.text_content('.sp-cnt') == page.get_attribute('.sp-cnt', 'data-to')
     page.evaluate('() => go("docs")')
@@ -234,7 +236,7 @@ def test_reduced_motion_is_still_everywhere(portal):
     assert page.evaluate(RUNNING) == []
     assert not page.evaluate('() => document.querySelector("#app .sp-win")')
     assert plays(page) == []
-    assert not [r for r in page.requests if '/img/sam/live/' in r], 'the moving Sam was downloaded under Reduce Motion'
+    assert not [r for r in page.requests if 'sam3d.' in r], 'the moving Sam was downloaded under Reduce Motion'
     assert not page.errors
 
 
@@ -264,10 +266,10 @@ HIDE = '''(h) => { Object.defineProperty(document, 'hidden', { configurable: tru
 
 def test_hidden_tab_stops_motion_at_its_end_state(portal):
     page = portal()
-    page.wait_for_function('() => [...document.querySelectorAll("#app .sam-live")].every(e => e.querySelector("svg.sam-rig"))', timeout=8000)
+    page.wait_for_function('() => [...document.querySelectorAll("#app .sam-live")].every(e => e.querySelector("canvas"))', timeout=45000)
     settle(page)
     page.evaluate('() => go("jobs")')
-    page.wait_for_function('() => /(^|\\s)m-scout/.test(document.querySelector("#app .sp-head .sam-live").className)', timeout=6000)
+    page.wait_for_function('() => /(^|\\s)m-scout/.test(document.querySelector("#app .sp-head .sam-live").className)', timeout=45000)
     assert page.evaluate(RUNNING) != []
     page.evaluate(HIDE, True)
     assert page.evaluate(RUNNING) == []
@@ -353,71 +355,34 @@ def test_stills_of_the_offline_and_opening_screens_are_precached(portal):
             assert "'%s'" % src in sw, '%s: %s is not precached in sw.js' % (name, src)
 
 
-# Plan & billing and Delete my account behave as at 8e514dd: no Sam and no new motion. BASE_ANIMS is what ran as each view opened
-# on 8e514dd (recorded Dec 17, 2026: name, element, iteration count). The only differences allowed, applied by expected() below:
-#  - the billing pass shine crosses once instead of every 9 s forever (owner, Dec 17, 2026: "Yes fix it");
-#  - the header scene's endless breathe (glow) and drift (dash) no longer run (owner, Dec 17: no endless animation in the portal,
-#    Plan & billing included); the sun's rise stays as it was;
-#  - pvArt on the header's old ::after picture slot, which no longer exists (on these two views it had no picture).
-BASE_ANIMS = {
-    (1280, 'billing'): ['blDraw p-line x1', 'blDraw path x1', 'blDraw path x1', 'blDraw path x1', 'blGlow p-glow x1', 'blRun bl-run x1',
-                        'blShine bl-pass bl-io in xInfinity', 'blUp H2 x1', 'blUp LI x1', 'blUp LI x1', 'blUp LI x1', 'blUp bl-howwrap bl-io in x1',
-                        'blUp bl-pass bl-io in x1', 'blUp bl-status  x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1',
-                        'blUp bl-sub x1', 'breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1', 'pvIn ptitle x1', 'rise sun x1'],
-    (1280, 'delete'): ['breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1', 'pvIn ptitle x1', 'rise sun x1'],
-    (375, 'billing'): ['blDraw p-line x1', 'blDraw path x1', 'blDraw path x1', 'blDraw path x1', 'blGlow p-glow x1', 'blRunY bl-run x1',
-                       'blShine bl-pass bl-io in xInfinity', 'blUp H2 x1', 'blUp LI x1', 'blUp LI x1', 'blUp LI x1', 'blUp bl-howwrap bl-io in x1',
-                       'blUp bl-pass bl-io in x1', 'blUp bl-status  x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1', 'blUp bl-step bl-io in x1',
-                       'blUp bl-sub x1', 'pvIn ptitle x1', 'pvPop svg x1'],
-    (375, 'delete'): ['pvIn ptitle x1', 'pvPop svg x1'],
-}
-
-
-def expected(base):
-    out = [x.replace('blShine bl-pass bl-io in xInfinity', 'blShine bl-pass bl-io in x1') for x in base]
-    return sorted(x for x in out if x not in ('breathe glow xInfinity', 'drift dash xInfinity', 'pvArt sky pv-enter x1'))
-
-
+# Plan & billing and Delete my account are about money and leaving: no motion at all, a standing Sam on the first and none on the second (the road look, Dec 23, 2026; before it
+# the billing page drew a path, slid its parts in and ran a shine over the plan card)
 ANIMS = '''() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#app'))
   .map(a => a.animationName + ' ' + (a.effect.target.getAttribute('class') || a.effect.target.tagName) + ' x' + a.effect.getComputedTiming().iterations).sort()'''
 
 
 @pytest.mark.parametrize('width', [1280, 375])
-def test_billing_and_delete_motion_is_as_before(portal, width):
+def test_billing_and_delete_are_still(portal, width):
     page = portal('/portal/?demo=1&v=more', width=width)
     for view in ('billing', 'delete'):
-        page.wait_for_timeout(2600)
+        page.wait_for_timeout(1500)
         page.evaluate('v => go(v)', view)
         assert page.evaluate('() => S.view') == view
         page.wait_for_timeout(100)
-        assert page.evaluate(ANIMS) == expected(BASE_ANIMS[(width, view)]), (view, page.evaluate(ANIMS))
-        assert page.evaluate(SAMS) == []
+        assert page.evaluate(ANIMS) == [], (view, page.evaluate(ANIMS))
+        page.evaluate('() => window.scrollTo(0, document.body.scrollHeight)')
+        page.wait_for_timeout(200)
+        assert page.evaluate(ANIMS) == [], (view, page.evaluate(ANIMS))
+        assert page.evaluate(SAMS) == ([['billing', 'rest']] if view == 'billing' else [])
         page.evaluate('() => go("more")')
 
 
-def test_billing_shine_crosses_once_and_rests(portal):
-    """the shine plays once as Plan & billing opens, rests off the card, never on a redraw, and stops at rest when the tab hides"""
-    page = portal('/portal/?demo=1&v=more')
-    page.evaluate('() => go("billing")')
-    shine = '''() => document.getAnimations().filter(a => a.animationName === 'blShine').map(a => [a.playState, a.effect.getComputedTiming().iterations])'''
-    assert page.evaluate(shine) == [['running', 1]]
-    page.evaluate(HIDE, True)
-    assert page.evaluate(shine) == [], 'the shine kept going in a hidden tab'
-    page.evaluate(HIDE, False)
-    page.evaluate('() => render()')
-    page.wait_for_timeout(300)
-    assert page.evaluate(shine) == [], 'the shine replayed'
-    # at rest: the same place as with no animation at all (off the card, translateX(0))
-    rest = page.evaluate('() => getComputedStyle(document.querySelector(".bl .bl-pass"), "::after").transform')
-    assert rest.startswith('matrix(') and rest.split(',')[4].strip() == '0', rest
-
-
-ALLOWED_LOOPS = {'dkspin', 'fxPulse'}  # the deck's "Saving..." spinner and the Find Your Fit results pulse: not in this release
+ALLOWED_LOOPS = {'dkspin'}  # the deck's "Saving..." spinner
 
 
 def test_no_endless_animation_anywhere_in_the_portal(portal):
-    """owner, Dec 17, 2026: no animation in the portal repeats without end, Plan & billing included. Two known loops are listed
-    for a later decision: the deck's "Saving..." spinner (dkspin) and the Find Your Fit results pulse (fxPulse)."""
+    """owner, Dec 17, 2026: no animation in the portal repeats without end, Plan & billing included. One known loop is listed
+    for a later decision: the deck's "Saving..." spinner (dkspin)."""
     endless = '''() => document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations === Infinity).map(a => a.animationName)'''
     for width in (1280, 375):
         page = portal('/portal/?demo=1&v=more', width=width)
@@ -431,16 +396,16 @@ def test_no_endless_animation_anywhere_in_the_portal(portal):
         page.evaluate('() => { const x = S.data.apps.filter(a => pvHas(a))[0]; if (x) openPrep(x.id); }')
         page.wait_for_timeout(250)
         assert page.evaluate(endless) == []
-    # and in the stylesheets, only the two known loops say infinite
+    # and in the stylesheets, only the known loop says infinite
     for rel in ('portal/index.html', 'assets/portal-app.css', 'assets/sam-live.css'):
         for m in re.finditer(r'animation:\s*([\w-]+)[^;}]*\binfinite\b', read(rel)):
             assert m.group(1) in ALLOWED_LOOPS, '%s: %s repeats forever' % (rel, m.group(0))
-    # the portal never shows site.css's endless glow and drift
-    assert 'animation: none' in re.search(r'#app \.sky \.scene \.glow, #app \.sky \.scene \.dash[^{]*\{[^}]*\}', read('assets/portal-app.css')).group(0)
+    # the portal never draws site.js's scene, whose glow and drift are endless
+    assert 'SP.scene(' not in read('portal/index.html') + read('assets/portal-app.js')
 
 
 def test_a_win_with_sam_scrolled_away_is_dropped(portal):
-    page = portal(width=1280, height=700)
+    page = portal(width=390, height=700)  # on a computer the scene stays in view; on a phone it scrolls away
     page.evaluate('() => go("jobs")')
     settle(page)
     page.evaluate('() => { window.scrollTo(0, 1600); }')
@@ -455,4 +420,4 @@ def test_a_win_with_sam_scrolled_away_is_dropped(portal):
     assert not page.evaluate('() => document.querySelector("#app .sp-win")')
     # in view, a win still cheers
     page.evaluate('() => spWin()')
-    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=6000)
+    page.wait_for_function('() => window.__samLog.some(x => x[1] === "m-cheer")', timeout=45000)
