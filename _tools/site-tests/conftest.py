@@ -37,6 +37,18 @@ PRICES = pricing.load_config(ROOT)['values']
 LIVE_URL = os.environ.get('SP_BASE_URL', '').rstrip('/')
 
 
+def part_of(items, part):
+    """the checks of one part, 'k/n' (GitHub runs the suite in n parts side by side): every n-th check, starting at the k-th"""
+    k, n = (int(x) for x in part.split('/'))
+    assert 1 <= k <= n, 'SP_PART must be k/n with k from 1 to n, got %r' % part
+    return items[k - 1::n]
+
+
+def pytest_collection_modifyitems(items):
+    if os.environ.get('SP_PART'):  # not set: the whole suite, as on a person's computer
+        items[:] = part_of(items, os.environ['SP_PART'])
+
+
 @pytest.fixture(scope='session')
 def base_url():
     if LIVE_URL:

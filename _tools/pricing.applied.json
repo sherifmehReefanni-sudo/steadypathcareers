@@ -24,7 +24,7 @@
   "faq_after_trial": "You choose: keep going at $99 a month, or stop. If you don't pick a plan, new job matches can pause until you do. The terms say when. Nothing is lost.",
   "faq_cancel_trial": "During your free days there is nothing to cancel.",
   "faq_cancel_card": "No card is on file then, and you only pay if you choose to continue at $99 a month.",
-  "faq_cancel_after": "If you keep going after your free days, your plan renews monthly until you cancel. There is no minimum: cancel anytime online from your portal, or by emailing hello@steadypathcareers.com, and cancelling stops all future charges. If you cancel within 3 business days of your first payment, you get a full refund.",
+  "faq_cancel_after": "If you keep going after your free days, your plan renews monthly until you cancel. There is no minimum: cancel anytime online from your portal, or by emailing hello@steadypathcareers.com, and cancelling stops your plan from renewing. If you cancel within 3 business days of your first payment, you get a full refund.",
   "guide_pay_after_trial": "You pay (after a free trial here).",
   "portal_how_free": "Try everything, no card needed.",
   "portal_how_plan": "$99 a month while you search.",
@@ -44,19 +44,6 @@
   "portal_addon_linkedin": "['linkedin', 'LinkedIn Profile Makeover', '$129']",
   "portal_addon_salary": "['salary', 'Salary Negotiation Session', '$99']",
   "portal_addon_call": "['call', 'One-on-One Call', '$59']",
-  "faq_q_cost": "What does it cost?",
-  "faq_q_after_trial": "What happens after your free days?",
-  "faq_q_cancel": "Can I cancel anytime?",
-  "faq_extra_fee": "It isn't part of the standard service and may carry a separate fee; you'll know the price before any work starts.",
-  "services_extra_fee": "It may carry a separate fee, and you'll know the price before any work starts.",
-  "transcript_no_card": "It takes about 3 minutes, and there is no card.",
-  "video_note_trial": "New sign-ups get 7 free days.",
-  "intake_consent_trial": "I understand it is free for 7 days, that I submit all applications myself, and that no job, interview or pay is promised. I agree to the <a href=\"/terms/\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
-  "delete_page_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, when, and which terms you were shown.",
-  "delete_page_heading": "If you have a paid plan",
-  "delete_page_not_cancel": "Asking us to delete your account does not cancel a paid plan or stop charges.",
-  "delete_page_cancel_first": "Cancel it first: in your portal, open More, then Plan &amp; billing, then Manage billing.",
-  "portal_delete_paid_plan": "You have a paid plan. Sending this request does not cancel your plan or stop charges.",
   "portal_delete_to_cancel": "To cancel, use Plan &amp; billing.",
   "portal_join_trial": "Start your free 7 days",
   "portal_feedback_pay": "Would you pay to keep going after your free trial?",
@@ -92,7 +79,7 @@
   "portal_founding_switch": "FOUNDING_OPEN: true",
   "portal_renew_heading": "How your plan renews, and how to cancel",
   "portal_no_minimum": "There is no minimum. Cancel anytime online with Manage billing, or by emailing",
-  "portal_cancelling_stops": "Cancelling stops all future charges.",
+  "portal_cancelling_stops": "Cancelling stops your plan from renewing.",
   "portal_cancel_deadline": "To stop your next charge, cancel before your next payment date.",
   "portal_runs_to_end": "When you cancel, your plan runs to the end of the month you already paid for.",
   "portal_price_change": "If the price changes, we email you at least 14 days before the new price starts.",
@@ -116,6 +103,62 @@
   "portal_paused_app_title": "Your job list is paused",
   "portal_paused_app_what": "New job matches and new documents are on hold for now, and your job list is hidden.",
   "portal_paused_app_kept": "Nothing is lost. Your job list, your answers and your applications are kept as you left them.",
+  "portal_back_banner": "Thank you. You are back from the payment page. What you bought shows here once Stripe confirms it, which can take up to 30 minutes.",
+  "portal_addon_banner": "Thank you. We received your add-on order. Add-ons are not listed in your portal. For anything about yours, email hello@steadypathcareers.com.",
+  "portal_back_later": "If you just changed something on Stripe's page, it can take up to 30 minutes to show here.",
+  "portal_no_minimum_before": "There is no minimum. Once your plan has started, cancel anytime online in Plan &amp; billing, or by emailing",
+  "portal_cancel_by_email": "To cancel, email",
+  "portal_check_ask": "We are checking your plan with Stripe.",
+  "portal_check_now": "We are checking with Stripe now, so try Check again in a minute.",
+  "portal_check_none": "We checked with Stripe and do not see your plan yet. If you finished the payment page, please email hello@steadypathcareers.com before you try again.",
+  "portal_delete_paid_plan": "You have a paid plan.",
+  "portal_cancel_button": "Also cancel my plan",
+  "portal_cancel_ask": "Cancel your plan? After you confirm, this page says when it ends.",
+  "portal_cancel_yes": "Yes, cancel my plan",
+  "portal_cancel_network": "We could not confirm the cancel. Please check your connection and try again.",
+  "portal_manage_failed": "We could not open your billing page directly. Use the link below, and sign in with the email on your Stripe receipt.",
+  "portal_trial_days_value": "TRIAL_DAYS: 7",
+  "portal_offer_title": "Start your 7 free days",
+  "portal_offer_price": "Free for 7 days, then $99 a month",
+  "portal_offer_nothing_today": "You pay nothing today. You give a card, Apple Pay or Google Pay on the next page.",
+  "portal_offer_first_charge": "If you start today, your first charge is on",
+  "portal_offer_not_charged": "Cancel before that day and you are not charged. You keep full access until your free days end.",
+  "portal_offer_how_cancel": "To cancel, open Plan &amp; billing once your free days have started, or email",
+  "portal_offer_search": "We start your search when your free days start.",
+  "portal_offer_terms_today": "You pay nothing today. Your first charge is $99",
+  "portal_offer_terms_day": "the day your 7 free days end,",
+  "portal_offer_terms_cancel": "To pay nothing, cancel before",
+  "portal_offer_terms_access": "You keep full access until your free days end.",
+  "portal_offer_off": "Free days cannot be started here yet.",
+  "portal_offer_wait": "Your free days are being set up",
+  "portal_offer_wait_list": "Your job list opens here once your free days have started.",
+  "portal_offer_checking": "We are checking with Stripe",
+  "portal_not_sold": "We do not offer our plan in every place yet, so there is nothing for you to start or to pay right now. A person on our team will look at where you live and where you want to work, and will write to you with what we can do.",
+  "portal_offer_first": "Free for 7 days first.",
+  "portal_card_how": "Try everything for 7 days. You give a card to start, and pay nothing that day.",
+  "portal_card_used": "Each client gets one free trial.",
+  "portal_card_plan": "$99 a month, starting by itself when your free days end.",
+  "portal_second_plan": "You already used your free trial, so your first payment is on the day you start your plan.",
+  "portal_second_today": "You already used your free trial. Your first charge is today.",
+  "portal_cancel_failed": "That did not go through. Please email hello@steadypathcareers.com and we will cancel your plan.",
+  "portal_cancel_button_short": "Cancel my plan",
+  "portal_hired_step_new": "New job matches stop. You cancel your plan yourself, when you want to.",
+  "portal_hired_keeps": "That does not cancel your plan. You cancel it yourself, in Plan &amp; billing.",
+  "portal_hired_confirm_new": "Congratulations. Confirm, and new job matches stop today.",
+  "portal_hired_confirm_plan": "This does not cancel your plan. The next screen has a button for that.",
+  "portal_delete_not_cancel": "Sending this request does not cancel your plan or stop charges.",
+  "faq_q_cost": "What does it cost?",
+  "faq_q_after_trial": "What happens after your free days?",
+  "faq_q_cancel": "Can I cancel anytime?",
+  "faq_extra_fee": "It isn't part of the standard service and may carry a separate fee; you'll know the price before any work starts.",
+  "services_extra_fee": "It may carry a separate fee, and you'll know the price before any work starts.",
+  "transcript_no_card": "It takes about 3 minutes, and there is no card.",
+  "video_note_trial": "New sign-ups get 7 free days.",
+  "intake_consent_trial": "I understand it is free for 7 days, that I submit all applications myself, and that no job, interview or pay is promised. I agree to the <a href=\"/terms/\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>.",
+  "delete_page_records": "If you bought a paid plan or add-on, we keep the record of what you agreed to buy, when, and which terms you were shown.",
+  "delete_page_heading": "If you have a paid plan",
+  "delete_page_not_cancel": "Asking us to delete your account does not cancel a paid plan or stop charges.",
+  "delete_page_cancel_first": "Cancel it first: in your portal, open More, then Plan &amp; billing, then Manage billing.",
   "video_transcript_price": "Free for 7 days. Then $99 a month, only if you choose to continue.",
   "video_caption_price": "Then $99 a month, only if you choose to continue.",
   "video_caption_trial": "Free for 14 days.",
@@ -197,7 +240,8 @@
    "assets/intake2.js": 1
   },
   "start_button": {
-   "index.html": 1
+   "index.html": 1,
+   "portal/index.html": 1
   },
   "days_no_card": {
    "index.html": 1
@@ -293,7 +337,7 @@
    "portal/index.html": 1
   },
   "portal_renews": {
-   "portal/index.html": 1
+   "portal/index.html": 2
   },
   "portal_pay_today": {
    "portal/index.html": 1
@@ -302,7 +346,7 @@
    "portal/index.html": 1
   },
   "portal_same_amount": {
-   "portal/index.html": 1
+   "portal/index.html": 2
   },
   "portal_founding_stays": {
    "portal/index.html": 1
@@ -318,47 +362,6 @@
   },
   "portal_addon_call": {
    "portal/index.html": 1
-  },
-  "faq_q_cost": {
-   "index.html": 1,
-   "questions/index.html": 1
-  },
-  "faq_q_after_trial": {
-   "questions/index.html": 1
-  },
-  "faq_q_cancel": {
-   "index.html": 1,
-   "questions/index.html": 1
-  },
-  "faq_extra_fee": {
-   "questions/index.html": 1
-  },
-  "services_extra_fee": {
-   "services/index.html": 1
-  },
-  "transcript_no_card": {
-   "index.html": 1
-  },
-  "video_note_trial": {
-   "index.html": 1
-  },
-  "intake_consent_trial": {
-   "assets/intake2.js": 1
-  },
-  "delete_page_records": {
-   "delete-account/index.html": 1
-  },
-  "delete_page_heading": {
-   "delete-account/index.html": 1
-  },
-  "delete_page_not_cancel": {
-   "delete-account/index.html": 1
-  },
-  "delete_page_cancel_first": {
-   "delete-account/index.html": 1
-  },
-  "portal_delete_paid_plan": {
-   "assets/portal-app.js": 1
   },
   "portal_delete_to_cancel": {
    "assets/portal-app.js": 1
@@ -541,13 +544,184 @@
   "portal_paused_app_title": {
    "_tools/PAUSED_PORTAL_RELEASE.md": 2,
    "assets/answer.js": 1,
-   "portal/index.html": 2
+   "portal/index.html": 3
   },
   "portal_paused_app_what": {
    "portal/index.html": 1
   },
   "portal_paused_app_kept": {
    "portal/index.html": 1
+  },
+  "portal_back_banner": {
+   "portal/index.html": 1
+  },
+  "portal_addon_banner": {
+   "portal/index.html": 1
+  },
+  "portal_back_later": {
+   "portal/index.html": 1
+  },
+  "portal_no_minimum_before": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_by_email": {
+   "assets/portal-app.js": 1,
+   "portal/index.html": 1
+  },
+  "portal_check_ask": {
+   "portal/index.html": 1
+  },
+  "portal_check_now": {
+   "portal/index.html": 1
+  },
+  "portal_check_none": {
+   "portal/index.html": 1
+  },
+  "portal_delete_paid_plan": {
+   "assets/portal-app.js": 1
+  },
+  "portal_cancel_button": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_ask": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_yes": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_network": {
+   "portal/index.html": 1
+  },
+  "portal_manage_failed": {
+   "portal/index.html": 1
+  },
+  "portal_trial_days_value": {
+   "portal/index.html": 1
+  },
+  "portal_offer_title": {
+   "portal/index.html": 1
+  },
+  "portal_offer_price": {
+   "portal/index.html": 1
+  },
+  "portal_offer_nothing_today": {
+   "portal/index.html": 1
+  },
+  "portal_offer_first_charge": {
+   "portal/index.html": 1
+  },
+  "portal_offer_not_charged": {
+   "portal/index.html": 1
+  },
+  "portal_offer_how_cancel": {
+   "portal/index.html": 1
+  },
+  "portal_offer_search": {
+   "portal/index.html": 1
+  },
+  "portal_offer_terms_today": {
+   "portal/index.html": 1
+  },
+  "portal_offer_terms_day": {
+   "portal/index.html": 1
+  },
+  "portal_offer_terms_cancel": {
+   "portal/index.html": 1
+  },
+  "portal_offer_terms_access": {
+   "portal/index.html": 1
+  },
+  "portal_offer_off": {
+   "portal/index.html": 1
+  },
+  "portal_offer_wait": {
+   "portal/index.html": 2
+  },
+  "portal_offer_wait_list": {
+   "portal/index.html": 1
+  },
+  "portal_offer_checking": {
+   "portal/index.html": 1
+  },
+  "portal_not_sold": {
+   "portal/index.html": 1
+  },
+  "portal_offer_first": {
+   "portal/index.html": 1
+  },
+  "portal_card_how": {
+   "portal/index.html": 1
+  },
+  "portal_card_used": {
+   "portal/index.html": 1
+  },
+  "portal_card_plan": {
+   "portal/index.html": 1
+  },
+  "portal_second_plan": {
+   "portal/index.html": 1
+  },
+  "portal_second_today": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_failed": {
+   "portal/index.html": 1
+  },
+  "portal_cancel_button_short": {
+   "portal/index.html": 1
+  },
+  "portal_hired_step_new": {
+   "portal/index.html": 1
+  },
+  "portal_hired_keeps": {
+   "portal/index.html": 1
+  },
+  "portal_hired_confirm_new": {
+   "portal/index.html": 1
+  },
+  "portal_hired_confirm_plan": {
+   "portal/index.html": 1
+  },
+  "portal_delete_not_cancel": {
+   "assets/portal-app.js": 1
+  },
+  "faq_q_cost": {
+   "index.html": 1,
+   "questions/index.html": 1
+  },
+  "faq_q_after_trial": {
+   "questions/index.html": 1
+  },
+  "faq_q_cancel": {
+   "index.html": 1,
+   "questions/index.html": 1
+  },
+  "faq_extra_fee": {
+   "questions/index.html": 1
+  },
+  "services_extra_fee": {
+   "services/index.html": 1
+  },
+  "transcript_no_card": {
+   "index.html": 1
+  },
+  "video_note_trial": {
+   "index.html": 1
+  },
+  "intake_consent_trial": {
+   "assets/intake2.js": 1
+  },
+  "delete_page_records": {
+   "delete-account/index.html": 1
+  },
+  "delete_page_heading": {
+   "delete-account/index.html": 1
+  },
+  "delete_page_not_cancel": {
+   "delete-account/index.html": 1
+  },
+  "delete_page_cancel_first": {
+   "delete-account/index.html": 1
   },
   "video_transcript_price": {
    "index.html": 1

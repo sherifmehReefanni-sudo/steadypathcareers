@@ -48,10 +48,14 @@ body { overflow-x: hidden; }
 /* round 12: help links; an email address never breaks mid-word */
 .hnw { white-space: nowrap; }
 .hlink { color: var(--navy); font-weight: 800; white-space: nowrap; display: inline-block; min-height: 24px; }
+.help .hnw, .help .hlink { white-space: normal; overflow-wrap: anywhere; } /* it breaks only where large text leaves no other way to fit it */
 /* r6: the paused screen (free days ended, no plan yet) */
 .pz .pz-card { display: grid; gap: 12px; }
 .pz .pz-card p { margin: 0; }
 .pz .pz-card .btn { justify-self: start; }
+.pz.bl .bl-gate { grid-template-columns: minmax(0, 1fr); } .pz.bl .bl-gate svg { display: none; } /* two classes: wins over .bl .bl-gate further down */
+.pz .pz-price { font: 800 22px/1.25 var(--display); }
+.pz .pz-facts { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .pz .hlink { display: inline-flex; align-items: center; min-height: 44px; }
 .pz .pz-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .acct .menu a[role="menuitem"] { display: flex; align-items: center; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--navy); text-decoration: none; box-sizing: border-box; }
@@ -921,7 +925,7 @@ window.SP_DEMO = function () {
 <div id="app"><div class="skel">Opening your portal…</div></div>
 <script src="../assets/site.js?v=sp-20261112r43"></script>
 <script src="../assets/backend.js"></script>
-<script src="../assets/sam-live.js?v=sp-20261209r2x"></script>
+<script src="../assets/sam-live.js?v=sp-20261222s"></script>
 <script>
 /* The backend address and kind come from assets/backend.js, the one place they live (see the private cutover doc). They are
    read once, here, through the same check every caller uses: anything unexpected (no file, a malformed or mismatched value, a
@@ -1044,6 +1048,7 @@ function demoApi(b) {
   else if (b.action === 'app') r = b.id ? { ok: true, id: b.id } : { ok: true, id: 'A-D' + (++demoN) };
   else if (b.action === 'redeem') r = { ok: true, t: 'demo' };
   else if (b.action === 'hired') r = { ok: true, billingStop: billHasPlan() ? 'done' : 'none' }; /* as the backend answers (live release) */
+  else if (b.action === 'planCheck') r = { ok: true, checking: paused() };
   else if (b.action === 'board') r = { ok: true, id: b.id || 'A-D' + (++demoN), stage: b.stage, status: b.closedAs || { submitted: 'Applied', interview: 'Interview scheduled', offer: 'Offer', hired: 'Hired' }[b.stage] || '' }; /* round 18 */
   return new Promise(function (res) { setTimeout(function () { res(r); }, 120); });
 }
@@ -1063,7 +1068,7 @@ function post(body, keepalive) {
    answers for documents, settings, kit and board actions, submitted marks, delete and pause requests, feedback, billing...). A write
    bumps S.wGen when it starts and again when it settles; refreshData drops a me sent before the newest write, or answered while
    one is still out, and asks for one fresh me once the last write settles. track is analytics and changes nothing on screen. */
-var READ_ACTIONS = { me: 1, track: 1, redeem: 1, requestLink: 1, signout: 1 };
+var READ_ACTIONS = { me: 1, track: 1, redeem: 1, requestLink: 1, signout: 1, billingPortal: 1 }; /* billingPortal only asks for the address of the Stripe billing page */
 function writeStart(body) { if (!body || READ_ACTIONS[body.action]) return false; S.wGen = (S.wGen || 0) + 1; S.wIn = (S.wIn || 0) + 1; return true; }
 function writeEnd() { S.wIn = Math.max(0, (S.wIn || 0) - 1); S.wGen = (S.wGen || 0) + 1; if (typeof afterWrites === 'function') afterWrites(); }
 /* Whole-word match: "Yes" / "yes, apply" are Yes, "No" / "No, too far" are No; any other text (Question, Maybe, None, Not sure) is a question. */
@@ -1091,8 +1096,8 @@ function load() {
     if ((!d || !d.ok) && S.linkKey) { dropToken(); S.token = null; S.status = 'link'; S.focusTo = '#linkGo'; render(); return; } /* saved session ended: use the link */
     if (!d || !d.ok) { S.status = 'signin'; S.err = d && d.error === 'expired' ? 'Your sign-in link has expired. Enter your email and we\'ll send you a new one.' : 'Sorry, we couldn\'t open your portal. Please sign in again.'; dropToken(); S.token = null; render(); return; }
     S.meSig = meSig(d); prepData(d); S.lastMe = Date.now();
-    if (d.pause) { S.askJob = null; S.wantReview = null; } /* r6: paused, so no job to open */
-    S.data = d; S.status = 'ready'; S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
+    if (pausedMe(d)) { S.askJob = null; S.wantReview = null; } /* r6: paused, so no job to open */
+    S.data = d; S.status = 'ready'; billPaidLoad(); S.conf = {}; S.linkKey = null; linkKeyDrop(); S.sent = false; codeWaitDrop(); /* signed in: a kept one-time key is no longer needed */
     d.jobs.forEach(function (j) { S.conf[j.id] = { answer: j.answer || '', note: j.note || '' }; });
     if (S.linkFlash) { S.flash = (S.linkFlash === 'expired' ? 'That link has expired.' : S.linkFlash === 'used' ? 'That link was already used.' : 'That link didn\'t work.') + ' You are still signed in' + (d.client.firstName ? ' as ' + d.client.firstName : '') + '.'; S.linkFlash = null; }
     if (S.askJob) { var aj = jobById(S.askJob); S.askJob = null; /* round 12: from the email's Question button */
@@ -1129,7 +1134,7 @@ function load() {
 }
 /* me as the API sent it, made ready for the screens (load and refreshData share it) */
 function prepData(d) {
-  if (!d.pause) S.pnDone = false; /* r6: a me that is not paused allows the next "plan needed" its own refresh */
+  if (!pausedMe(d)) S.pnDone = false; /* r6: a me that is not paused allows the next "plan needed" its own refresh */
   d.jobs = d.jobs || []; d.docs = d.docs || []; d.apps = d.apps || []; d.client = d.client || {};
   /* Closed postings leave the active list, so no count, next step, swipe deck or review screen ever points at them.
      Their documents stay in Documents, marked closedJob, with no Approve buttons. */
@@ -1156,13 +1161,14 @@ function refreshData(force) {
   get({ action: 'me', t: S.token }).then(function (d) {
     S.refBusy = false;
     if (gen !== (S.wGen || 0) || S.wIn) { S.refAfter = true; afterWrites(); return; } /* sent before a write the client made: stale, dropped */
-    if (!d || !d.ok || !S.data || S.status !== 'ready') return; /* an ended session shows up on the next save, as before */
-    var sig = meSig(d); if (sig === S.meSig) return; /* nothing changed: no redraw */
+    var asked = billAsked();
+    if (!d || !d.ok || !S.data || S.status !== 'ready') { if (asked && !typing()) render(); return; } /* an ended session shows up on the next save, as before */
+    var sig = meSig(d); if (sig === S.meSig) { if (asked && !typing()) render(); return; } /* nothing changed: no redraw, unless the page waited for this me */
     S.meSig = sig; mergeData(prepData(d));
     if (S.flow || S.deck || S.view === 'prep') return; /* opened while the request was out: drawn with the new data when it closes */
     if (typing()) { S.refDraw = true; return; }
     render();
-  }).catch(function () { S.refBusy = false; afterWrites(); });
+  }).catch(function () { S.refBusy = false; if (billAsked() && !typing()) render(); afterWrites(); });
 }
 /* the one fresh refresh after writes: chained from the last write settling (or a dropped refresh), never on a timer */
 function afterWrites() { if (S.wIn || !S.refAfter || S.refBusy) return; S.refAfter = false; refreshData(true); }
@@ -1181,8 +1187,8 @@ function mergeData(d) {
   S.order = fresh.concat((S.order || []).filter(function (id) { return d.jobs.some(function (j) { return j.id === id; }); }));
   S.data = d;
 }
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshData(); });
-window.addEventListener('pageshow', function (e) { if (e.persisted) refreshData(); });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !billBack()) refreshData(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted && !billBack()) refreshData(); });
 /* r1 round 2 (review item 2): a held-back redraw never lands between a press and its click. Leaving a field by pressing a button
    fires focusout at pointerdown; the redraw then waits until the pointer is up and the click has been handled (two frames later). */
 var PTR_DOWN = false;
@@ -2642,7 +2648,7 @@ function render() {
     if (S.status !== 'ready' && S.status !== 'boot' && !S.token) { r44TimerStop(); r44Wipe(); } else if (S.status === 'ready' && S.view !== 'practice') r44TimerStop();
   }
   drawView();
-  if (S.status === 'ready' && S.view === 'billing') billAfter(); /* round 25 */
+  if (S.status === 'ready' && (S.view === 'billing' || paused())) billAfter(); /* round 25; the free days offer on the locked screen too */
   if (typeof r42FitHist === 'function') { try { r42FitHist(); } catch (e) {} } /* r42: each Find Your Fit screen gets its own history entry */
   /* r44: the path on Home draws once, on the first Home of this page load */
   if (S.status === 'ready' && S.view === 'home' && !S.flow && !S.deck && !S.r44Drawn && !S.r44DrawT) S.r44DrawT = setTimeout(function () { S.r44Drawn = true; }, 1200); /* one timer, sets one flag, touches no screen */
@@ -2680,32 +2686,111 @@ function drawView() {
   appScroll();
   if (S.scrollJob && S.status === 'ready') { var sj = document.querySelector('#app [data-jc="' + cssq(S.scrollJob) + '"]'); S.scrollJob = null; if (sj) { try { sj.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { sj.scrollIntoView(); } } }
 }
-/* ---- r6: paused after the free days ----
-   The backend sends me.pause ({ since, trialEnds }) with no jobs and no applications when the free days ended and no plan was
-   picked. Without it nothing here applies. While paused, every view outside these draws vPaused in its place: Documents (download
-   and approve), More, Plan & billing, Feedback, Delete my account and Search settings (the delete screen points there for a copy
-   of the client's data). Plan & billing keeps its own rules (no prices or purchase from an app visit, the billOpen buy gate). */
+/* ---- r6: paused, or locked: no running plan ----
+   Two ways in, one screen. The backend sends me.pause ({ since, trialEnds }) with no jobs and no applications when the free days
+   ended and no plan was picked; and billing.needsPlan for a client whose free days start at checkout with a card (cardTrial) and
+   who has no running plan: not started yet, or ended. Without either nothing here applies. While paused, every view outside these
+   draws vPaused in its place: Documents (download and approve), More, Plan & billing, Feedback, Delete my account and Search
+   settings (the delete screen points there for a copy of the client's data). A card client who never had a plan gets the free
+   days offer here, with the same agree box and button as Plan & billing (billAgreeBox); everyone else gets the button to Plan &
+   billing. From the app no price or purchase shows in any state, and the billOpen buy gate holds. */
 var PAUSE_OPEN = /^(docs|more|billing|feedback|delete|prefs)$/;
-function paused() { return !!(S.data && S.data.pause); }
-var BILL_PAID_MSG = 'Payment received. It can take up to 30 minutes to show here.';
+function pausedMe(d) { return !!(d && (d.pause || (d.billing && d.billing.needsPlan === true))); }
+function paused() { return pausedMe(S.data); }
+/* an add-on never shows in the portal (me carries none), so nothing here says it will */
+var BILL_ADDON_MSG = 'Thank you. We received your add-on order. Add-ons are not listed in your portal. For anything about yours, email hello@steadypathcareers.com.';
+function billAddon() { return /^(linkedin|salary|call)$/.test(S.billPaid || ''); }
+var BILL_CHECK_MSG = 'We are checking with Stripe now, so try Check again in a minute.', BILL_ASK_MSG = 'We are checking your plan with Stripe.', BILL_LATER_MSG = 'If you just changed something on Stripe\'s page, it can take up to 30 minutes to show here.';
+var BILL_PAID_MSG = 'Payment received. It can take up to 30 minutes to show here.', BILL_BACK_MSG = 'Thank you. You are back from the payment page. What you bought shows here once Stripe confirms it, which can take up to 30 minutes.', BILL_TRIAL_MSG = 'Your free days are being set up. It can take up to 30 minutes to show here. You don\'t need to do this again.';
+/* is the payment check under way? The backend's word (pause.checking), or the check this page just asked for */
+function billChecking() { var p = (S.data && S.data.pause) || {}; return paused() && p.paymentNotFound !== true && (p.checking === true || Date.now() < (S.planTill || 0)); }
+/* back from Stripe, until the plan or the free trial shows. Beside a backend's own line only words that are true while Stripe is
+   still being asked (BILL_BACK_MSG); while the backend checks, its line stands alone. */
+function billPaidMsg() {
+  var p = (S.data && S.data.pause) || {}, sent = billSent(), set = S.billPaid === 'trial' || billTrialSet(), plan = set || S.billPaid === 'plan';
+  if (sent && S.data.billing.state === 'checking') return esc(S.data.billing.line);
+  if (plan && paused() && p.paymentNotFound === true) return 'We checked with Stripe and do not see your plan yet. If you finished the payment page, please email hello@steadypathcareers.com before you try again.';
+  var m = set ? BILL_TRIAL_MSG : billAddon() ? BILL_ADDON_MSG : S.billPaid ? (sent ? BILL_BACK_MSG : BILL_PAID_MSG) : '';
+  return billChecking() ? (m ? m + ' ' : '') + BILL_CHECK_MSG : m;
+}
+/* back from Stripe the backend is asked to look there now (planCheck) instead of at its next half-hourly read. Asked once when a
+   client comes back, locked or not, and by Check again. No timer: later news shows when a me is read (a screen opens, the tab comes
+   back, Check again).
+   - after a plan checkout: planCheck, then one fresh me;
+   - after Manage billing (after: 'billing'): the answer holds the whole new me.billing, shown at once. checking says whether that is
+     final; if not, the next me tells. A locked client also gets a fresh me, as the plan may have opened the job list.
+   S.back.ask: until there is an answer the line from before the visit is not shown (billState). An older backend does not know the
+   action or sends no billing: the fresh me is all. */
+function billPlanCheck(after) {
+  var body = { action: 'planCheck', t: S.token }, fresh = function () { refreshData(true); if (!S.refBusy && billAsked() && S.status === 'ready' && !typing()) render(); };
+  if (after) body.after = after;
+  if (S.back) S.back.ask = true;
+  return post(body).then(function (d) {
+    var ok = !!(d && d.ok), b = ok && after ? d.billing : null;
+    if (b && typeof b === 'object' && typeof b.state === 'string' && typeof b.line === 'string' && S.data) {
+      S.back = null; S.data.billing = b;
+      if (S.status === 'ready' && !typing()) render();
+      if (S.data.pause || b.needsPlan === true) refreshData(true);
+      return;
+    }
+    if (ok && d.checking === true) { S.planTill = Date.parse(d.until) || Date.now() + 6e5; if (S.data && S.data.pause) S.data.pause.paymentNotFound = false; }
+    if (S.back) S.back.later = !!after;
+    if (S.status === 'ready' && paused() && !typing()) render();
+    fresh();
+  }).catch(function () { if (S.back) S.back.later = !!after; fresh(); });
+}
+/* the answer the page waited for is here */
+function billAsked() { var w = !!(S.back && S.back.ask); if (w) S.back.ask = false; return w; }
+/* Manage billing: leaving is remembered on this device (forgotten at sign out), because Stripe's page may open in this tab. Coming
+   back, by a page load, the back button or this tab coming to the front, asks once. */
+function billLeave() { billMark('left', Date.now()); }
+/* a time kept on this device under its own key, because each open tab writes its own whole copy of the r44 store. Forgotten at sign
+   out (r44Wipe). billMark(name) reads it, 0 when there is none; billMark(name, 0) removes it. */
+function billMark(name, at) {
+  var k = typeof r44Key === 'function' ? r44Key() : ''; if (!k) return 0; k += '_' + name;
+  if (at) lsSet(k, String(at)); else if (at === 0) lsDel(k);
+  return +lsGet(k) || 0;
+}
+function billWait() { S.back = billSent() ? { line: S.data.billing.line, at: Date.now(), ask: true } : null; }
+function billBack() {
+  if (S.status !== 'ready' || !S.data) return false;
+  var left = billMark('left'); if (!left) return false;
+  billMark('left', 0); if (Date.now() - left > 864e5) return false;
+  billWait(); billPlanCheck('billing'); if (S.back && !typing()) render(); return true;
+}
+/* 'ask': waiting for the answer. 'later': Manage billing was used and nobody could ask Stripe (no connection): the line as the last
+   me said it, with a note, until it changes or the half-hourly read is due */
+function billBackState() {
+  var b = S.back; if (!b || !billSent()) return '';
+  return b.ask ? 'ask' : b.later && S.data.billing.state !== 'checking' && S.data.billing.line === b.line && Date.now() < b.at + 18e5 ? 'later' : '';
+}
 function vPaused() {
-  var p = S.data.pause || {}, ends = /^\d{4}-\d\d-\d\d/.test(String(p.trialEnds || '')) ? 'Your free days ended on ' + fmtDate(String(p.trialEnds).slice(0, 10)) + '.' : '';
-  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, billOpen(), not an app visit.
-     From the app: the emailed line only when the backend says the free-days-ended email went out (pause.emailed); otherwise
-     nothing here (the help line below stays), so no purchase direction and no price. */
-  /* From the app (store rules): neutral words only, with no plan, price or purchase direction in any state. */
-  var app = S.fromApp, next = app ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
-    !billOpen() ? '<p>Plans cannot be picked in your portal yet.</p>' : '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>';
-  return shell(S.view, app ? 'Your job list is paused' : 'Pick a plan to continue', esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain pz">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (S.billPaid && !app ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div><p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') +
-    '<section class="card pz-card" aria-label="Your job list">' + (app ? '<p>New job matches and new documents are on hold for now, and your job list is hidden.</p>' +
-    '<p>Nothing is lost. Your job list, your answers and your applications are kept as you left them.</p>' : '<p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
-    '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>') + next + '</section>' +
-    '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>' +
+  var p = S.data.pause || {}, app = S.fromApp, sent = billSent(), offer = billTrialOffer(), wait = billTrialWait(), start = offer && billCanBuyPlan(), hired = billHired(), buy = sent ? billCanBuyPlan() : billOpen(), paid = app ? '' : billPaidMsg();
+  var ends = !sent && /^\d{4}-\d\d-\d\d/.test(String(p.trialEnds || '')) ? 'Your free days ended on ' + fmtDate(String(p.trialEnds).slice(0, 10)) + '.' : '';
+  /* what the backend says about the plan, once: not again when the banner above says it, and never from the app (store rules) */
+  var said = sent ? esc(billState().page) : '', line = sent && !offer && !app && paid !== said ? '<p>' + said + '</p>' : '';
+  /* the button to Plan & billing only where that screen offers a purchase today: a billing object, billOpen(), not an app visit,
+     and not a client who told us they were hired (that screen sells them nothing: they write to us to start again).
+     From the app (store rules): neutral words only, with no plan, price or purchase direction in any state; the emailed line only
+     when the backend says the free-days-ended email went out (pause.emailed). */
+  var next = app ? (p.emailed ? '<p>We emailed you how to continue.</p>' : '') :
+    sent && hired ? '<p>You told us you were hired. To start your search again, email <a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>.</p>' :
+    buy ? (billCard() ? '<p>You already used your free trial, so your first payment is on the day you start your plan.</p>' : '') + '<button type="button" class="btn gold" data-go="billing">Pick a plan</button>' :
+    sent ? '<button type="button" class="btn ghost" data-go="billing">Plan &amp; billing</button>' : '<p>Plans cannot be picked in your portal yet.</p>';
+  var pick = !app && (buy || !sent), title = offer && !app && wait && p.paymentNotFound !== true ? (billTrialSet() ? 'Your free days are being set up' : 'We are checking with Stripe') : start && !app ? 'Start your 7 free days' : offer ? 'Your search has not started yet' : app ? 'Your job list is paused' : pick ? 'Pick a plan to continue' : 'Your job list is paused';
+  var list = offer && app ? '<p>Your answers are saved. New job matches and documents have not started yet.</p>' :
+    offer ? (wait ? '<p>Your job list opens here once your free days have started.</p>' : billTrialCard()) :
+    pick ? line + '<p>New job matches and new documents are paused, and your job list is hidden until you pick a plan.</p>' +
+    '<p>Nothing is lost. When your plan starts, your job list, your answers and your applications come back as you left them.</p>' + next :
+    line + '<p>New job matches and new documents are on hold for now, and your job list is hidden.</p><p>Nothing is lost. Your job list, your answers and your applications are kept as you left them.</p>' + next;
+  return shell(S.view, title, esc(ends)) + '<div class="pband" aria-hidden="true"></div>' +
+    '<main class="pmain pz' + (offer ? ' bl' : '') + '">' + (S.pzMsg ? '<div class="warn" role="status">' + esc(S.pzMsg) + '</div>' : '') + (paid ? '<div class="sent" role="status">' + paid + '</div>' + (paid === BILL_ADDON_MSG ? '' : '<p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>') : '') +
+    '<section class="card pz-card" aria-label="' + (start ? 'Your free trial' : offer ? 'Your search' : 'Your job list') + '">' + list + '</section>' + (start && !app ? billAgreeBox() : '') +
+    (offer && !S.data.docs.length ? '' : '<section class="card pz-card" aria-label="Your documents"><p>Your documents are still here to download.</p><button type="button" class="btn ghost" data-go="docs">Open Documents</button></section>') +
     '<footer class="help"><p><b>Need help?</b> ' + helpHtml() + '</p><div class="pz-acts"><button type="button" class="linkbtn" data-go="delete">Delete my account</button><button type="button" class="linkbtn" data-signout>Sign out on this device</button></div></footer>' +
     legalLinks() + '</main>' + tabbar(S.view);
 }
-document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pzcheck]')) refreshData(true); });
+document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('[data-pzcheck]'))) return; if (billBackState() === 'later') { billWait(); billPlanCheck('billing'); render(); } else if (billChecking()) refreshData(true); else billPlanCheck(); });
 /* a job action refused with "plan needed" (the client was paused since this page loaded): say so, and fetch me once so the paused
    screen appears. Once per paused spell: S.pnDone is cleared by any me that is not paused (prepData). No timer. */
 var PLAN_NEEDED_MSG = 'Not saved. Your job list is paused.';
@@ -3607,7 +3692,7 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
 .bl .bl-path .p-glow { transform-box: fill-box; transform-origin: center; }
 .bl .bl-path text { font: 800 15px var(--display); fill: var(--bl-mid); }
 .bl .bl-path .p-here { font-size: 12.5px; fill: var(--txx-5b6578); font-weight: 700; }
-.bl .bl-status { justify-self: start; margin: 0; display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--bdx-e7d3a0); border-radius: 99px; padding: 8px 14px; font-weight: 800; font-size: 15px; color: var(--navy); box-shadow: 0 4px 14px rgba(201,162,39,.18); }
+.bl .bl-status { justify-self: start; margin: 0; display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--bdx-e7d3a0); border-radius: 22px; padding: 8px 14px; font-weight: 800; font-size: 15px; color: var(--navy); box-shadow: 0 4px 14px rgba(201,162,39,.18); }
 .bl .bl-status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--bl-gold); flex: none; }
 .bl .bl-status.ok::before { background: var(--bl-green); }
 .bl .bl-status.attn { border-color: var(--bad); } .bl .bl-status.attn::before { background: var(--bad-fill); }
@@ -3773,26 +3858,33 @@ document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.
    Demo mode never opens Stripe. ===================== */
 /* Stripe LIVE mode links (live account acct_1UYxO21KwHvNQQnu, Dec 20, 2026). Changing links later is an edit here only. */
 var BILLING_LINKS = {
-  plan: 'https://buy.stripe.com/28E9AL9z1725bGF1J0dQQ03',
+  plan: 'https://buy.stripe.com/28E9AL9z1725bGF1J0dQQ03', /* pays on the day it is started: no free trial */
+  /* the same price with a free trial. While it is empty nothing uses it, and the portal never opens the link above in its place. */
+  planTrial: '',
   linkedin: 'https://buy.stripe.com/00w00baD5869cKJgDUdQQ00',
   salary: 'https://buy.stripe.com/8x2fZ9dPh869eSR1J0dQQ02',
   call: 'https://buy.stripe.com/7sYaEP8uX3PTbGF73kdQQ01',
   portal: 'https://billing.stripe.com/p/login/00w00baD5869cKJgDUdQQ00',
   /* The founding offer switch (ribbon, offer line and renewal-terms lines). Never edit it here: it is written by _tools/pricing.py
      from "founding_open" in _tools/pricing.json, which also switches the offer off on every other page (_tools/FOUNDING_SWITCH.md). */
-  FOUNDING_OPEN: true
+  FOUNDING_OPEN: true,
+  /* written by _tools/pricing.py from trial_days: the first charge date on the free days offer is today plus this many days. The
+     planTrial Payment Link must have the same trial length. */
+  TRIAL_DAYS: 7
 };
 /* ATTORNEY REVIEW (NJ career consulting rules: exact wording, business vs calendar days). */
 var CANCEL_NOTICE = 'You may cancel within 3 business days of your first payment and get a full refund. To cancel, use Manage billing below or email hello@steadypathcareers.com.';
 var BILL_ADDONS = [['linkedin', 'LinkedIn Profile Makeover', '$129'], ['salary', 'Salary Negotiation Session', '$99'], ['call', 'One-on-One Call', '$59']];
 var BILL_NAMES = { plan: 'Steady Path Plan', linkedin: 'LinkedIn Profile Makeover', salary: 'Salary Negotiation Session', call: 'One-on-One Call' };
-S.bill = { agree: false, busy: '', err: '', re: false, hire: '' };
-/* After payment Stripe sends the client to /portal/?v=billing&paid=plan|linkedin|salary|call: remember it, then clean the URL */
+/* hire and cancel: '' (the button), 'ask' (its confirm step), 'busy' or 'done'; mg: Manage billing */
+function billFresh() { return { agree: false, busy: '', err: '', re: false, hire: '', cancel: '', mg: '' }; }
+S.bill = billFresh();
+/* After payment Stripe sends the client to /portal/?v=billing&paid=plan|trial|linkedin|salary|call (trial: the planTrial link): remember it, then clean the URL */
 (function () {
   try {
     var q = new URLSearchParams(location.search), p = q.get('paid');
     if (p == null) return;
-    if (BILL_NAMES.hasOwnProperty(p)) S.billPaid = p;
+    if (p === 'trial' || BILL_NAMES.hasOwnProperty(p)) S.billPaid = p;
     q.delete('paid'); if (!S.demo) q.delete('v');
     var rest = q.toString(); history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   } catch (e) {}
@@ -3806,17 +3898,56 @@ function billOpen() { return billOn() && S.data.billing.open === true; }
 function billEmail() { var e = String((S.data && S.data.billing && S.data.billing.email) || '').trim(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : ''; }
 function billRef() { return String((S.data && S.data.client && S.data.client.id) || '').replace(/[^A-Za-z0-9_-]/g, ''); }
 function billBuyUrl(item) {
-  var u = BILLING_LINKS[item]; if (!u || item === 'portal') return '';
+  var u = BILLING_LINKS[item === 'plan' && billTrialOffer() ? 'planTrial' : item]; if (!u || item === 'portal') return '';
   var e = billEmail();
   return u + '?client_reference_id=' + encodeURIComponent(billRef()) + (e ? '&prefilled_email=' + encodeURIComponent(e) : '');
 }
 function billPortalUrl() { var e = billEmail(); return BILLING_LINKS.portal + (e ? '?prefilled_email=' + encodeURIComponent(e) : ''); }
-function billHired() { var b = S.data.billing || {}; return !!b.hiredDate || /^hired\b/i.test(String(b.status || '')); }
-function billSub() { return String((S.data.billing || {}).status || '').toLowerCase().replace(/^hired,\s*/, ''); }
-/* the status line: hired, active, ending, a failed payment, or the free trial */
+function billHired() { var b = (S.data && S.data.billing) || {}; return !!b.hiredDate || /^hired\b/i.test(String(b.status || '')); }
+function billSub() { return String(((S.data && S.data.billing) || {}).status || '').toLowerCase().replace(/^hired,\s*/, ''); }
+/* Dec 2026: ONE SOURCE. The backend sends what is true about this client's billing right now: state, line (the whole sentence) and
+   short, and which buttons may show (canCancel, canBuy, canManage). This page then shows the line word for word and derives no
+   sentence of its own from a status; the state only picks a color and the layout. An older backend sends none of these, and only
+   then the older rules apply (the second half of billState, and the older words on being hired: that backend cancels the plan). */
+function billSent() { var b = billOn() ? S.data.billing : {}; return typeof b.state === 'string' && b.state !== '' && typeof b.line === 'string'; }
+function billMay(what) { return billSent() ? !(what !== 'manage' && billBackState() === 'ask') && S.data.billing[{ cancel: 'canCancel', buy: 'canBuy', manage: 'canManage' }[what]] === true : what === 'manage' || (what === 'buy' && !billHasPlan()); }
+/* the answer to hired or billingCancel, used at once (a fresh me follows) */
+function billTake(d) {
+  if (typeof d.state !== 'string' || !d.state || typeof d.line !== 'string') return false;
+  var b = S.data.billing; S.back = null; b.state = d.state; b.line = d.line; b.short = ''; b.canCancel = d.canCancel === true; b.canBuy = false;
+  return true;
+}
+/* clients whose free days start at checkout with a card. A missing field always reads as "no", so everyone else sees no change. */
+function billCard() { return billOn() && S.data.billing.cardTrial === true; }
+/* due a free trial: a card client who never had a plan. One free trial per client: trialUsed sends them to the plan with none. */
+function billTrialOffer() { return billCard() && billSent() && S.data.billing.trialUsed !== true && /^(none|checking)$/.test(S.data.billing.state) && !billHired(); }
+/* may the plan be bought here now? Not twice (nor right after coming back from its checkout), not by a hired client, and a free trial only when its own Stripe link is set */
+function billCanBuyPlan() { return billOpen() && billMay('buy') && !billHired() && !(billSent() && S.billPaid === 'plan') && !billTrialWait() && !!billBuyUrl('plan'); }
+/* the free trial checkout was finished: Stripe sent the client back here. Remembered on this device for an hour, so a reload before
+   the trial shows does not offer a second checkout. */
+function billTrialSet() { return billTrialOffer() && (S.billPaid === 'trial' || Date.now() - billMark('trial') < 36e5); }
+/* no checkout for now: finished, or Stripe is still being asked. The second says nothing about a trial: a client who left Stripe's
+   page without paying is there too. */
+function billTrialWait() { return billTrialOffer() && (billTrialSet() || S.data.billing.state === 'checking' || !!(S.data.pause && S.data.pause.checking === true)); }
+function billPaidLoad() {
+  if (S.billPaid === 'plan' && billTrialOffer()) S.billPaid = 'trial';
+  if (S.billPaid === 'trial') billMark('trial', Date.now());
+  if (billBack()) { S.planAsked = true; return; }
+  if (S.planAsked) return;
+  if (S.billPaid === 'plan' || S.billPaid === 'trial') { S.planAsked = true; billWait(); billPlanCheck(); }
+  /* locked while the plan is set to end: a payment tried again may have gone through since, which opens the job list. Asked once. */
+  else if (billSent() && paused() && S.data.billing.state === 'ending') { S.planAsked = true; billPlanCheck('billing'); }
+}
+/* the first charge if the free days start today */
+function billFirstCharge() { var d = new Date(); d.setDate(d.getDate() + BILLING_LINKS.TRIAL_DAYS); return fmtY(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }
+/* the status line: the backend's own line, else (an older backend) hired, active, ending, a failed payment, or the free trial */
 /* round 5: the one place that decides what a client's billing state is. The billing page status line (page), the Jobs hello
    line (hello, a short form of the same result) and the hired block (hire) all read it, so they can never disagree. */
 function billState() {
+  if (billSent()) { var v = S.data.billing; if (billBackState() === 'ask') return { key: 'checking', cls: '', page: BILL_ASK_MSG, hello: BILL_ASK_MSG, hire: BILL_ASK_MSG };
+    /* from the app: with no plan, or while Stripe is asked, the whole line says how to start one. The short one does not (store rules). */
+    var said = S.fromApp && /^(none|checking)$/.test(v.state) && v.short ? String(v.short) : v.line;
+    return { key: v.state, cls: /^(trialing|active)$/.test(v.state) ? 'ok' : /^(past_due|attention)$/.test(v.state) ? 'attn' : '', page: said, hello: String(v.short || '') || v.line, hire: said }; }
   var b = S.data.billing || {}, s = billSub(), raw = String(b.status || '').trim(), d = b.paidThrough ? fmtDate(b.paidThrough) : '';
   var pd = b.paidThrough ? daysFrom(b.paidThrough) : null, future = pd != null && pd > 0;
   if (!raw && !b.hiredDate) { var tt = trialText(S.data.client || {}); return { key: 'trial', cls: '', page: tt ? tt + '.' : 'You are on your free trial.', hello: tt }; }
@@ -3836,17 +3967,41 @@ function billState() {
   if (/^(past_due|unpaid)$/.test(s)) return { key: 'pastdue', cls: 'attn', page: 'Your last payment did not go through. Please update your card in Manage billing.', hello: 'Your last payment did not go through' };
   return { key: 'other', cls: '', page: 'Your plan details are in Manage billing.', hello: 'See Plan & billing for your plan details' };
 }
-function billStatus() { var x = billState(); return { cls: x.cls, t: x.page }; }
-/* round 2: during the free trial, say plainly that starting the plan ends the free days and charges today */
+/* round 2: during a free trial without a card, say plainly that starting the plan ends the free days and charges today */
 function billTrialNote() {
+  if (billTrialOffer()) return '';
+  if (billCard()) return '<p class="bl-hint bl-now">You already used your free trial. Your first charge is today.</p>';
   if (String((S.data.billing || {}).status || '').trim()) return ''; /* round 4: any Billing status means this is not a plain free trial */
   var dl = daysFrom((S.data.client || {}).trialEnds); if (dl == null || dl < 0) return '';
   return '<p class="bl-hint bl-now">' + (dl === 1 ? 'You have 1 free day left. Starting your plan now ends it, and your first charge is today.' : dl > 1 ? 'You have ' + dl + ' free days left. Starting your plan now ends them, and your first charge is today.' : 'Starting your plan now ends your free days. Your first charge is today.') + '</p>';
 }
 /* round 4b, round 5: the Jobs hello line is the short form of billState */
 function billHello() { return billState().hello; }
-function billHasPlan() { return /^(active|trialing|past_due|unpaid|canceling)$/.test(billSub()); }
-function billManage() { return '<a class="bl-link" href="' + esc(billPortalUrl()) + '" target="_blank" rel="noopener noreferrer">' + IC.ext + 'Manage billing<span class="sr"> (receipts, card, cancel; opens in a new tab)</span></a>'; }
+function billHasPlan() { return billSent() ? !/^(none|ended)$/.test(S.data.billing.state) : /^(active|trialing|past_due|unpaid|canceling)$/.test(billSub()); }
+/* Manage billing asks the backend for the client's own Stripe billing page and goes there in this tab (a new tab opened after the
+   answer would be blocked as a popup). Without an answer (no Stripe customer, an error) the link itself is Stripe's sign-in page,
+   with a line saying which email to use there. An older backend has no such page: the plain link to the sign-in page, as before. */
+function billManage() {
+  if (!billSent()) return '<a class="bl-link" href="' + esc(billPortalUrl()) + '" target="_blank" rel="noopener noreferrer">' + IC.ext + 'Manage billing<span class="sr"> (receipts, card, cancel; opens in a new tab)</span></a>';
+  var mg = S.bill.mg, fail = mg === 'fail';
+  return (fail ? '<p class="warn bl-err" role="alert" tabindex="-1" id="blMgErr">We could not open your billing page directly. Use the link below, and sign in with the email on your Stripe receipt.</p>' :
+    mg === 'expired' ? '<p class="warn bl-err" role="alert" tabindex="-1" id="blMgErr">Your sign-in has expired. Sign in again, then try this.' + reauthBtn() + '</p>' : '') +
+    '<a class="bl-link" href="' + esc(billPortalUrl()) + '"' + (fail ? ' target="_blank" rel="noopener noreferrer"' : ' data-billmanage') + '>' + IC.ext + (mg === 'busy' ? 'Opening…' : fail ? 'Open the Stripe sign-in page' : 'Manage billing') + '<span class="sr"> (receipts, card, cancel' + (fail ? '; opens in a new tab' : '') + ')</span></a>';
+}
+function billOpenPortal() {
+  var B = S.bill; if (B.mg === 'busy') return;
+  B.mg = 'busy'; render();
+  var fail = function (kind) { if (S.bill !== B) return; B.mg = kind; if (S.view === 'billing') { S.focusTo = '#blMgErr'; render(); } };
+  post({ action: 'billingPortal', t: S.token }).then(function (d) {
+    if (S.bill !== B) return; /* the client left Plan & billing: never pull them away from another screen */
+    if (S.demo && d && d.ok) { B.mg = ''; render(); toast('Demo: this is where your Stripe billing page would open.'); return; }
+    var u = d && d.ok ? String(d.url || '') : '';
+    if (!/^https:\/\/billing\.stripe\.com\//.test(u)) { fail(d && d.error === 'expired' ? 'expired' : 'fail'); return; }
+    if (S.view !== 'billing') { B.mg = ''; return; }
+    billLeave(); location.assign(u);
+    setTimeout(function () { B.mg = ''; if (S.bill === B && S.view === 'billing') render(); }, 4000); /* if the page is kept (Back), the link works again */
+  }).catch(function () { fail('fail'); });
+}
 function billBtn(item, label, aria, cls) {
   var dis = !S.bill.agree || !!S.bill.busy, go = item === 'plan';
   return '<button type="button" class="btn ' + (cls || '') + (go && S.bill.wake && !dis ? ' wake' : '') + '" data-billbuy="' + item + '"' + (dis ? ' disabled' : '') + (aria ? ' aria-label="' + esc(aria) + '"' : '') + ' aria-describedby="blHint">' +
@@ -3868,67 +4023,106 @@ var BILL_ILL = {
 };
 var BILL_ADD_ART = { linkedin: ['a1', 'li', 'Get found by recruiters.'], salary: ['a2', 'sal', 'Walk in with a number and a plan.'], call: ['a3', 'call', 'Talk it through with us.'] };
 function billCheck(i) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="--i:' + i + '"><circle cx="12" cy="12" r="11"/><path pathLength="1" d="M7 12.5l3.2 3.2L17.2 8.6" style="--i:' + i + '"/></svg>'; }
-function vBilling() {
-  var b = S.data.billing, canBuy = billOpen(), x = billState(), hired = billHired(), B = S.bill;
-  /* Automatic renewal terms, shown in the box directly above the button (NY GBL 527-a: continues until cancelled, price, how often,
-     no minimum, how to cancel online or by email, the deadline to cancel before the next charge, a cancelled plan runs to the end of
-     the paid month, the refund rule, and price-change notice). They match the Terms. The same terms go out by email after sign-up
-     (the backend's renewal-terms email). */
-  var RENEW_TERMS = ['<b>Your plan renews automatically every month until you cancel.</b> You pay $99 today' + (BILLING_LINKS.FOUNDING_OPEN ? ' ($79 with code FOUNDING)' : '') + ', then the same amount every month on the same date, charged to the card or wallet you use.']
+var BILL_MAIL = '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>';
+/* the plan is not sold where this client is: the words of their welcome email */
+var BILL_NOT_SOLD = 'We do not offer our plan in every place yet, so there is nothing for you to start or to pay right now. A person on our team will look at where you live and where you want to work, and will write to you with what we can do.';
+/* a free trial is due and the plan is sold to this client, but its Stripe link is not set */
+function billTrialOff() { return '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Free days cannot be started here yet. Please email ' + BILL_MAIL + ' and we will help you start.</span></p>'; }
+/* the free days offer in short: what it costs, when, and how to stop it. The full terms and the agree box come right under it. */
+function billTrialCard() {
+  if (!billOpen()) return '<p>' + BILL_NOT_SOLD + '</p>';
+  if (!billCanBuyPlan()) return billTrialOff();
+  return '<p class="pz-price"><b>Free for 7 days, then $99 a month</b></p><ul class="pz-facts"><li>You pay nothing today. You give a card, Apple Pay or Google Pay on the next page.</li>' +
+    '<li>If you start today, your first charge is on <b>' + esc(billFirstCharge()) + '</b>.</li><li>Cancel before that day and you are not charged. You keep full access until your free days end.</li>' +
+    '<li>To cancel, open Plan &amp; billing once your free days have started, or email ' + BILL_MAIL + '.</li></ul><p>We start your search when your free days start.</p>';
+}
+/* The agree box: the renewal terms, the consent and the plan button (Plan & billing, and the free days offer on the locked screen).
+   Automatic renewal terms, shown directly above the button (NY GBL 527-a: continues until cancelled, price, how often, when the
+   first charge is, no minimum, how to cancel online or by email, the deadline to cancel before the next charge, a cancelled plan
+   runs to the end of the paid month, the refund rule, and price-change notice). They match the Terms. The same terms go out by
+   email after sign-up (the backend's renewal-terms email). Without a plan to buy (add-ons only) it holds the cancellation notice. */
+function billAgreeBox() {
+  var B = S.bill, plan = billCanBuyPlan(), link = billMay('manage') && S.view === 'billing', offer = billTrialOffer(), code = BILLING_LINKS.FOUNDING_OPEN ? ' ($79 with code FOUNDING)' : '', first = esc(billFirstCharge());
+  var terms = [offer ? '<b>Your plan renews automatically every month until you cancel.</b> You pay nothing today. Your first charge is $99' + code + ' on <b>' + first + '</b>, the day your 7 free days end, then the same amount every month on the same date, charged to the card or wallet you use.' :
+    '<b>Your plan renews automatically every month until you cancel.</b> You pay $99 today' + code + ', then the same amount every month on the same date, charged to the card or wallet you use.']
     .concat(BILLING_LINKS.FOUNDING_OPEN ? ['The founding member price stays $79 a month for as long as you keep the plan.'] : [])
-    .concat(['There is no minimum. Cancel anytime online with Manage billing, or by emailing <a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>. Cancelling stops all future charges.',
+    .concat(offer ? ['<b>To pay nothing, cancel before ' + first + '.</b> You keep full access until your free days end.'] : [])
+    .concat([(link ? 'There is no minimum. Cancel anytime online with Manage billing, or by emailing ' : 'There is no minimum. Once your plan has started, cancel anytime online in Plan &amp; billing, or by emailing ') + BILL_MAIL + '. Cancelling stops your plan from renewing.',
       '<b>To stop your next charge, cancel before your next payment date.</b> When you cancel, your plan runs to the end of the month you already paid for.',
       'If the price changes, we email you at least 14 days before the new price starts.']);
-  var planBuy = !hired && !billHasPlan(); /* the renewal terms belong with Continue: shown only when the plan can be bought */
-  var notice = esc(CANCEL_NOTICE).replace('hello@steadypathcareers.com', '<a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>');
+  /* the refund right word for word; how to cancel names Manage billing only where that link is on the screen */
+  var notice = (link ? esc(CANCEL_NOTICE) : esc(CANCEL_NOTICE.split('. ')[0]) + '. To cancel, email hello@steadypathcareers.com.').replace('hello@steadypathcareers.com', BILL_MAIL);
+  return '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (plan ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + terms.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you start your plan.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
+    '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (plan ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
+    '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
+    (B.err ? '<p class="warn bl-err" role="alert" id="blErr">' + esc(B.err) + (B.re ? reauthBtn() : '') + '</p>' : '') +
+    (!plan ? '' : '<div class="bl-buy">' + billBtn('plan', offer ? 'Start my free 7 days' : 'Continue for $99 a month', '', 'bl-go') + billTrialNote() +
+      '<ul class="bl-trust" aria-label="Ways to pay"><li>Apple Pay</li><li>Google Pay</li><li>Card</li><li class="lock">' + BILL_ILL.lock + 'Secure checkout by Stripe</li></ul>' +
+      '<p class="bl-hint">Pay with card, or with Apple Pay or Google Pay where your device supports them.</p></div>') +
+    '</section>';
+}
+function vBilling() {
+  var canBuy = billOpen(), x = billState(), hired = billHired(), B = S.bill, card = billCard(), offer = billTrialOffer(), sent = billSent();
+  var foundingOn = canBuy && BILLING_LINKS.FOUNDING_OPEN && (!sent || billCanBuyPlan());
+  var paid = !sent ? billPaidMsg() : billAddon() ? BILL_ADDON_MSG : S.billPaid && /^(none|checking)$/.test(x.key) ? BILL_BACK_MSG : '', back = billBackState();
+  if (back === 'later') paid = (paid ? paid + ' ' : '') + BILL_LATER_MSG;
   var inc = ['Job matches in your portal', 'A tailored resume and cover letter for every job you say yes to', 'Answers to your questions'];
   /* who cannot buy here (the backend did not send "open": true): a client with no plan gets one plain line; a client who holds or
      held a plan (any Billing status or a hired date, e.g. a paying client the backend shows billing to with "open": false while
      BILLING is test) gets no such line: their status line and Manage billing say where they stand */
-  var gate = canBuy || x.key !== 'trial' ? '' : '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Plans cannot be picked in your portal yet. Your free access continues.</span></p>';
-  var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
-    '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p></section>';
+  var gate = sent ? (offer && !canBuy && !billTrialWait() ? '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>' + BILL_NOT_SOLD + '</span></p>' : offer && billMay('buy') && !billTrialWait() && !billBuyUrl('plan') ? billTrialOff() : '') :
+    canBuy || x.key !== 'trial' ? '' : '<p class="bl-gate" role="note">' + BILL_ILL.pin + '<span>Plans cannot be picked in your portal yet. Your free access continues.</span></p>';
+  /* the backend's line shows once: beside what the client just did, else under the heading */
+  var told = sent && (B.hire === 'done' || B.cancel === 'done');
+  var hero = '<section class="bl-hero" aria-labelledby="blHeroH"><h2 id="blHeroH">Your job search, with Steady Path behind you.</h2>' + (S.fromApp || (sent && !canBuy && !billHasPlan()) ? '' : '<p class="bl-sub">One simple plan. Cancel anytime, including the day you\'re hired.</p>') + BILL_ILL.path + /* r1 round 2: no plan pitch from the app */
+    (told ? '' : '<p class="bl-status ' + x.cls + '" role="status">' + esc(x.page) + '</p>') + '</section>';
   var how = '<section class="bl-sec" aria-labelledby="blHowH"><h2 class="sec-h" id="blHowH">How it works</h2><div class="bl-howwrap bl-io"><span class="bl-track" aria-hidden="true"></span><span class="bl-run" aria-hidden="true"><i></i></span><ol class="bl-how">' +
-    '<li class="bl-step bl-io" style="--i:1"><b><i>1</i>Free days</b><span>Try everything, no card needed.</span></li>' +
-    '<li class="bl-step bl-io" style="--i:2"><b><i>2</i>Your plan</b><span>$99 a month while you search.</span></li>' +
-    '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>Tap I got hired, then Confirm, and billing stops that day.</span></li></ol></div></section>';
-  var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (canBuy && BILLING_LINKS.FOUNDING_OPEN ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
-    '<div><h2 class="bl-h" id="blPlanH">Steady Path Plan</h2><p class="bl-price"><span aria-hidden="true">$<span class="n"><span class="nv">99</span><span class="nw">99</span></span><small>a month</small></span><span class="sr">$99 a month</span></p></div>' +
+    '<li class="bl-step bl-io" style="--i:1"><b><i>1</i>Free days</b><span>' + (offer ? 'Try everything for 7 days. You give a card to start, and pay nothing that day.' : card ? 'Each client gets one free trial.' : 'Try everything, no card needed.') + '</span></li>' +
+    '<li class="bl-step bl-io" style="--i:2"><b><i>2</i>Your plan</b><span>' + (offer ? '$99 a month, starting by itself when your free days end.' : '$99 a month while you search.') + '</span></li>' +
+    '<li class="bl-step bl-io" style="--i:3"><b><i>3</i>Hired</b><span>' + (sent ? 'Tap I got hired, then Confirm. New job matches stop. You cancel your plan yourself, when you want to.' : 'Tap I got hired, then Confirm, and billing stops that day.') + '</span></li></ol></div></section>';
+  var pass = '<section class="bl-pass bl-io" aria-labelledby="blPlanH"><div class="bl-passin">' + (foundingOn ? '<span class="bl-ribbon">' + BILL_ILL.star.replace('<svg', '<svg width="14" height="14"') + 'Founding member offer</span>' : '') +
+    '<div><h2 class="bl-h" id="blPlanH">Steady Path Plan</h2>' + '<p class="bl-price"><span aria-hidden="true">$<span class="n"><span class="nv">99</span><span class="nw">99</span></span><small>a month</small></span><span class="sr">$99 a month</span></p>' + (offer ? '<p>Free for 7 days first.</p>' : '') + '</div>' +
     '<div><b>What\'s included</b><ul class="bl-inc" style="margin-top:8px">' + inc.map(function (t, i) { return '<li style="--i:' + i + '">' + billCheck(i) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>' +
-    '<p>When you\'re hired, tap I got hired and confirm. Billing stops that day.</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
-    (canBuy ? (BILLING_LINKS.FOUNDING_OPEN ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
+    '<p>' + (sent ? 'When you\'re hired, tap I got hired. That does not cancel your plan. You cancel it yourself, in Plan &amp; billing.' : 'When you\'re hired, tap I got hired and confirm. Billing stops that day.') + '</p><p class="bl-guar"><b>No job, interview or pay is guaranteed.</b></p>' +
+    (canBuy && !gate ? (foundingOn ? '<p class="bl-found"><b>First 10 members pay $79 a month with code FOUNDING.</b> Have a founding member code? Enter it on the next page.</p>' : '') : gate) + '</div></section>';
   var buy = '';
   if (canBuy) {
-    buy = '<section class="bl-agreec bl-io" aria-labelledby="blNoticeH"><div class="bl-notice" role="note">' + (planBuy ? '<h3 id="blNoticeH">How your plan renews, and how to cancel</h3><ul>' + RENEW_TERMS.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '<li>' + notice + '</li><li>We email you these terms after you start your plan.</li></ul>' : '<h3 id="blNoticeH">Your right to cancel</h3><p>' + notice + '</p>') + '</div>' +
-      '<label class="bl-agree" for="billAgree"><input type="checkbox" id="billAgree" data-billagree' + (B.agree ? ' checked' : '') + (B.pop ? ' class="pop"' : '') + ' aria-describedby="blHint"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and the ' + (planBuy ? 'renewal and cancellation terms' : 'cancellation notice') + ' above.</span></label>' +
-      '<p class="bl-hint" id="blHint">' + (B.agree ? 'Thank you. You can continue below.' : 'Tick the box to continue.') + '</p>' +
-      (B.err ? '<p class="warn bl-err" role="alert" id="blErr">' + esc(B.err) + (B.re ? reauthBtn() : '') + '</p>' : '') +
-      (!planBuy ? '' : '<div class="bl-buy">' + billBtn('plan', 'Continue for $99 a month', '', 'bl-go') + billTrialNote() +
-        '<ul class="bl-trust" aria-label="Ways to pay"><li>Apple Pay</li><li>Google Pay</li><li>Card</li><li class="lock">' + BILL_ILL.lock + 'Secure checkout by Stripe</li></ul>' +
-        '<p class="bl-hint">Pay with card, or with Apple Pay or Google Pay where your device supports them.</p></div>') +
-      '</section>' +
+    buy = billAgreeBox() +
       '<section class="bl-sec bl-io" aria-labelledby="blAddH"><h2 class="sec-h" id="blAddH">Add-ons</h2><p class="bl-hint bl-addnote">Add-ons are one-time purchases and never renew. An add-on is refunded in full if we have not started work on it.</p><div class="bl-adds">' + BILL_ADDONS.map(function (a) {
         var art = BILL_ADD_ART[a[0]];
         return '<div class="bl-add ' + art[0] + '">' + BILL_ILL[art[1]] + '<div><h3>' + esc(a[1]) + '</h3><p class="ben">' + esc(art[2]) + '</p><p class="pr">' + esc(a[2]) + ' <small>one time</small></p></div>' + billBtn(a[0], 'Buy', 'Buy ' + a[1] + ', ' + a[2] + ', one time', 'ghost') + '</div>';
       }).join('') + '</div></section>';
   }
-  var hire = '';
+  /* I got hired: confirm, then the billing line (x.hire). With the backend that sends its line, being hired never cancels: canceling
+     is its own button with its own confirm step. The congratulation is separate text beside the line. */
+  var hire = '', cancel = billCancelHtml(), line = '<div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div>';
   if (B.hire === 'done' || hired) {
-    hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' : '') + '</p><div class="sent" role="status" tabindex="-1" id="blHired">' + esc(x.hire || '') + '</div></div>';
+    hire = '<div class="bl-celebrate" id="blCel"><p class="bl-cheer" aria-live="polite">' + (B.hire === 'done' ? 'Congratulations on the new job. We are so glad for you.' + (sent ? ' New job matches have stopped.' : '') : '') + '</p>' + (sent && !told ? '' : line) + (cancel ? '<div class="bl-row">' + cancel + '</div>' : '') + '</div>';
   } else if (B.hire === 'ask' || B.hire === 'busy') {
-    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">Congratulations. Confirm, and if you have a plan, billing stops today. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop today.</p>' +
-      (B.hireErr ? '<p class="warn bl-err" role="alert">' + esc(B.hireErr) + (B.hireRe ? reauthBtn() : '') + '</p>' : '') +
+    hire = '<div class="bl-celebrate" id="blCel"><div class="bl-confirm" role="group" aria-labelledby="blHireQ"><p id="blHireQ" tabindex="-1">' + (sent ? 'Congratulations. Confirm, and new job matches stop today.' + (cancel ? ' This does not cancel your plan. The next screen has a button for that.' : '') :
+        'Congratulations. Confirm, and if you have a plan, billing stops today. You keep access to your portal (your job list, documents and applications) to the end of the month you already paid for. New job matches stop today.') + '</p>' +
+      (B.hireErr ? '<p class="warn bl-err" role="alert" tabindex="-1" id="blHireErr">' + esc(B.hireErr) + (B.hireRe ? reauthBtn() : '') + '</p>' : '') +
       '<div class="bl-row"><button type="button" class="btn gold" data-billhired="yes"' + (B.hire === 'busy' ? ' disabled' : '') + '>' + (B.hire === 'busy' ? 'Saving…' : 'Confirm') + '</button><button type="button" class="btn ghost" data-billhired="no">Go back</button></div></div></div>';
   } else {
-    hire = '<div class="bl-celebrate" id="blCel"><h3>' + BILL_ILL.star.replace('<svg', '<svg width="26" height="26"') + 'Landed the job? Tell us.</h3><div><button type="button" class="btn gold" data-billhired="ask">I got hired</button></div></div>';
+    hire = (B.cancel === 'done' ? line : '') + (cancel ? '<div>' + cancel + '</div>' : '') +
+      '<div class="bl-celebrate" id="blCel"><h3>' + BILL_ILL.star.replace('<svg', '<svg width="26" height="26"') + 'Landed the job? Tell us.</h3><div><button type="button" class="btn gold" data-billhired="ask">I got hired</button></div></div>';
   }
+  if (sent && (billHasPlan() || !canBuy)) { how = ''; pass = !billHasPlan() && gate ? gate : ''; } /* they have the plan: its line says where it stands, and no price or general sentence stands beside it. Or the plan is not sold to them: no price and no steps either */
   if (S.fromApp) { how = ''; pass = ''; buy = ''; } /* r1 round 2: from the app, status only: no prices, plan pitch, agree box, buy or add-on buttons */
   return shell('billing', 'Plan &amp; billing', '') + '<div class="pband" aria-hidden="true"></div>' +
-    '<main class="pmain bl">' + (S.billPaid ? '<div class="sent" role="status">' + BILL_PAID_MSG + '</div>' : '') +
-    hero + how + pass + buy +
-    '<section class="bl-manage bl-io" aria-labelledby="blManH"><h2 class="bl-h" id="blManH" style="font-size:17px">Receipts, card and cancel</h2><div>' + billManage() + '</div>' + hire + '</section>' +
+    '<main class="pmain bl">' + (paid ? '<div class="sent" role="status">' + paid + '</div>' : '') +
+    (back === 'later' || billChecking() ? '<p style="margin:0"><button type="button" class="btn ghost" data-pzcheck>Check again</button></p>' : '') + hero + how + pass + buy +
+    '<section class="bl-manage bl-io" aria-labelledby="blManH"><h2 class="bl-h" id="blManH" style="font-size:17px">Receipts, card and cancel</h2>' + (billMay('manage') ? '<div>' + billManage() + '</div>' : '') + hire + '</section>' +
     '<footer class="help"><p><b>Questions about billing?</b> ' + helpHtml() + '</p></footer>' +
     '</main>' + tabbar('');
+}
+/* the cancel button the backend allows, or its confirm step */
+function billCancelHtml() {
+  var B = S.bill, busy = B.cancel === 'busy'; if (!billMay('cancel') || !billSent()) return '';
+  if (B.cancel !== 'ask' && !busy) return '<button type="button" class="btn ghost" data-billcancel="ask">' + (billHired() ? 'Also cancel my plan' : 'Cancel my plan') + '</button>';
+  return '<div class="bl-confirm" role="group" aria-labelledby="blCanQ"><p id="blCanQ" tabindex="-1">Cancel your plan? After you confirm, this page says when it ends.</p>' +
+    (B.cancelErr ? '<p class="warn bl-err" role="alert" tabindex="-1" id="blCanErr">' + esc(B.cancelErr) + (B.cancelRe ? reauthBtn() : '') + '</p>' : '') +
+    '<div class="bl-row"><button type="button" class="btn gold" data-billcancel="yes"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Canceling…' : 'Yes, cancel my plan') + '</button><button type="button" class="btn ghost" data-billcancel="no"' + (busy ? ' disabled' : '') + '>Keep my plan</button></div></div>';
 }
 /* round 6: after each render of this screen. The first render of a visit plays the motion (bl-play) as parts scroll into view;
    later renders show the final state. One-shot flags (pop, wake, cheer) are cleared here so they play once. */
@@ -3966,7 +4160,7 @@ function billConfetti(el) {
 }
 function billBuy(item) {
   if (S.fromApp) return; /* r1 round 2: never a purchase from an app visit */
-  if (!billOpen() || !S.bill.agree || S.bill.busy || !BILL_NAMES.hasOwnProperty(item)) return;
+  if (!billOpen() || !S.bill.agree || S.bill.busy || !BILL_NAMES.hasOwnProperty(item) || (item === 'plan' && !billCanBuyPlan())) return;
   var url = billBuyUrl(item); if (!url) return;
   S.bill.busy = item; S.bill.err = ''; S.bill.re = false; render();
   post({ action: 'billingConsent', t: S.token, item: item }).then(function (d) {
@@ -3974,7 +4168,7 @@ function billBuy(item) {
       S.data.billing.consented = true;
       if (S.demo) { S.bill.busy = ''; render(); toast('Demo: this is where the Stripe page for ' + BILL_NAMES[item] + ' would open.'); return; }
       location.assign(url);
-      setTimeout(function () { S.bill.busy = ''; if (S.view === 'billing') render(); }, 4000); /* if the page is kept (Back), the button works again */
+      setTimeout(function () { S.bill.busy = ''; if (document.getElementById('billAgree')) render(); }, 4000); /* if the page is kept (Back), the button works again */
       return;
     }
     S.bill.busy = ''; S.bill.re = !!(d && d.error === 'expired');
@@ -3987,29 +4181,47 @@ function billHire() {
   S.bill.hire = 'busy'; S.bill.hireErr = ''; S.bill.hireRe = false; render();
   post({ action: 'hired', t: S.token }).then(function (d) {
     if (d && d.ok) {
-      /* the backend's answer (live release): billingStop done (Stripe cancelled the plan; status becomes "hired, canceled"),
-         working (cancelling now), manual (the owner stops it by hand today) or none (no plan to stop). billingNote is the
-         backend's own sentence for the same four cases; the portal shows its own lines from _tools/pricing.json instead. An older
-         answer without billingStop is read as working. */
-      var stop = String(d.billingStop || ''), b = S.data.billing, st = String(b.status || '').trim();
-      S.bill.hire = 'done'; S.bill.cheer = true; S.bill.stop = stop; if (!b.hiredDate) b.hiredDate = todayISO();
-      /* the statuses the backend sets: done "hired, canceled", none plain "hired", working or manual "hired, cancel pending";
-         r17: a confirmed cancel (canceling, canceled) is kept as it is */
-      if (stop === 'done') b.status = 'hired, canceled';
-      else if (stop === 'none') { if (!/cancel+ed|canceling/i.test(st)) b.status = 'hired'; }
-      else if (!/^(cancel|hired\b)/i.test(st)) b.status = 'hired, cancel pending';
-      S.focusTo = '#blHired'; render(); return;
+      S.bill.hire = 'done'; S.bill.cheer = true;
+      var stop = String(d.billingStop || ''), b = S.data.billing, st = String(b.status || '').trim(); if (!b.hiredDate) b.hiredDate = todayISO();
+      if (!billTake(d) && !billSent()) {
+        /* an older backend, which cancels the plan: billingStop done (Stripe cancelled it; status becomes "hired, canceled"),
+           working (cancelling now), manual (the owner stops it by hand today) or none (no plan to stop). The portal shows its own
+           lines from _tools/pricing.json. An answer without billingStop is read as working.
+           r17: a confirmed cancel (canceling, canceled) is kept as it is */
+        S.bill.stop = stop;
+        if (stop === 'done') b.status = 'hired, canceled';
+        else if (stop === 'none') { if (!/cancel+ed|canceling/i.test(st)) b.status = 'hired'; }
+        else if (!/^(cancel|hired\b)/i.test(st)) b.status = 'hired, cancel pending';
+      }
+      S.focusTo = '#blHired'; render(); if (billSent()) refreshData(true); return;
     }
-    S.bill.hire = 'ask'; S.bill.hireRe = !!(d && d.error === 'expired'); S.bill.hireErr = S.bill.hireRe ? 'Your sign-in has expired. Sign in again, then try this.' : 'That didn\'t save. Please try again in a minute.'; render();
-  }).catch(function () { S.bill.hire = 'ask'; S.bill.hireErr = 'That didn\'t save. Please check your connection and try again.'; render(); });
+    S.bill.hire = 'ask'; S.bill.hireRe = !!(d && d.error === 'expired'); S.bill.hireErr = S.bill.hireRe ? 'Your sign-in has expired. Sign in again, then try this.' : 'That didn\'t save. Please try again in a minute.'; S.focusTo = '#blHireErr'; render();
+  }).catch(function () { S.bill.hire = 'ask'; S.bill.hireErr = 'That didn\'t save. Please check your connection and try again.'; S.focusTo = '#blHireErr'; render(); });
+}
+/* cancel my plan: ends the plan at the end of the paid month or the free trial, never at once. What happened is the backend's line. */
+function billCancelPlan() {
+  var B = S.bill; if (B.cancel === 'busy') return;
+  B.cancel = 'busy'; B.cancelErr = ''; B.cancelRe = false; render();
+  var fail = function (msg, re) { B.cancel = 'ask'; B.cancelErr = msg; B.cancelRe = !!re; if (S.bill === B) { if (S.view === 'billing') S.focusTo = '#blCanErr'; render(); } };
+  post({ action: 'billingCancel', t: S.token }).then(function (d) {
+    if (!d || !d.ok) { var re = !!(d && d.error === 'expired'); fail(re ? 'Your sign-in has expired. Sign in again, then try this.' : 'That did not go through. Please email hello@steadypathcareers.com and we will cancel your plan.', re); return; }
+    B.cancel = 'done'; billTake(d);
+    if (S.bill === B) { if (S.view === 'billing') S.focusTo = '#blHired'; render(); }
+    refreshData(true);
+  }).catch(function () { fail('We could not confirm the cancel. Please check your connection and try again.'); });
 }
 document.addEventListener('change', function (e) {
-  var t = e.target; if (!t || t.id !== 'billAgree' || S.view !== 'billing') return;
+  var t = e.target; if (!t || t.id !== 'billAgree') return;
   S.bill.agree = !!t.checked; S.bill.pop = true; S.bill.wake = !!t.checked; S.bill.err = ''; render();
 });
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('button'); if (!b || !S.data || S.view !== 'billing') return; var d = b.dataset;
+  var b = e.target.closest && e.target.closest('button, a.bl-link'); if (!b || !S.data) return; var d = b.dataset;
+  if (b.tagName === 'A' && d.billmanage == null) { billLeave(); return; } /* the plain link to Stripe's sign-in page, in a new tab */
   if (d.billbuy) { billBuy(d.billbuy); return; }
+  if (d.billmanage != null) { if (b.tagName === 'A' && (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { billLeave(); return; } e.preventDefault(); billOpenPortal(); return; } /* a new-tab click keeps the plain link */
+  if (d.billcancel === 'ask') { S.bill.cancel = 'ask'; S.bill.cancelErr = ''; S.focusTo = '#blCanQ'; render(); return; }
+  if (d.billcancel === 'no') { S.bill.cancel = ''; S.bill.cancelErr = ''; S.focusTo = '[data-billcancel="ask"]'; render(); return; }
+  if (d.billcancel === 'yes') { billCancelPlan(); return; }
   if (d.billhired === 'ask') { S.bill.hire = 'ask'; S.bill.hireErr = ''; S.focusTo = '#blHireQ'; render(); return; }
   if (d.billhired === 'no') { S.bill.hire = ''; S.bill.hireErr = ''; S.focusTo = '[data-billhired="ask"]'; render(); return; }
   if (d.billhired === 'yes') { billHire(); return; }
@@ -4017,12 +4229,12 @@ document.addEventListener('click', function (e) {
 /* opening the screen starts fresh: the box unticked, no old error (runs before the main handler) */
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-go="billing"]'); if (!b || S.view === 'billing') return;
-  S.bill = { agree: false, busy: '', err: '', re: false, hire: '' };
+  S.bill = billFresh();
 }, true);
 /* =================== END ROUND 25 =================== */
 </script>
 <script src="../assets/fx.js?v=20261024d"></script>
 <script src="../assets/resume-read.js?v=sp-20261209r3a"></script>
-<script src="../assets/portal-app.js?v=sp-20261219app2"></script>
+<script src="../assets/portal-app.js?v=sp-20261222a"></script>
 </body>
 </html>

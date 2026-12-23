@@ -28,13 +28,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # red while a served page holds a placeholder date, or a Stripe link is missing or a test link
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r _tools/site-tests/requirements.txt
+      - name: No placeholder dates, every Stripe link in place
+        working-directory: _tools/site-tests
+        env:
+          SP_RELEASE: '1'
+        run: python -m pytest test_site_hygiene.py -k test_release
+
+  # the full suite in four parts side by side (one part would run past the time limit); conftest.py deals the checks out
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
+      SP_PART: ${{ matrix.part }}/4
       SP_BASE_URL: ${{ (github.event_name == 'schedule' || inputs.target == 'live') && 'https://steadypathcareers.com' || '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the whole history: some sign-up form checks run an older form from git (without it each waits 30 s and fails)
 
       - uses: actions/setup-python@v5
         with:
@@ -47,6 +71,6 @@ jobs:
           pip install -r _tools/site-tests/requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Run checks (${{ env.SP_BASE_URL || 'this commit' }})
+      - name: Run checks, part ${{ matrix.part }} of 4 (${{ env.SP_BASE_URL || 'this commit' }})
         working-directory: _tools/site-tests
         run: python -m pytest

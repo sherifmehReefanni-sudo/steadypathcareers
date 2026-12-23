@@ -47,7 +47,7 @@ TEXT = re.compile(r'\.(html|js|json|py|vtt|xml|webmanifest|txt|md|css|toml)$|^_r
 # What counts as stating a trial length or one of our prices. Pay figures on job cards and guides ("$62,000 a year",
 # "$905 a week", "$20 per hour") do not match these.
 TRIAL = [r'(?i:\bfree for (\d+) days?\b)', r'(?i:\b(\d+) days?, no card\b)', r'(?i:\b(\d+)[- ]day (?:free )?(?:trial|pilot)\b)',
-         r'(?i:\bfree (\d+)[- ]day\b)']
+         r'(?i:\bfree (\d+)[- ]day\b)', r'(?i:\b(\d+) days? free\b)']
 MONEY = [r'\$(\d+(?:\.\d\d)?)(?![\d,.])(?:</b>)?\s*(?:a|per|/)\s*(?:month|mo)\b', r'\$(\d+(?:\.\d\d)?)(?![\d,.]) (?:today|one time|with code)\b',
          r"\['\w+', '[^'<]+', '\$(\d+)'\]", r'<span class="n[vw]">(\d+)</span>']
 # Billing wording: any of these in page text (comments aside) must be inside a sentence from pricing.json or in the file's 'not_ours'.

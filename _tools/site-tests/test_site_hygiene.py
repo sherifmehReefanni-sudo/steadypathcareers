@@ -342,6 +342,27 @@ def test_level_up_does_not_name_a_client_search():
     assert 'example' in read('level-up/index.html').split('Postings that mention it')[0][-900:], 'the counts are not labeled as an example'
 
 
+# ---------- 9. GitHub runs the suite in parts: every check is in exactly one ----------
+def test_the_parts_cover_every_check_once():
+    from conftest import part_of
+    yml = read('.github/workflows/site-checks.yml')
+    parts = [int(x) for x in re.search(r'part: \[([\d, ]+)\]', yml).group(1).split(',')]
+    n = int(re.search(r'SP_PART: \$\{\{ matrix\.part \}\}/(\d+)', yml).group(1))
+    assert parts == list(range(1, n + 1)), 'the matrix does not run every part: %s of %d' % (parts, n)
+    got = [x for k in parts for x in part_of(list(range(1003)), '%d/%d' % (k, n))]
+    assert sorted(got) == list(range(1003))
+
+
+# ---------- 10. This repo is public: plans for a release that is not out yet are not kept in it ----------
+NOTES = {'AGENTS.md', '_tools/CSP_PLAN.md', '_tools/FOUNDING_SWITCH.md', '_tools/LIVE_PAY_RELEASE.md', '_tools/PAUSED_PORTAL_RELEASE.md', '_tools/PROMISES_2026-12-09.md',
+         '_tools/SHORT_INTAKE_RELEASE.md', '_tools/sam/APP_PORT.md', '_tools/sam/ART_LIMITS.md', '_tools/sam/README.md', 'assets/vendor/README.md'}
+
+
+def test_no_new_note_lands_in_the_public_repo():
+    have = {f for f in subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True).stdout.split('\n') if f.endswith('.md')}
+    assert have <= NOTES, 'a new note: keep release steps and review notes outside this repo, or add the file here if everyone may read it: %s' % sorted(have - NOTES)
+
+
 # ---- live payments release (Dec 19, 2026): the Terms and Privacy dates are placeholders until the release step fills them ----
 PLACEHOLDERS = ('[RELEASE DATE]', '[EFFECTIVE DATE]')
 HELD_DATES = {'terms/index.html', 'privacy/index.html'}  # the only pages allowed to hold them before the release
@@ -392,7 +413,7 @@ def test_stripe_test_links_only_in_the_portal():
     assert set(hits) <= {'portal/index.html'}, 'a Stripe test link outside the portal: %s' % hits
 
 
-@pytest.mark.skipif(os.environ.get('SP_RELEASE') != '1', reason='set SP_RELEASE=1 at the release step (_tools/LIVE_PAY_RELEASE.md)')
+@pytest.mark.skipif(os.environ.get('SP_RELEASE') != '1', reason='set SP_RELEASE=1 to check a release')
 def test_release_has_no_date_placeholders():
     """at the release step (SP_RELEASE=1) no served page may still say [RELEASE DATE] or [EFFECTIVE DATE], or hold a Stripe test
     link (the portal's BILLING_LINKS must be the live ones)"""

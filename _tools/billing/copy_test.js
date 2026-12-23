@@ -34,7 +34,7 @@ async function collect(browser, portalHtml) {
   await pg.goto('http://127.0.0.1:' + port + '/portal/?demo=1&v=billing&region=nj'); await pg.waitForSelector('.bl-status');
   const strings = await pg.evaluate(() => {
     const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-    const OFFS = [-10, -3, -2, -1, 0, 1, 6, 9], dates = OFFS.map(n => fmtDate(iso(n))).sort((a, b) => b.length - a.length);
+    const OFFS = [-10, -3, -2, -1, 0, 1, 6, 9, BILLING_LINKS.TRIAL_DAYS], dates = OFFS.flatMap(n => [fmtDate(iso(n)), fmtY(iso(n))]).sort((a, b) => b.length - a.length);
     const norm = t => { t = String(t).replace(/\s+/g, ' ').trim(); dates.forEach(d => { t = t.split(d).join('<DATE>'); }); return t; };
     const out = new Set();
     const grab = root => {
@@ -59,6 +59,24 @@ async function collect(browser, portalHtml) {
     for (const r of REGIONS) for (const st of STAT) for (const p of PT) for (const hd of [false, true]) { set(Object.assign({ status: st, paidThrough: p == null ? '' : iso(p), hiredDate: hd ? iso(-2) : '' }, r)); view(); }
     /* trial day counts, ended trial, no Trial ends */
     for (const r of REGIONS) for (const te of [6, 1, 0, -1, null]) { set(r, { trialEnds: te == null ? '' : iso(te) }); view(); }
+    /* Dec 2026: the backend sends its own line (state, line, short, canCancel, canBuy, canManage). <LINE> and <SHORT> stand for its
+       sentences: every other string is the page's own, for each state, hired or not, with each set of buttons, and the free trial
+       with a card (with and without its Stripe link, and the wait after checkout) */
+    const VIEW = (state, more) => Object.assign({ region: 'NJ', open: true, state, line: '<LINE>', short: '<SHORT>', canCancel: /^(trialing|active|past_due|attention)$/.test(state), canBuy: /^(none|ended)$/.test(state), canManage: state !== 'none', cardTrial: true, trialUsed: state !== 'none', needsPlan: false }, more);
+    const locked = () => { go('home'); grab(document.querySelector('#app main.pz')); grab(document.querySelector('.ptitle')); };
+    const LINK = BILLING_LINKS.planTrial;
+    for (const link of ['https://buy.stripe.com/EXAMPLE', '']) { BILLING_LINKS.planTrial = link;
+      for (const state of link ? ['none', 'checking', 'trialing', 'active', 'ending', 'ended', 'past_due', 'attention'] : ['none']) for (const hiredDate of ['', iso(-2)]) for (const b of [{}, { hire: 'ask' }, { cancel: 'ask' }]) {
+        set(VIEW(state, { hiredDate }), null, b); view(); if (!b.hire && !b.cancel) { set(VIEW(state, { hiredDate, needsPlan: true })); locked(); } } }
+    /* no Manage billing on the page; and back from Manage billing: while the check runs, then with the note */
+    for (const state of ['none', 'checking', 'active', 'ended']) { set(VIEW(state, { canManage: false, canCancel: false })); view(); go('delete'); grab(document.querySelector('.del-plan')); set(VIEW(state)); go('delete'); grab(document.querySelector('.del-plan')); }
+    for (const ask of [true, false]) { set(VIEW('active')); S.back = { line: '<LINE>', at: Date.now(), ask, later: true }; view(); set(VIEW('ending', { needsPlan: true })); locked(); } S.back = null;
+    S.billPaid = 'call'; set(VIEW('active')); S.billPaid = 'call'; go('billing'); grab(document.querySelector('#app main.bl')); set(VIEW('ended', { needsPlan: true })); S.billPaid = 'call'; locked(); S.billPaid = null;
+    /* a checkout left without paying; a client where no plan is sold */
+    set(VIEW('checking', { needsPlan: true, trialUsed: false })); locked(); set(VIEW('none', { needsPlan: true, canBuy: false, open: false })); locked(); go('billing'); grab(document.querySelector('#app main.bl'));
+    BILLING_LINKS.planTrial = 'https://buy.stripe.com/EXAMPLE'; set(VIEW('none', { needsPlan: true })); S.billPaid = 'trial'; locked(); go('billing'); grab(document.querySelector('#app main.bl')); set(VIEW('ended', { needsPlan: true })); S.billPaid = 'plan'; locked(); set(VIEW('none', { needsPlan: true })); S.billPaid = 'trial';
+    for (const p of [{ checking: true }, { paymentNotFound: true }]) { S.data.pause = Object.assign({ reason: 'plan_needed' }, p); locked(); }
+    delete S.data.pause; S.billPaid = null; BILLING_LINKS.planTrial = LINK;
     /* interaction states (NJ) */
     const NJ = { region: 'NJ', open: true };
     /* UI states reached by a tap (no messages injected; errors, busy text and the hired success come from collectReal) */
@@ -77,7 +95,7 @@ async function collect(browser, portalHtml) {
    renders is collected. A consent failure must never navigate to buy.stripe.com. */
 const GRAB = () => {
   const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const dates = [-10, -3, -2, -1, 0, 1, 6, 9].map(n => fmtDate(iso(n))).sort((a, b) => b.length - a.length);
+  const dates = [-10, -3, -2, -1, 0, 1, 6, 9].flatMap(n => [fmtDate(iso(n)), fmtY(iso(n))]).sort((a, b) => b.length - a.length);
   const norm = t => { t = String(t).replace(/\s+/g, ' ').trim(); dates.forEach(d => { t = t.split(d).join('<DATE>'); }); return t; };
   const out = new Set(), root = document.querySelector('#app main.bl'); if (!root) return [];
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
@@ -98,13 +116,15 @@ async function collectReal(browser, port) {
     const H = { 'Access-Control-Allow-Origin': '*' };
     await pg.route(u => BACKEND_RX.test(u.href), async route => {
       const req = route.request(), b = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : { action: 'me' };
-      if (b.action === 'me') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', open: true, consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(me) }); }
+      if (b.action === 'me') { const me = await pg.evaluate(() => window.SP_DEMO()); me.billing = { status: '', region: 'NJ', open: true, consented: false, paidThrough: '', hiredDate: '', email: 'pat@example.com' }; if (/ line$/.test(mode) || action === 'billingCancel' || action === 'billingPortal') Object.assign(me.billing, { state: 'active', line: '<LINE>', short: '<SHORT>', canCancel: true, canBuy: false, canManage: true }); return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(me) }); }
       if (b.action !== action) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
       posted++; await hold; /* held so the busy text can be collected */
       if (mode === 'network') return route.abort('failed');
       if (mode === '500 html') return route.fulfill({ status: 500, headers: H, contentType: 'text/html', body: '<html><body>Error</body></html>' });
       if (mode === '500 json') return route.fulfill({ status: 500, headers: H, contentType: 'application/json', body: '{"ok":false,"error":"server"}' });
       if (mode === 'ok') return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true}' });
+      if (mode === 'bad url') return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"ok":true,"url":"https://example.com/"}' });
+      if (/ line$/.test(mode)) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: true, billingStop: 'kept', billingNote: '<ANSWER>', state: 'ending', line: '<ANSWER>', canCancel: false }) });
       if (/^stop /.test(mode)) return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: true, billingStop: mode.slice(5), billingNote: 'note for the owner' }) });
       return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: false, error: err }) });
     });
@@ -114,11 +134,13 @@ async function collectReal(browser, port) {
     await pg.addInitScript(() => { try { localStorage.setItem('sp_token', 'tok_abcdefghijklmnopqrstuvwxyz'); } catch (e) {} });
     await pg.goto(BASE + '/portal/?v=billing'); await pg.waitForSelector('.bl-status');
     if (action === 'billingConsent') { await pg.check('#billAgree'); await pg.click('[data-billbuy="' + item + '"]'); }
+    else if (action === 'billingCancel') { await pg.click('[data-billcancel="ask"]'); await pg.click('[data-billcancel="yes"]'); }
+    else if (action === 'billingPortal') await pg.click('a[data-billmanage]');
     else { await pg.click('[data-billhired="ask"]'); await pg.click('[data-billhired="yes"]'); }
     await pg.waitForTimeout(150); (await pg.evaluate(GRAB)).forEach(t => strings.add(t)); /* busy state */
     release(); await pg.waitForTimeout(400);
     (await pg.evaluate(GRAB)).forEach(t => strings.add(t));
-    const shown = action === 'billingConsent' ? await pg.$eval('#blErr', e => e.textContent).catch(() => '') : await pg.$eval('.bl-confirm .warn', e => e.textContent).catch(() => '') || await pg.$eval('#blHired', e => e.textContent).catch(() => '');
+    const shown = action === 'billingConsent' ? await pg.$eval('#blErr', e => e.textContent).catch(() => '') : action === 'billingPortal' ? await pg.$eval('#blMgErr', e => e.textContent).catch(() => '') : await pg.$eval('.bl-confirm .warn', e => e.textContent).catch(() => '') || await pg.$eval('#blHired', e => e.textContent).catch(() => '');
     cases.push({ action, mode, item, posted, shown, url: pg.url() });
     await c.close();
   };
@@ -128,9 +150,14 @@ async function collectReal(browser, port) {
   await run('hired', 'ok', null);
   /* the live-release answer: billingStop done, working, manual or none (billingNote is never shown) */
   for (const s of ['done', 'working', 'manual', 'none']) await run('hired', 'stop ' + s, null);
+  /* the backend that sends its line: the answer's line stands at once; each failure says so */
+  await run('hired', 'answer line', null); await run('billingCancel', 'answer line', null);
+  for (const [mode, err] of [['network', null], ['500 json', null], ['error expired', 'expired'], ['error unknown action', 'unknown action']]) { await run('billingCancel', mode, err); await run('billingPortal', mode, err); }
+  await run('billingPortal', 'bad url', null);
   return { strings: [...strings], errs, stripe, cases };
 }
-/* second layer: the older guard against lines that say billing stops by itself. Since the live release (Dec 19, 2026) the backend
+/* The older rules (a backend with no line of its own) cancel on I got hired; the new ones never do.
+   second layer: the older guard against lines that say billing stops by itself. Since the live release (Dec 19, 2026) the backend
    cancels the plan in Stripe when the client taps I got hired and confirms, so the portal says billing stops that day; this guard
    still rejects any line that says it stops without the client telling us (automatically, when hired, the day you're hired). */
 const OLD_GUARD = /stops the day|stops[^.]*day you're hired|until you're hired|land the job|Billing stops\.|stops automatically|a team|tell us and we stop/i;
@@ -147,9 +174,12 @@ const MUTATIONS = ["Billing stops when you're hired.", "We stop your billing the
   ok(cf.length === 12 && cf.every(x => x.posted === 1 && x.shown && /did not open|expired/.test(x.shown) && !/stripe/.test(x.url)), 'every consent failure posted once and shows an error on the page (' + cf.length + ' cases)', JSON.stringify(cf.filter(x => !x.shown)));
   const hf = now.cases.filter(x => x.action === 'hired');
   const hs = m => (hf.filter(x => x.mode === m)[0] || {}).shown || '';
-  ok(hf.length === 13 && hf.filter(x => x.mode !== 'ok' && !/^stop /.test(x.mode)).every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /We are stopping your billing/.test(hs('ok')) &&
+  ok(hf.length === 14 && hs('answer line') === '<ANSWER>' && hf.filter(x => x.mode !== 'ok' && !/^stop | line$/.test(x.mode)).every(x => x.posted === 1 && /didn't save|expired/.test(x.shown)) && /We are stopping your billing/.test(hs('ok')) &&
     /Billing has stopped/.test(hs('stop done')) && /We are stopping your billing/.test(hs('stop working')) && /by hand today/.test(hs('stop manual')) && /no paid plan to stop/.test(hs('stop none')) &&
     !hf.some(x => /note for the owner/.test(x.shown)), 'every hired failure shows an error; each billingStop answer shows its own line and never the note (' + hf.length + ' cases)', JSON.stringify(hf.map(x => x.mode + ': ' + x.shown)));
+  const cs = m => (now.cases.filter(x => x.action === 'billingCancel' && x.mode === m)[0] || {}).shown || '', ms = now.cases.filter(x => x.action === 'billingPortal');
+  ok(cs('answer line') === '<ANSWER>' && /did not go through/.test(cs('error unknown action')) && /did not go through/.test(cs('500 json')) && /could not confirm/.test(cs('network')) && /expired/.test(cs('error expired')), 'the cancel answer shows the backend\'s line; every failure says so');
+  ok(ms.length === 5 && ms.every(x => x.posted === 1 && /Stripe receipt|expired/.test(x.shown) && !/stripe|example\.com/.test(x.url)), 'a Manage billing failure or a wrong address opens nothing and says what to do', JSON.stringify(ms));
   ok(now.errs.length === 0, 'no page errors while collecting', now.errs.join(' | '));
   if (process.argv.includes('--update')) { fs.writeFileSync(SNAP, JSON.stringify(now.strings, null, 1) + '\n'); console.log('Snapshot written: ' + now.strings.length + ' strings. Review the diff before committing.'); }
   const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));
