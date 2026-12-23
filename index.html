@@ -126,7 +126,8 @@ function back(p){h.style.overflowAnchor='none';w.requestAnimationFrame(function(
 function plain(p){if(!h.classList.contains('road'))return;if(!p){note();p=at()}h.style.overflowAnchor='none';h.classList.remove('road','road-on','ink');back(p);w.dispatchEvent(new Event('sp-road'))}
 w.addEventListener('scroll',function(){if(w.innerHeight===H&&w.innerWidth===W)y=w.pageYOffset},{passive:true});/* at a new window size the browser moves the page before anyone is told: that move is not the reader's */
 if(w.ResizeObserver)d.addEventListener('DOMContentLoaded',function(){new ResizeObserver(function(){if(w.innerHeight===H&&w.innerWidth===W)note()}).observe(d.querySelector('.rest'))});/* an answer was opened: things below it are somewhere else now */
-if(h.classList.contains('road')&&!fits().ok)h.classList.remove('road');
+function late(){var n=0;if(d.fonts)d.fonts.forEach(function(f){if(f.status!=='loaded')n=1});return n}/* the site's fonts are still on their way: on a phone a near miss is measured in a stand-in font, so road.js, which waits for them, decides */
+if(h.classList.contains('road')){var f=fits();if(!f.ok&&!(f.tall&&late()&&fits(.03).ok))h.classList.remove('road')}
 return{fits:fits,note:note,at:at,back:back,plain:plain}})(window,document,document.documentElement)</script>
 
 <div class="rest">

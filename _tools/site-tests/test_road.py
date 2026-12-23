@@ -221,6 +221,30 @@ def test_common_windows_get_the_live_road(home, width, height):
     assert page.evaluate(ON)
 
 
+@pytest.mark.parametrize('width,height,live', [(360, 640, True), (320, 568, False)])
+def test_fonts_that_arrive_late_do_not_cost_a_small_phone_the_road(browser, base_url, is_live, width, height, live):
+    """The first look at "do the words fit" can come before the site's fonts, in a wider stand-in font."""
+    if is_live:
+        pytest.skip('needs the fonts held back')
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block', locale='en-US')
+    held, late = [], [True]
+    try:
+        page = ctx.new_page()
+        page.add_init_script('window.SAM_SOFT = true; window.SP_ROAD_HOLD = true;')
+        page.route('**/*', lambda r: held.append(r) if late[0] and '/assets/fonts/' in r.request.url else r.continue_() if r.request.url.startswith(base_url + '/') else r.abort())
+        page.goto(base_url + '/', wait_until='domcontentloaded')
+        page.wait_for_function("() => !!window.SPLook")
+        assert held, 'the fonts were not held back, so this proves nothing'
+        assert page.evaluate("() => document.documentElement.classList.contains('road')") is live
+        late[0] = False
+        for r in held:
+            r.continue_()
+        if live:
+            page.wait_for_function(ON, timeout=60000)
+    finally:
+        ctx.close()
+
+
 @pytest.mark.parametrize('where', ['#see', '#fields', '#questions'])
 def test_the_reader_stays_put_when_the_road_goes_away(home, where):
     page = home(path='/' + where)
