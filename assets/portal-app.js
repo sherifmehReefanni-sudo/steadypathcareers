@@ -1039,7 +1039,8 @@ var DEL_MARK = 'ACCOUNT DELETION REQUEST';
 /* r43 fix: only what is true today. The API emails the owner, not the client, when a request arrives, so nothing here says the
    client gets an email about the request. The privacy policy promises the delete within 30 days and an email confirming it. */
 var DEL_NEXT = 'Your request goes to Steady Path. Your account stays as it is until we act on it. We delete your information within 30 days and confirm by email.';
-function delPlanNote() { return billOn() && billHasPlan() ? '<p class="del-note del-plan"><b>You have a paid plan. Sending this request does not cancel your plan or stop charges.</b> To cancel, use Plan &amp; billing. <button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button></p>' : ''; }
+/* the backend's line for a running plan; its other lines speak of what can be done on Plan & billing ("cancel here"), so they stay there */
+function delPlanNote() { return billOn() && billHasPlan() ? '<p class="del-note del-plan"><b>' + (!billSent() ? 'You have a paid plan. ' : /^(trialing|active|past_due|ending)$/.test(S.data.billing.state) ? esc(S.data.billing.line) + ' ' : '') + 'Sending this request does not cancel your plan or stop charges.</b> ' + (billMay('manage') || billMay('cancel') ? 'To cancel, use Plan &amp; billing.' : 'To cancel, email <a href="mailto:hello@steadypathcareers.com">hello@steadypathcareers.com</a>.') + ' <button type="button" class="linkbtn" data-go="billing">Plan &amp; billing</button></p>' : ''; }
 function delAsked() { return ((S.data && S.data.requests) || []).filter(function (r) { return r && r.type === 'Delete my data'; })[0] || null; }
 function vDelete() {
   var D = S.del || (S.del = { v: '', err: '', done: false, demo: false }), F = S.pf || {}, asked = delAsked(), body;
@@ -1053,7 +1054,7 @@ function vDelete() {
     '<p class="del-note">Want a copy first? You can download your data in Search settings. <button type="button" class="linkbtn" data-go="prefs">Search settings</button></p>' +
     '<label for="delType">Type DELETE to confirm</label><input id="delType" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" value="' + esc(D.v) + '"' + (D.err ? ' aria-invalid="true" aria-describedby="delErr"' : '') + '>' +
     (D.err ? '<p class="err" role="alert" id="delErr">' + esc(D.err) + '</p>' : '') + (F.err ? '<p class="err" role="alert">' + esc(F.err) + (F.re ? reauthBtn() : '') + '</p>' : '') +
-    '<div class="del-acts"><button type="button" class="btn danger" data-delsend' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send delete request') + '</button><button type="button" class="btn ghost" data-go="more">Cancel</button></div></div>' + contact;
+    '<div class="del-acts"><button type="button" class="btn danger" data-delsend' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send delete request') + '</button><button type="button" class="btn ghost" data-go="more">Go back</button></div></div>' + contact;
   return shell('', 'Delete my account', 'This sends a request. Nothing is deleted right away.') + '<div class="pband" aria-hidden="true"></div><main class="pmain del-main">' + body + '</main>' + tabbar('');
 }
 document.addEventListener('input', function (e) { if (e.target && e.target.id === 'delType' && S.del) S.del.v = e.target.value; });

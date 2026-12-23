@@ -1,5 +1,7 @@
 # Live payments: website release notes (Dec 19, 2026)
 
+Done and live since Dec 20, 2026.
+
 Branch `live-pay-site`. The site side of the release that turns on live Stripe payments. The backend release (trial length for
 new sign-ups, pause for new sign-ups from TRIAL7_FROM (TERMS_EFFECTIVE stays blank, so no earlier sign-up is paused), regions, the hired stop, the renewal-terms email) ships with it.
 

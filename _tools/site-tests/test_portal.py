@@ -48,6 +48,10 @@ def test_billing_links(open_page):
     page = open_page('/portal/?demo=1&v=billing', wait=1000)
     links = page.evaluate('BILLING_LINKS')
     urls = {k: v for k, v in links.items() if isinstance(v, str)}
+    # planTrial may be empty; test_portal_card_trial.py covers both states
+    assert 'planTrial' in urls and urls['planTrial'] != urls['plan'], 'the free trial needs its own Stripe link'
+    if not urls['planTrial']:
+        del urls['planTrial']
     assert set(urls) >= {'plan', 'linkedin', 'salary', 'call', 'portal'}, 'a billing link is missing: %s' % sorted(urls)
     for k, u in urls.items():
         assert u.startswith(('https://buy.stripe.com/', 'https://billing.stripe.com/')), '%s link is not a Stripe link: %s' % (k, u)

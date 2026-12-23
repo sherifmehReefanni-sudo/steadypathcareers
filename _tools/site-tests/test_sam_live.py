@@ -601,3 +601,20 @@ def test_scout_hand_stays_under_the_binoculars(sam_page):
         const o = off(); worst = Math.max(worst, Math.abs(o[0] - rest[0]) * k, Math.abs(o[1] - rest[1]) * k); }
       return worst; }''')
     assert drift < 2.0, 'the hand moved %.2f units away from its place under the binoculars' % drift
+
+
+def test_two_observer_entries_in_one_batch_for_a_sam_who_left_the_page(sam_page):
+    """Dec 22, 2026: on a busy machine one IntersectionObserver callback can hold two entries for the same Sam. When he had just
+    left the page (a view was redrawn), the second entry used the observer the first had already ended, and threw."""
+    page = sam_page('<span class="sam-live" data-pose="wave" data-move="wave"></span>', script=False)
+    page.evaluate("""() => { const N = window.IntersectionObserver; window.__io = [];
+        window.IntersectionObserver = class extends N { constructor(f, o) { super(f, o); this._f = f; window.__io.push(this); }
+          observe(e) { this._e = e; super.observe(e); } disconnect() { this._off = (this._off || 0) + 1; super.disconnect(); } }; }""")
+    page.add_script_tag(url=ORIGIN + '/assets/sam-live.js')
+    page.wait_for_function('() => window.__io.length === 1 && window.__io[0]._e', timeout=5000)
+    page.evaluate("""() => { const io = __io[0], x = { isIntersecting: false, intersectionRatio: 0, target: io._e };
+        document.querySelector('.sam-live').remove(); setTimeout(() => { io._f([x, x], io); window.__ran = true; }); }""")
+    page.wait_for_function('() => window.__ran === true || window.__io[0]._off', timeout=5000)
+    page.wait_for_timeout(200)
+    assert not page.errors, page.errors
+    assert page.evaluate('[window.__ran, __io[0]._off]') == [True, 1], 'the observer is ended once, and the batch is read to its end'

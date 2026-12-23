@@ -52,7 +52,7 @@
   function seen(es) {
     es.forEach(function (e) {
       var el = box(e.target);
-      if (!el.isConnected) { el._io.disconnect(); el._io = null; el._sam = 3; clear(el); return; }
+      if (!el.isConnected) { if (el._io) el._io.disconnect(); el._io = null; el._sam = 3; clear(el); return; } /* one batch can hold two entries for him */
       el._in = e.isIntersecting;
       if (!el._in) {
         if (el._m === 'idle') el.classList.add('sam-hold');

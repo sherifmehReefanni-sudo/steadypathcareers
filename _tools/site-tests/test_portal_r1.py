@@ -341,9 +341,9 @@ def test_late_refresh_does_not_bring_back_answers_already_given(open_page):
     no_post(page)
 
 
-READS = {'me', 'track', 'redeem', 'requestLink', 'signout'}
-WRITES = ['answer', 'app', 'billingConsent', 'board', 'docAnswers', 'docStatus', 'feedback', 'fitDeep', 'fitPrefs', 'fitSubmit',
-          'fitTitle', 'hired', 'matchCheck', 'milestoneSeen', 'prefs', 'resumeUpload']
+READS = {'me', 'track', 'redeem', 'requestLink', 'signout', 'billingPortal'}
+WRITES = ['answer', 'app', 'billingCancel', 'billingConsent', 'board', 'docAnswers', 'docStatus', 'feedback', 'fitDeep', 'fitPrefs', 'fitSubmit',
+          'fitTitle', 'hired', 'matchCheck', 'milestoneSeen', 'planCheck', 'prefs', 'resumeUpload']
 
 
 def test_every_write_action_drops_an_earlier_refresh(open_page):
@@ -621,7 +621,7 @@ def test_document_timing_wording(open_page):
     assert 'about an hour' not in src and 'within 1 business day at most' not in src
 
 
-# =================== live release (Dec 19, 2026): the hired answer's billingStop ===================
+# =================== the hired answer from the backend before Dec 2026, which canceled on "hired": its words still read true ===================
 HIRED_STOP = {
     'done': 'Billing has stopped.',
     'working': 'We are stopping your billing. No more charges will be made.',

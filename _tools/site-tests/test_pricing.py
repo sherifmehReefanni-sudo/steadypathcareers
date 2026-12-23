@@ -31,7 +31,7 @@ def test_guard_catches_drift():
     bad['questions/index.html'] = bad['questions/index.html'].replace('free for %s days.' % V['trial_days'], 'free for 21 days.', 1)
     bad['about/index.html'] = bad['about/index.html'].replace('No card needed.', 'No card needed. Then $5 a month.', 1)
     bad['delete-account/index.html'] = bad['delete-account/index.html'].replace('does not cancel a paid plan or stop charges', 'does not stop charges', 1)
-    bad['portal/index.html'] = bad['portal/index.html'].replace('Cancelling stops all future charges.', 'Cancelling stops future charges.', 1)
+    bad['portal/index.html'] = bad['portal/index.html'].replace('Cancelling stops your plan from renewing.', 'Cancelling stops the renewing.', 1)
     bad['index.html'] = bad['index.html'].replace(pricing.render(CFG)['hired_stops'] + '.', 'Tell us when you are hired.', 1)
     found = '\n'.join(pricing.problems(CFG, applied, bad))
     assert 'questions/index.html' in found and 'free for 21 days' in found, found
